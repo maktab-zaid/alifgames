@@ -1,9 +1,14 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, Lock, RotateCcw, Trophy } from 'lucide-react';
+import { ArrowLeft, Info, Lock, RotateCcw, Trophy } from 'lucide-react';
 import { QaidahLetter } from '../types/qaidah';
+import { useQuestionEngine } from '../hooks/useQuestionEngine';
+import { CelebrationOverlay } from './CelebrationOverlay';
 
 interface FinalTestProps {
   letters: QaidahLetter[];
+  volume: number;
+  muted: boolean;
+  reducedMotion: boolean;
   onSubmitTest: (sessionKey: string, correctCount: number, totalCount: number) => void;
   onBack: () => void;
 }
@@ -20,10 +25,17 @@ const TOTAL_Q = 10;
 
 export const FinalTest: React.FC<FinalTestProps> = ({
   letters,
+  volume,
+  muted,
+  reducedMotion,
   onSubmitTest,
   onBack,
 }) => {
   const [seed, setSeed] = useState(1);
+  const [completedStats, setCompletedStats] = useState<{
+    correct: number;
+    dateStr: string;
+  } | null>(null);
 
   const questions: TestQuestion[] = useMemo(() => {
     const active = letters.filter((l) => l.active);
@@ -32,7 +44,6 @@ export const FinalTest: React.FC<FinalTestProps> = ({
     return shuffled.map((target, idx) => {
       const mode = idx % 3;
       if (mode === 0) {
-        // Visual recognition: Arabic -> Roman Urdu
         const dist = active
           .filter((l) => l.id !== target.id && l.romanName !== target.romanName)
           .sort(() => Math.random() - 0.5)
@@ -47,7 +58,6 @@ export const FinalTest: React.FC<FinalTestProps> = ({
         };
       }
       if (mode === 1) {
-        // Identification: Roman Urdu -> Arabic
         const dist = active
           .filter((l) => l.id !== target.id)
           .sort(() => Math.random() - 0.5)
@@ -60,7 +70,6 @@ export const FinalTest: React.FC<FinalTestProps> = ({
           correctValue: target.id,
         };
       }
-      // Sequence order
       const pos = active.findIndex((l) => l.id === target.id);
       const validPos = Math.min(active.length - 2, Math.max(1, pos));
       const prevL = active[validPos - 1];
@@ -81,42 +90,27 @@ export const FinalTest: React.FC<FinalTestProps> = ({
     });
   }, [letters, seed]);
 
-  const [index, setIndex] = useState(0);
-  const [selectedVal, setSelectedVal] = useState<string | null>(null);
-  const [correctCount, setCorrectCount] = useState(0);
-  const [completedAt, setCompletedAt] = useState<string | null>(null);
-
-  const current = questions[index];
-
-  const handleAnswer = (val: string) => {
-    if (selectedVal) return;
-    setSelectedVal(val);
-    if (val === current.correctValue) {
-      setCorrectCount((c) => c + 1);
-    }
-  };
-
-  const handleNext = () => {
-    if (index < questions.length - 1) {
-      setIndex((i) => i + 1);
-      setSelectedVal(null);
-    } else {
-      const now = new Date().toLocaleDateString();
-      setCompletedAt(now);
+  const engine = useQuestionEngine({
+    totalQuestions: questions.length,
+    volume,
+    muted,
+    onFinish: (correctCount) => {
+      const dateStr = new Date().toLocaleDateString();
+      setCompletedStats({ correct: correctCount, dateStr });
       onSubmitTest(`final_test_${seed}_${Date.now()}`, correctCount, questions.length);
-    }
-  };
+    },
+  });
+
+  const current = questions[engine.index];
 
   const handleRetry = () => {
     setSeed((s) => s + 1);
-    setIndex(0);
-    setSelectedVal(null);
-    setCorrectCount(0);
-    setCompletedAt(null);
+    setCompletedStats(null);
+    engine.resetEngine();
   };
 
-  if (completedAt) {
-    const accuracy = Math.round((correctCount / questions.length) * 100);
+  if (completedStats) {
+    const accuracy = Math.round((completedStats.correct / questions.length) * 100);
     const passed = accuracy >= 80;
     const stars = passed ? 5 : accuracy >= 60 ? 2 : 0;
 
@@ -154,7 +148,7 @@ export const FinalTest: React.FC<FinalTestProps> = ({
           <div className="bg-[#F7F9F6] rounded-2xl p-3.5 border border-slate-200">
             <div className="text-xs text-slate-500">Score</div>
             <div className="text-xl font-extrabold text-[#103B2E]">
-              {correctCount} / {questions.length}
+              {completedStats.correct} / {questions.length}
             </div>
           </div>
           <div className="bg-[#F7F9F6] rounded-2xl p-3.5 border border-slate-200">
@@ -163,12 +157,12 @@ export const FinalTest: React.FC<FinalTestProps> = ({
           </div>
           <div className="bg-[#F7F9F6] rounded-2xl p-3.5 border border-slate-200">
             <div className="text-xs text-slate-500">Points Earned</div>
-            <div className="text-xl font-extrabold text-[#103B2E]">+{correctCount * 10}</div>
+            <div className="text-xl font-extrabold text-[#103B2E]">+{completedStats.correct * 10}</div>
           </div>
           <div className="bg-[#F7F9F6] rounded-2xl p-3.5 border border-slate-200">
             <div className="text-xs text-slate-500">Stars & Date</div>
             <div className="text-sm font-extrabold text-[#D6AD55]">
-              {stars} ⭐ • {completedAt}
+              {stars} ⭐ • {completedStats.dateStr}
             </div>
           </div>
         </div>
@@ -200,15 +194,28 @@ export const FinalTest: React.FC<FinalTestProps> = ({
 
   return (
     <div className="max-w-2xl mx-auto space-y-5">
-      <div className="flex items-center justify-between">
-        <button
-          onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-sm font-bold text-[#145A42] hover:underline"
-        >
-          <ArrowLeft className="w-4 h-4" /> Back to Level
-        </button>
+      <CelebrationOverlay triggerKey={engine.celebrationKey} reducedMotion={reducedMotion} />
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={onBack}
+            className="inline-flex items-center gap-1.5 text-sm font-bold text-[#145A42] hover:underline"
+          >
+            <ArrowLeft className="w-4 h-4" /> Back to Level
+          </button>
+          {engine.index > 0 && (
+            <button
+              onClick={engine.goPrevious}
+              className="text-xs font-bold bg-white border border-slate-200 px-3 py-1.5 rounded-xl text-[#103B2E]"
+            >
+              ◀ Previous Question
+            </button>
+          )}
+        </div>
+
         <span className="text-xs font-extrabold bg-[#103B2E] text-[#D6AD55] px-3 py-1 rounded-full">
-          Final Test: {index + 1} / {questions.length}
+          Final Test: {engine.index + 1} / {questions.length}
         </span>
       </div>
 
@@ -230,20 +237,20 @@ export const FinalTest: React.FC<FinalTestProps> = ({
 
         <div className="grid grid-cols-2 gap-3">
           {current.options.map((opt) => {
-            const picked = selectedVal === opt.value;
+            const picked = engine.feedback?.selectedValue === opt.value;
             const right = opt.value === current.correctValue;
             let style = 'bg-white border-slate-200 hover:border-[#145A42] text-[#103B2E]';
-            if (selectedVal) {
+            if (engine.feedback) {
               if (right) style = 'bg-[#E9F5EE] border-[#145A42]';
-              else if (picked) style = 'bg-amber-50 border-amber-400';
+              else if (picked) style = 'bg-amber-50 border-amber-300 animate-gentle-shake';
               else style = 'bg-slate-50 border-slate-200 opacity-60';
             }
 
             return (
               <button
                 key={opt.value}
-                disabled={Boolean(selectedVal)}
-                onClick={() => handleAnswer(opt.value)}
+                disabled={engine.isTransitioning}
+                onClick={() => engine.submitAnswer(opt.value, opt.value === current.correctValue)}
                 className={`py-4 px-4 rounded-2xl border-2 font-bold transition ${
                   opt.isArabic ? 'font-arabic text-3xl' : 'text-base'
                 } ${style}`}
@@ -254,14 +261,17 @@ export const FinalTest: React.FC<FinalTestProps> = ({
           })}
         </div>
 
-        {selectedVal && (
-          <button
-            onClick={handleNext}
-            className="w-full inline-flex items-center justify-center gap-2 bg-[#145A42] hover:bg-[#103B2E] text-white font-bold py-3.5 rounded-xl"
+        {engine.feedback && (
+          <div
+            className={`rounded-2xl p-4 text-sm font-bold text-center border flex items-center justify-center gap-2 ${
+              engine.feedback.isCorrect
+                ? 'bg-[#E9F5EE] border-[#145A42] text-[#103B2E]'
+                : 'bg-amber-50 border-amber-300 text-amber-900'
+            }`}
           >
-            <span>{index < questions.length - 1 ? 'Next Question' : 'Submit Final Test'}</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
+            {!engine.feedback.isCorrect && <Info className="w-4 h-4 shrink-0 text-amber-600" />}
+            <span>{engine.feedback.message}</span>
+          </div>
         )}
       </div>
     </div>

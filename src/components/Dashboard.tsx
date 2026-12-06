@@ -57,14 +57,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 <span className="text-xs font-bold uppercase tracking-wider bg-[#D6AD55] text-[#103B2E] px-2.5 py-0.5 rounded-full">
                   {user.learningMode.toUpperCase()} MODE
                 </span>
-                {user.isDemoAccount && (
-                  <span className="text-[11px] bg-white/15 text-emerald-100 px-2 py-0.5 rounded-full">
-                    Demo Profile
-                  </span>
-                )}
               </div>
               <h2 className="text-2xl md:text-3xl font-extrabold mt-1">
-                Assalamu Alaikum, {user.fullName}
+                Assalamu Alaikum, {user.fullName?.trim() || 'Student'}
               </h2>
               <p className="text-xs sm:text-sm text-emerald-100 mt-0.5">
                 Current Course: <strong>{COURSE_METADATA.title}</strong> • Current Level:{' '}

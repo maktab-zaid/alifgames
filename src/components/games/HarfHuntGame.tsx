@@ -1,10 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Timer } from 'lucide-react';
+import { ArrowLeft, Info, Timer } from 'lucide-react';
 import { GameResultPayload, QaidahLetter } from '../../types/qaidah';
 import { calculateStars, GameResultScreen } from './GameResultScreen';
+import { useQuestionEngine } from '../../hooks/useQuestionEngine';
+import { CelebrationOverlay } from '../CelebrationOverlay';
+import { speakLetterTeachingAudio } from '../../services/voiceService';
 
 interface HarfHuntGameProps {
   letters: QaidahLetter[];
+  volume: number;
+  muted: boolean;
+  reducedMotion: boolean;
   onComplete: (result: GameResultPayload) => void;
   onBack: () => void;
 }
@@ -13,6 +19,9 @@ const TOTAL_ROUNDS = 10;
 
 export const HarfHuntGame: React.FC<HarfHuntGameProps> = ({
   letters,
+  volume,
+  muted,
+  reducedMotion,
   onComplete,
   onBack,
 }) => {
@@ -20,6 +29,7 @@ export const HarfHuntGame: React.FC<HarfHuntGameProps> = ({
   const [useTimer, setUseTimer] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(45);
   const [roundSeed, setRoundSeed] = useState(1);
+  const [result, setResult] = useState<GameResultPayload | null>(null);
 
   const rounds = useMemo(() => {
     const active = letters.filter((l) => l.active);
@@ -34,71 +44,54 @@ export const HarfHuntGame: React.FC<HarfHuntGameProps> = ({
     });
   }, [letters, gridSize, roundSeed]);
 
-  const [index, setIndex] = useState(0);
-  const [correctCount, setCorrectCount] = useState(0);
-  const [wrongCount, setWrongCount] = useState(0);
-  const [hintMsg, setHintMsg] = useState('');
-  const [result, setResult] = useState<GameResultPayload | null>(null);
-
-  const current = rounds[index];
-
-  const finishGame = (finalCorrect: number, finalWrong: number) => {
-    const accuracy = Math.round((finalCorrect / TOTAL_ROUNDS) * 100);
+  const finishWithStats = (correctCount: number, incorrectCount: number) => {
+    const accuracy = Math.round((correctCount / TOTAL_ROUNDS) * 100);
     const payload: GameResultPayload = {
       sessionKey: `harf_hunt_${roundSeed}_${Date.now()}`,
       gameId: 'harf_hunt',
       gameName: 'GAME 05 – Harf Hunt',
       totalQuestions: TOTAL_ROUNDS,
-      correctAnswers: finalCorrect,
-      incorrectAnswers: finalWrong,
+      correctAnswers: correctCount,
+      incorrectAnswers: incorrectCount,
       accuracy,
-      pointsEarned: finalCorrect * 10,
+      pointsEarned: correctCount * 10,
       starsEarned: calculateStars(accuracy),
     };
     setResult(payload);
     onComplete(payload);
   };
 
+  const engine = useQuestionEngine({
+    totalQuestions: TOTAL_ROUNDS,
+    volume,
+    muted,
+    onFinish: finishWithStats,
+  });
+
+  const current = rounds[engine.index];
+
+  useEffect(() => {
+    if (current && !result) {
+      speakLetterTeachingAudio(current.target, { volume, muted });
+    }
+  }, [engine.index, roundSeed, result]);
+
   useEffect(() => {
     if (!useTimer || result) return;
     if (secondsLeft <= 0) {
-      finishGame(correctCount, wrongCount);
+      finishWithStats(engine.correctSoFar, TOTAL_ROUNDS - engine.correctSoFar);
       return;
     }
     const id = setTimeout(() => setSecondsLeft((s) => s - 1), 1000);
     return () => clearTimeout(id);
   }, [useTimer, secondsLeft, result]);
 
-  const handlePick = (picked: QaidahLetter) => {
-    if (!current || result) return;
-    if (picked.id === current.target.id) {
-      const nextCorrect = correctCount + 1;
-      setCorrectCount(nextCorrect);
-      setHintMsg('');
-      if (index < rounds.length - 1) {
-        setIndex((i) => i + 1);
-      } else {
-        finishGame(nextCorrect, wrongCount);
-      }
-    } else {
-      setWrongCount((w) => w + 1);
-      setHintMsg(
-        `Hint: "${current.target.romanName}" dhoondh rahe hain — ${
-          current.target.visualHint || 'Dhyan se dekhein!'
-        }`
-      );
-    }
-  };
-
   const handleRetry = (nextSize = gridSize) => {
     setGridSize(nextSize);
     setRoundSeed((s) => s + 1);
-    setIndex(0);
-    setCorrectCount(0);
-    setWrongCount(0);
     setSecondsLeft(45);
-    setHintMsg('');
     setResult(null);
+    engine.resetEngine();
   };
 
   if (result) {
@@ -113,13 +106,25 @@ export const HarfHuntGame: React.FC<HarfHuntGameProps> = ({
 
   return (
     <div className="max-w-2xl mx-auto space-y-5">
+      <CelebrationOverlay triggerKey={engine.celebrationKey} reducedMotion={reducedMotion} />
+
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <button
-          onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-sm font-bold text-[#145A42] hover:underline"
-        >
-          <ArrowLeft className="w-4 h-4" /> Back to Level
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={onBack}
+            className="inline-flex items-center gap-1.5 text-sm font-bold text-[#145A42] hover:underline"
+          >
+            <ArrowLeft className="w-4 h-4" /> Back to Level
+          </button>
+          {engine.index > 0 && (
+            <button
+              onClick={engine.goPrevious}
+              className="text-xs font-bold bg-white border border-slate-200 px-3 py-1.5 rounded-xl text-[#103B2E]"
+            >
+              ◀ Previous
+            </button>
+          )}
+        </div>
 
         <div className="flex items-center gap-2 text-xs">
           <span className="font-bold text-slate-600">Grid:</span>
@@ -156,7 +161,7 @@ export const HarfHuntGame: React.FC<HarfHuntGameProps> = ({
             GAME 05 – HARF HUNT
           </span>
           <span className="text-xs font-extrabold text-[#145A42]">
-            Round {index + 1} / {rounds.length}
+            Round {engine.index + 1} / {rounds.length}
           </span>
         </div>
 
@@ -178,20 +183,42 @@ export const HarfHuntGame: React.FC<HarfHuntGameProps> = ({
               : 'grid-cols-3 sm:grid-cols-4'
           }`}
         >
-          {current.grid.map((cell) => (
-            <button
-              key={cell.id}
-              onClick={() => handlePick(cell)}
-              className="py-5 sm:py-6 rounded-2xl border-2 border-slate-200 hover:border-[#145A42] bg-[#F7F9F6] hover:bg-[#E9F5EE] font-arabic text-4xl text-[#103B2E] transition active:scale-95 touch-manipulation"
-            >
-              {cell.arabicCharacter}
-            </button>
-          ))}
+          {current.grid.map((cell) => {
+            const picked = engine.feedback?.selectedValue === cell.id;
+            const right = cell.id === current.target.id;
+            let cls = 'border-slate-200 hover:border-[#145A42] bg-[#F7F9F6] hover:bg-[#E9F5EE]';
+            if (engine.feedback) {
+              if (right) cls = 'border-[#145A42] bg-[#E9F5EE] ring-2 ring-[#145A42]/30';
+              else if (picked) cls = 'border-amber-300 bg-amber-50 animate-gentle-shake';
+              else cls = 'border-slate-200 bg-slate-50 opacity-60';
+            }
+
+            return (
+              <button
+                key={cell.id}
+                disabled={engine.isTransitioning}
+                onClick={() => engine.submitAnswer(cell.id, cell.id === current.target.id)}
+                className={`py-5 sm:py-6 rounded-2xl border-2 font-arabic text-4xl text-[#103B2E] transition active:scale-95 touch-manipulation ${cls}`}
+              >
+                {cell.arabicCharacter}
+              </button>
+            );
+          })}
         </div>
 
-        {hintMsg && (
-          <div className="bg-amber-50 border border-amber-200 text-amber-900 text-xs sm:text-sm font-semibold rounded-2xl p-3.5 text-center">
-            {hintMsg}
+        {engine.feedback && (
+          <div
+            className={`rounded-2xl p-3.5 text-sm font-bold text-center border flex items-center justify-center gap-2 ${
+              engine.feedback.isCorrect
+                ? 'bg-[#E9F5EE] border-[#145A42] text-[#103B2E]'
+                : 'bg-amber-50 border-amber-300 text-amber-900'
+            }`}
+          >
+            {!engine.feedback.isCorrect && <Info className="w-4 h-4 shrink-0 text-amber-600" />}
+            <span>
+              {engine.feedback.message}{' '}
+              {!engine.feedback.isCorrect && `(${current.target.romanName}: ${current.target.arabicCharacter})`}
+            </span>
           </div>
         )}
       </div>

@@ -25,8 +25,10 @@ const KEYS = {
   A11Y: 'qq_accessibility',
 };
 
-// Demo Admin Passcode (used only in Demo Mode when Supabase Auth is not configured)
-const DEMO_ADMIN_CODE = 'QAIDAH-ADMIN-2026';
+// Admin passcode is read from environment variable (never hardcoded in frontend source)
+export function isAdminAuthConfigured(): boolean {
+  return Boolean(import.meta.env.VITE_ADMIN_PASSCODE);
+}
 
 export function getAccessibilitySettings(): AccessibilitySettings {
   try {
@@ -38,6 +40,7 @@ export function getAccessibilitySettings(): AccessibilitySettings {
   return {
     arabicScale: 1,
     volume: 0.85,
+    muted: false,
     highContrast: false,
     reducedMotion: false,
   };
@@ -71,11 +74,11 @@ export function registerDemoStudent(params: {
   const profile: UserProfile = {
     id,
     role: 'student',
-    fullName: params.fullName.trim() || 'Talib-e-Ilm',
-    contact: params.contact.trim() || 'demo-student',
+    fullName: params.fullName.trim() || 'Student',
+    contact: params.contact.trim() || 'student-session',
     learningMode: params.learningMode,
     preferredLanguage: params.preferredLanguage,
-    isDemoAccount: true,
+    isDemoAccount: false,
     createdAt: new Date().toISOString(),
   };
   usersMap[id] = profile;
@@ -100,7 +103,8 @@ export function loginDemoStudent(contactOrName: string): UserProfile | null {
 }
 
 export function loginAdminDemo(passcode: string, name = 'Course Admin'): UserProfile | null {
-  if (passcode.trim() !== DEMO_ADMIN_CODE) return null;
+  const configuredPasscode = import.meta.env.VITE_ADMIN_PASSCODE as string | undefined;
+  if (!configuredPasscode || passcode.trim() !== configuredPasscode) return null;
   const admin: UserProfile = {
     id: 'admin_local_1',
     role: 'admin',
@@ -108,7 +112,7 @@ export function loginAdminDemo(passcode: string, name = 'Course Admin'): UserPro
     contact: 'admin@qaidah.local',
     learningMode: 'standard',
     preferredLanguage: 'Roman Urdu',
-    isDemoAccount: true,
+    isDemoAccount: false,
     createdAt: new Date().toISOString(),
   };
   localStorage.setItem(KEYS.CURRENT_USER, JSON.stringify(admin));

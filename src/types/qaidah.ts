@@ -117,6 +117,7 @@ export interface UserProfile {
 export interface AccessibilitySettings {
   arabicScale: number; // 0.85 to 1.4
   volume: number; // 0 to 1
+  muted: boolean;
   highContrast: boolean;
   reducedMotion: boolean;
 }

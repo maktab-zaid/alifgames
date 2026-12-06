@@ -1,10 +1,15 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft, Info } from 'lucide-react';
 import { GameResultPayload, QaidahLetter } from '../../types/qaidah';
 import { calculateStars, GameResultScreen } from './GameResultScreen';
+import { useQuestionEngine } from '../../hooks/useQuestionEngine';
+import { CelebrationOverlay } from '../CelebrationOverlay';
 
 interface MissingHarfGameProps {
   letters: QaidahLetter[];
+  volume: number;
+  muted: boolean;
+  reducedMotion: boolean;
   onComplete: (result: GameResultPayload) => void;
   onBack: () => void;
 }
@@ -13,15 +18,16 @@ const TOTAL_Q = 10;
 
 export const MissingHarfGame: React.FC<MissingHarfGameProps> = ({
   letters,
+  volume,
+  muted,
+  reducedMotion,
   onComplete,
   onBack,
 }) => {
   const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard'>('easy');
   const [roundSeed, setRoundSeed] = useState(1);
+  const [result, setResult] = useState<GameResultPayload | null>(null);
 
-  /**
-   * Generates valid questions strictly from the approved Hurufe Tahajji sequence.
-   */
   const questions = useMemo(() => {
     const ordered = [...letters]
       .filter((l) => l.active)
@@ -47,26 +53,11 @@ export const MissingHarfGame: React.FC<MissingHarfGameProps> = ({
     return qs;
   }, [letters, difficulty, roundSeed]);
 
-  const [index, setIndex] = useState(0);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [correctCount, setCorrectCount] = useState(0);
-  const [result, setResult] = useState<GameResultPayload | null>(null);
-
-  const current = questions[index];
-
-  const handleSelect = (opt: QaidahLetter) => {
-    if (selectedId) return;
-    setSelectedId(opt.id);
-    if (opt.id === current.target.id) {
-      setCorrectCount((c) => c + 1);
-    }
-  };
-
-  const handleNext = () => {
-    if (index < questions.length - 1) {
-      setIndex((i) => i + 1);
-      setSelectedId(null);
-    } else {
+  const engine = useQuestionEngine({
+    totalQuestions: questions.length,
+    volume,
+    muted,
+    onFinish: (correctCount, incorrectCount) => {
       const accuracy = Math.round((correctCount / questions.length) * 100);
       const payload: GameResultPayload = {
         sessionKey: `missing_harf_${roundSeed}_${Date.now()}`,
@@ -74,23 +65,23 @@ export const MissingHarfGame: React.FC<MissingHarfGameProps> = ({
         gameName: 'GAME 04 – Missing Harf',
         totalQuestions: questions.length,
         correctAnswers: correctCount,
-        incorrectAnswers: questions.length - correctCount,
+        incorrectAnswers: incorrectCount,
         accuracy,
         pointsEarned: correctCount * 10,
         starsEarned: calculateStars(accuracy),
       };
       setResult(payload);
       onComplete(payload);
-    }
-  };
+    },
+  });
+
+  const current = questions[engine.index];
 
   const handleRetry = (nextDiff = difficulty) => {
     setDifficulty(nextDiff);
     setRoundSeed((s) => s + 1);
-    setIndex(0);
-    setSelectedId(null);
-    setCorrectCount(0);
     setResult(null);
+    engine.resetEngine();
   };
 
   if (result) {
@@ -105,13 +96,25 @@ export const MissingHarfGame: React.FC<MissingHarfGameProps> = ({
 
   return (
     <div className="max-w-2xl mx-auto space-y-5">
+      <CelebrationOverlay triggerKey={engine.celebrationKey} reducedMotion={reducedMotion} />
+
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <button
-          onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-sm font-bold text-[#145A42] hover:underline"
-        >
-          <ArrowLeft className="w-4 h-4" /> Back to Level
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={onBack}
+            className="inline-flex items-center gap-1.5 text-sm font-bold text-[#145A42] hover:underline"
+          >
+            <ArrowLeft className="w-4 h-4" /> Back to Level
+          </button>
+          {engine.index > 0 && (
+            <button
+              onClick={engine.goPrevious}
+              className="text-xs font-bold bg-white border border-slate-200 px-3 py-1.5 rounded-xl text-[#103B2E]"
+            >
+              ◀ Previous Question
+            </button>
+          )}
+        </div>
 
         <div className="flex items-center gap-1.5 text-xs">
           {(['easy', 'medium', 'hard'] as const).map((d) => (
@@ -130,7 +133,7 @@ export const MissingHarfGame: React.FC<MissingHarfGameProps> = ({
         </div>
 
         <span className="text-xs font-extrabold bg-[#E9F5EE] text-[#145A42] px-3 py-1 rounded-full">
-          {index + 1} / {questions.length}
+          {engine.index + 1} / {questions.length}
         </span>
       </div>
 
@@ -144,7 +147,6 @@ export const MissingHarfGame: React.FC<MissingHarfGameProps> = ({
           </h2>
         </div>
 
-        {/* RTL Sequence */}
         <div
           dir="rtl"
           className="bg-[#F7F9F6] rounded-3xl border-2 border-[#D6AD55]/40 p-6 flex flex-wrap items-center justify-center gap-3 sm:gap-5"
@@ -160,29 +162,28 @@ export const MissingHarfGame: React.FC<MissingHarfGameProps> = ({
                     : 'bg-white border border-slate-200 text-[#103B2E]'
                 }`}
               >
-                {isGap ? (selectedId ? current.target.arabicCharacter : '؟') : item.arabicCharacter}
+                {isGap ? (engine.feedback ? current.target.arabicCharacter : '؟') : item.arabicCharacter}
               </div>
             );
           })}
         </div>
 
-        {/* 4 Arabic Options */}
         <div dir="rtl" className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {current.options.map((opt) => {
-            const picked = selectedId === opt.id;
+            const picked = engine.feedback?.selectedValue === opt.id;
             const right = opt.id === current.target.id;
             let style = 'bg-white border-slate-200 hover:border-[#145A42]';
-            if (selectedId) {
+            if (engine.feedback) {
               if (right) style = 'bg-[#E9F5EE] border-[#145A42]';
-              else if (picked) style = 'bg-amber-50 border-amber-400';
+              else if (picked) style = 'bg-amber-50 border-amber-300 animate-gentle-shake';
               else style = 'bg-slate-50 border-slate-200 opacity-60';
             }
 
             return (
               <button
                 key={opt.id}
-                disabled={Boolean(selectedId)}
-                onClick={() => handleSelect(opt)}
+                disabled={engine.isTransitioning}
+                onClick={() => engine.submitAnswer(opt.id, opt.id === current.target.id)}
                 className={`py-4 rounded-2xl border-2 font-arabic text-4xl text-[#103B2E] transition ${style}`}
               >
                 {opt.arabicCharacter}
@@ -191,26 +192,19 @@ export const MissingHarfGame: React.FC<MissingHarfGameProps> = ({
           })}
         </div>
 
-        {selectedId && (
-          <div className="space-y-4">
-            <div
-              className={`rounded-2xl p-4 text-sm font-bold text-center border ${
-                selectedId === current.target.id
-                  ? 'bg-[#E9F5EE] border-[#145A42] text-[#103B2E]'
-                  : 'bg-amber-50 border-amber-300 text-amber-900'
-              }`}
-            >
-              {selectedId === current.target.id
-                ? `Bahut Khoob! Missing harf "${current.target.romanName}" (${current.target.arabicCharacter}) hai.`
-                : `Koi Baat Nahi! Sahi harf "${current.target.romanName}" (${current.target.arabicCharacter}) hai.`}
-            </div>
-            <button
-              onClick={handleNext}
-              className="w-full inline-flex items-center justify-center gap-2 bg-[#145A42] hover:bg-[#103B2E] text-white font-bold py-3.5 rounded-xl"
-            >
-              <span>{index < questions.length - 1 ? 'Next Question' : 'View Results'}</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
+        {engine.feedback && (
+          <div
+            className={`rounded-2xl p-4 text-sm font-bold text-center border flex items-center justify-center gap-2 ${
+              engine.feedback.isCorrect
+                ? 'bg-[#E9F5EE] border-[#145A42] text-[#103B2E]'
+                : 'bg-amber-50 border-amber-300 text-amber-900'
+            }`}
+          >
+            {!engine.feedback.isCorrect && <Info className="w-4 h-4 shrink-0 text-amber-600" />}
+            <span>
+              {engine.feedback.message}{' '}
+              {!engine.feedback.isCorrect && `(${current.target.romanName}: ${current.target.arabicCharacter})`}
+            </span>
           </div>
         )}
       </div>

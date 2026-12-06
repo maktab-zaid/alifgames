@@ -1,16 +1,24 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Info } from 'lucide-react';
 import { GameResultPayload, QaidahLetter } from '../../types/qaidah';
 import { calculateStars, GameResultScreen } from './GameResultScreen';
+import { CelebrationOverlay } from '../CelebrationOverlay';
+import { playCelebrationChime, playGentleHintTone } from '../../services/voiceService';
 
 interface HarfMatchingGameProps {
   letters: QaidahLetter[];
+  volume: number;
+  muted: boolean;
+  reducedMotion: boolean;
   onComplete: (result: GameResultPayload) => void;
   onBack: () => void;
 }
 
 export const HarfMatchingGame: React.FC<HarfMatchingGameProps> = ({
   letters,
+  volume,
+  muted,
+  reducedMotion,
   onComplete,
   onBack,
 }) => {
@@ -19,7 +27,6 @@ export const HarfMatchingGame: React.FC<HarfMatchingGameProps> = ({
 
   const roundLetters = useMemo(() => {
     const active = letters.filter((l) => l.active);
-    // Avoid duplicate romanName (e.g., two Haa) in the same matching round
     const uniqueByName: QaidahLetter[] = [];
     const seen = new Set<string>();
     for (const l of [...active].sort(() => Math.random() - 0.5)) {
@@ -44,6 +51,7 @@ export const HarfMatchingGame: React.FC<HarfMatchingGameProps> = ({
   const [selectedLeftId, setSelectedLeftId] = useState<string | null>(null);
   const [matchedIds, setMatchedIds] = useState<string[]>([]);
   const [wrongAttempts, setWrongAttempts] = useState(0);
+  const [celebrationKey, setCelebrationKey] = useState(0);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [result, setResult] = useState<GameResultPayload | null>(null);
 
@@ -54,7 +62,9 @@ export const HarfMatchingGame: React.FC<HarfMatchingGameProps> = ({
       const nextMatched = [...matchedIds, leftId];
       setMatchedIds(nextMatched);
       setSelectedLeftId(null);
-      setFeedback({ ok: true, text: 'Bahut Khoob! Sahi Jodi Mili (+10 Points).' });
+      setCelebrationKey((k) => k + 1);
+      playCelebrationChime(volume, muted);
+      setFeedback({ ok: true, text: 'MashaAllah! Bahut Khoob! Bilkul Sahi.' });
 
       if (nextMatched.length === roundLetters.length) {
         const totalAttempts = roundLetters.length + wrongAttempts;
@@ -73,12 +83,13 @@ export const HarfMatchingGame: React.FC<HarfMatchingGameProps> = ({
         setTimeout(() => {
           setResult(payload);
           onComplete(payload);
-        }, 450);
+        }, 900);
       }
     } else {
       setWrongAttempts((w) => w + 1);
       setSelectedLeftId(null);
-      setFeedback({ ok: false, text: 'Koi Baat Nahi! Dobara Koshish Karo.' });
+      playGentleHintTone(volume, muted);
+      setFeedback({ ok: false, text: 'Koi Baat Nahi! Dobara Seekhenge.' });
     }
   };
 
@@ -88,6 +99,7 @@ export const HarfMatchingGame: React.FC<HarfMatchingGameProps> = ({
     setSelectedLeftId(null);
     setMatchedIds([]);
     setWrongAttempts(0);
+    setCelebrationKey(0);
     setFeedback(null);
     setResult(null);
   };
@@ -104,6 +116,8 @@ export const HarfMatchingGame: React.FC<HarfMatchingGameProps> = ({
 
   return (
     <div className="max-w-3xl mx-auto space-y-5">
+      <CelebrationOverlay triggerKey={celebrationKey} reducedMotion={reducedMotion} />
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button
           onClick={onBack}
@@ -145,7 +159,6 @@ export const HarfMatchingGame: React.FC<HarfMatchingGameProps> = ({
         </div>
 
         <div className="grid grid-cols-2 gap-4 sm:gap-8">
-          {/* Column A: Arabic Letters */}
           <div className="space-y-2.5">
             <div className="text-xs font-extrabold text-center text-[#145A42] uppercase">
               Column A (Arabic)
@@ -178,7 +191,6 @@ export const HarfMatchingGame: React.FC<HarfMatchingGameProps> = ({
             })}
           </div>
 
-          {/* Column B: Roman Urdu Names */}
           <div className="space-y-2.5">
             <div className="text-xs font-extrabold text-center text-[#145A42] uppercase">
               Column B (Roman Urdu)
@@ -215,13 +227,14 @@ export const HarfMatchingGame: React.FC<HarfMatchingGameProps> = ({
 
         {feedback && (
           <div
-            className={`rounded-2xl p-3.5 text-sm font-bold text-center border ${
+            className={`rounded-2xl p-3.5 text-sm font-bold text-center border flex items-center justify-center gap-2 ${
               feedback.ok
                 ? 'bg-[#E9F5EE] border-[#145A42] text-[#103B2E]'
-                : 'bg-amber-50 border-amber-300 text-amber-900'
+                : 'bg-amber-50 border-amber-300 text-amber-900 animate-gentle-shake'
             }`}
           >
-            {feedback.text}
+            {!feedback.ok && <Info className="w-4 h-4 shrink-0 text-amber-600" />}
+            <span>{feedback.text}</span>
           </div>
         )}
       </div>

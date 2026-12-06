@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { LogOut, ShieldCheck, SlidersHorizontal, BookOpen } from 'lucide-react';
+import { LogOut, ShieldCheck, SlidersHorizontal, BookOpen, Volume2, VolumeX } from 'lucide-react';
 import {
   AccessibilitySettings,
   GameResultPayload,
@@ -141,6 +141,19 @@ export function App() {
           <div className="flex items-center gap-2">
             <button
               type="button"
+              onClick={() => setA11y((prev) => ({ ...prev, muted: !prev.muted }))}
+              className={`inline-flex items-center gap-1.5 text-xs font-bold border px-3 py-2 rounded-xl ${
+                a11y.muted
+                  ? 'bg-amber-50 text-amber-800 border-amber-300'
+                  : 'bg-[#E9F5EE] text-[#145A42] border-[#145A42]/20'
+              }`}
+              title="Mute / Unmute Voice"
+            >
+              {a11y.muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+            </button>
+
+            <button
+              type="button"
               onClick={() => setShowA11y((s) => !s)}
               className="inline-flex items-center gap-1.5 text-xs font-bold bg-[#F7F9F6] hover:bg-[#E9F5EE] text-[#103B2E] border border-slate-200 px-3 py-2 rounded-xl"
               title="Accessibility & Display Controls"
@@ -237,7 +250,10 @@ export function App() {
             lessons={lessons}
             letters={letters}
             volume={a11y.volume}
+            muted={a11y.muted}
+            reducedMotion={a11y.reducedMotion}
             learningMode={user.learningMode}
+            onToggleMute={() => setA11y((prev) => ({ ...prev, muted: !prev.muted }))}
             onCompleteStage={handleCompleteStage}
             onChangeStage={(s) => setScreen({ name: 'lesson', stage: s })}
             onBack={() => setScreen({ name: 'level01' })}
@@ -248,6 +264,9 @@ export function App() {
           <HarfDekhoGame
             letters={letters}
             learningMode={user.learningMode}
+            volume={a11y.volume}
+            muted={a11y.muted}
+            reducedMotion={a11y.reducedMotion}
             onComplete={handleGameComplete}
             onBack={() => setScreen({ name: 'level01' })}
           />
@@ -257,6 +276,8 @@ export function App() {
           <AudioPehchanoGame
             letters={letters}
             initialVolume={a11y.volume}
+            initialMuted={a11y.muted}
+            reducedMotion={a11y.reducedMotion}
             onComplete={handleGameComplete}
             onBack={() => setScreen({ name: 'level01' })}
           />
@@ -265,6 +286,9 @@ export function App() {
         {screen.name === 'game' && user && screen.gameId === 'harf_matching' && (
           <HarfMatchingGame
             letters={letters}
+            volume={a11y.volume}
+            muted={a11y.muted}
+            reducedMotion={a11y.reducedMotion}
             onComplete={handleGameComplete}
             onBack={() => setScreen({ name: 'level01' })}
           />
@@ -273,6 +297,9 @@ export function App() {
         {screen.name === 'game' && user && screen.gameId === 'missing_harf' && (
           <MissingHarfGame
             letters={letters}
+            volume={a11y.volume}
+            muted={a11y.muted}
+            reducedMotion={a11y.reducedMotion}
             onComplete={handleGameComplete}
             onBack={() => setScreen({ name: 'level01' })}
           />
@@ -281,6 +308,9 @@ export function App() {
         {screen.name === 'game' && user && screen.gameId === 'harf_hunt' && (
           <HarfHuntGame
             letters={letters}
+            volume={a11y.volume}
+            muted={a11y.muted}
+            reducedMotion={a11y.reducedMotion}
             onComplete={handleGameComplete}
             onBack={() => setScreen({ name: 'level01' })}
           />
@@ -289,6 +319,9 @@ export function App() {
         {screen.name === 'final_test' && user && (
           <FinalTest
             letters={letters}
+            volume={a11y.volume}
+            muted={a11y.muted}
+            reducedMotion={a11y.reducedMotion}
             onSubmitTest={handleFinalTestSubmit}
             onBack={() => setScreen({ name: 'level01' })}
           />

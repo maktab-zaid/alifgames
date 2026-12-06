@@ -228,8 +228,8 @@ export const Level01Hub: React.FC<Level01HubProps> = ({
                 }`}
               >
                 {isFinalTestUnlocked
-                  ? 'Aapne sabhi 5 games complete kar liye hain! Level 01 pass karne ke liye 80% score karein.'
-                  : `Final Test unlock karne ke liye pehle sabhi 5 games complete karein (${completedGamesCount}/5 done).`}
+                  ? 'Congratulations! Final Challenge Unlocked. Level 01 pass karne ke liye 80% score karein.'
+                  : `Complete All 5 Games to Unlock Final Challenge. (${completedGamesCount}/5 done)`}
               </p>
               {progress.finalTestResult && (
                 <p className="text-xs font-bold mt-2 text-[#D6AD55]">

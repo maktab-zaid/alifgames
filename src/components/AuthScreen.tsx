@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ArrowLeft, ShieldCheck, UserPlus, LogIn, AlertCircle } from 'lucide-react';
 import { LearningMode, UserProfile } from '../types/qaidah';
 import {
+  isAdminAuthConfigured,
   loginAdminDemo,
   loginDemoStudent,
   registerDemoStudent,
@@ -66,9 +67,13 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   const handleAdminLogin = (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    if (!isAdminAuthConfigured()) {
+      setError('Admin access is protected. Configure VITE_ADMIN_PASSCODE or Supabase Admin Auth.');
+      return;
+    }
     const admin = loginAdminDemo(adminPasscode);
     if (!admin) {
-      setError('Invalid Admin Passcode. Demo Passcode: QAIDAH-ADMIN-2026');
+      setError('Invalid Admin Passcode.');
       return;
     }
     onSuccess(admin);
@@ -249,7 +254,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 type="password"
                 value={adminPasscode}
                 onChange={(e) => setAdminPasscode(e.target.value)}
-                placeholder="Enter admin passcode (Demo: QAIDAH-ADMIN-2026)"
+                placeholder="Enter admin passcode"
                 className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#145A42]"
               />
             </div>
