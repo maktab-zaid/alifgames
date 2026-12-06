@@ -13,11 +13,12 @@ import {
 import { ALL_50_LEVELS, COURSE_METADATA } from '../data/curriculum';
 import { LearningMode, StudentProgress, UserProfile } from '../types/qaidah';
 import { ModeSelector } from './ModeSelector';
+import { getHighestUnlockedLevel, isLevelUnlocked } from '../services/storageService';
 
 interface DashboardProps {
   user: UserProfile;
   progress: StudentProgress;
-  onOpenLevel01: () => void;
+  onOpenLevel: (levelNumber: number) => void;
   onChangeMode: (mode: LearningMode) => void;
 }
 
@@ -31,17 +32,18 @@ const TRACK_GROUPS = [
 export const Dashboard: React.FC<DashboardProps> = ({
   user,
   progress,
-  onOpenLevel01,
+  onOpenLevel,
   onChangeMode,
 }) => {
   const [showModePicker, setShowModePicker] = useState(false);
 
-  const lessonsDone = progress.lessonsCompleted.length;
-  const gamesDone = Object.keys(progress.gamesCompleted).length;
+  const highestLevel = getHighestUnlockedLevel(progress);
+  const completedFoundationCount =
+    (progress.finalTestResult?.passed ? 1 : 0) +
+    Object.values(progress.levelsProgress || {}).filter((e) => e.finalTestResult?.passed).length;
+  const progressPercent = Math.round((completedFoundationCount / 20) * 100);
   const testPassed = Boolean(progress.finalTestResult?.passed);
-  const totalMilestones = 3 + 5 + 1; // 3 lessons + 5 games + 1 final test
-  const completedMilestones = lessonsDone + gamesDone + (testPassed ? 1 : 0);
-  const progressPercent = Math.round((completedMilestones / totalMilestones) * 100);
+  const gamesDone = Object.keys(progress.gamesCompleted).length;
 
   return (
     <div className="space-y-6">
@@ -62,14 +64,14 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 Assalamu Alaikum, {user.fullName?.trim() || 'Student'}
               </h2>
               <p className="text-xs sm:text-sm text-emerald-100 mt-0.5">
-                Current Course: <strong>{COURSE_METADATA.title}</strong> • Current Level:{' '}
-                <strong>Level 01 (Alif Explorer)</strong>
+                Current Course: <strong>{COURSE_METADATA.title}</strong> • Highest Unlocked:{' '}
+                <strong>Level {String(highestLevel).padStart(2, '0')}</strong>
               </p>
             </div>
           </div>
 
           <button
-            onClick={onOpenLevel01}
+            onClick={() => onOpenLevel(highestLevel)}
             className="inline-flex items-center justify-center gap-2 bg-[#D6AD55] hover:bg-[#c99e44] text-[#103B2E] font-extrabold px-6 py-3.5 rounded-2xl shadow-md transition active:scale-[0.98] shrink-0"
           >
             <Play className="w-5 h-5 fill-current" />
@@ -158,11 +160,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
           <div>
             <h3 className="text-xl font-extrabold text-[#103B2E]">{COURSE_METADATA.title}</h3>
             <p className="text-xs text-slate-600 mt-0.5">
-              Level 01 (Alif Explorer) active hai. Levels 02–50 future expansion ke liye locked placeholders hain.
+              Foundation Levels 01–20 (Takhti 1–5) progressive unlock ke saath active hain. Levels 21–50 Coming Soon hain.
             </p>
           </div>
           <span className="inline-flex items-center gap-1.5 text-xs font-bold bg-[#E9F5EE] text-[#145A42] px-3 py-1.5 rounded-full self-start">
-            1 / 50 Levels Active
+            20 / 50 Foundation Active
           </span>
         </div>
 
@@ -178,15 +180,20 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 </h4>
                 <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2.5">
                   {levelsInGroup.map((lvl) => {
-                    const isActive = lvl.status === 'active';
+                    const isFoundation = lvl.levelNumber <= 20;
+                    const unlocked = isFoundation && isLevelUnlocked(progress, lvl.levelNumber);
+                    const passed =
+                      lvl.levelNumber === 1
+                        ? Boolean(progress.finalTestResult?.passed)
+                        : Boolean(progress.levelsProgress?.[lvl.id]?.finalTestResult?.passed);
                     return (
                       <button
                         key={lvl.id}
                         type="button"
-                        disabled={!isActive}
-                        onClick={() => isActive && onOpenLevel01()}
+                        disabled={!unlocked}
+                        onClick={() => unlocked && onOpenLevel(lvl.levelNumber)}
                         className={`rounded-2xl p-3.5 text-left border transition-all ${
-                          isActive
+                          unlocked
                             ? 'bg-[#E9F5EE] border-[#145A42] hover:shadow-md cursor-pointer ring-2 ring-[#D6AD55]/50'
                             : 'bg-slate-50 border-slate-200 text-slate-400 cursor-not-allowed opacity-80'
                         }`}
@@ -194,12 +201,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
                         <div className="flex items-center justify-between">
                           <span
                             className={`text-xs font-extrabold ${
-                              isActive ? 'text-[#145A42]' : 'text-slate-400'
+                              unlocked ? 'text-[#145A42]' : 'text-slate-400'
                             }`}
                           >
                             LEVEL {String(lvl.levelNumber).padStart(2, '0')}
                           </span>
-                          {isActive ? (
+                          {unlocked ? (
                             <ChevronRight className="w-4 h-4 text-[#145A42]" />
                           ) : (
                             <Lock className="w-3.5 h-3.5 text-slate-400" />
@@ -207,13 +214,17 @@ export const Dashboard: React.FC<DashboardProps> = ({
                         </div>
                         <div
                           className={`text-xs font-bold mt-1.5 line-clamp-2 ${
-                            isActive ? 'text-[#103B2E]' : 'text-slate-400'
+                            unlocked ? 'text-[#103B2E]' : 'text-slate-400'
                           }`}
                         >
-                          {isActive ? 'Alif Explorer' : 'Locked • Coming Soon'}
+                          {isFoundation ? lvl.title : 'Locked • Coming Soon'}
                         </div>
                         <div className="text-[10px] mt-1 text-slate-500">
-                          Takhti {lvl.takhtiNumber}
+                          {passed
+                            ? 'Completed ✅'
+                            : isFoundation
+                            ? `Takhti ${lvl.takhtiNumber} ${unlocked ? '• Unlocked' : '• Pass Prev'}`
+                            : `Takhti ${lvl.takhtiNumber}`}
                         </div>
                       </button>
                     );

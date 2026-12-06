@@ -1,0 +1,181 @@
+import React, { useEffect, useState } from 'react';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Pause,
+  Play,
+  RotateCcw,
+  Volume2,
+  AlertTriangle,
+} from 'lucide-react';
+import { LevelCurriculum } from '../types/qaidah';
+import {
+  pauseSpeech,
+  resumeSpeech,
+  speakArabicScript,
+  speakLessonExplanation,
+  stopSpeech,
+} from '../services/voiceService';
+
+interface GenericLessonViewerProps {
+  level: LevelCurriculum;
+  ruleOverride?: string;
+  volume: number;
+  muted: boolean;
+  onCompleteLesson: () => void;
+  onBack: () => void;
+}
+
+export const GenericLessonViewer: React.FC<GenericLessonViewerProps> = ({
+  level,
+  ruleOverride,
+  volume,
+  muted,
+  onCompleteLesson,
+  onBack,
+}) => {
+  const [isPaused, setIsPaused] = useState(false);
+  const [activeExId, setActiveExId] = useState<string | null>(null);
+  const [voiceNotice, setVoiceNotice] = useState('');
+
+  const ruleText = ruleOverride || level.ruleText;
+
+  useEffect(() => {
+    if (!muted) {
+      speakLessonExplanation(`${level.title}. ${ruleText}`, { volume, muted, rate: 0.9 });
+    }
+    return () => stopSpeech();
+  }, [level.id]);
+
+  const handlePlayExample = (id: string, spokenArabic?: string) => {
+    setActiveExId(id);
+    setVoiceNotice('');
+    if (!spokenArabic) return;
+    const res = speakArabicScript(spokenArabic, { volume, muted, rate: 0.78 });
+    if (!res.spoken && res.reason === 'no_arabic_voice') {
+      setVoiceNotice(
+        'Arabic speech voice unavailable on this browser — visual learning active.'
+      );
+    }
+  };
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <button
+          onClick={() => {
+            stopSpeech();
+            onBack();
+          }}
+          className="inline-flex items-center gap-2 text-sm font-bold text-[#145A42] hover:underline"
+        >
+          <ArrowLeft className="w-4 h-4" /> Back to Level {String(level.levelNumber).padStart(2, '0')}
+        </button>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setIsPaused(false);
+              speakLessonExplanation(`${level.title}. ${ruleText}`, { volume, muted, rate: 0.9 });
+            }}
+            className="inline-flex items-center gap-1 text-xs font-bold bg-[#E9F5EE] text-[#145A42] px-3 py-1.5 rounded-xl"
+          >
+            <RotateCcw className="w-3.5 h-3.5" /> Replay Rule
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (isPaused) {
+                resumeSpeech();
+                setIsPaused(false);
+              } else {
+                pauseSpeech();
+                setIsPaused(true);
+              }
+            }}
+            className="inline-flex items-center gap-1 text-xs font-bold bg-slate-100 text-slate-700 px-3 py-1.5 rounded-xl"
+          >
+            {isPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
+            <span>{isPaused ? 'Resume' : 'Pause'}</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="bg-white rounded-3xl border border-emeraldBrand/15 p-6 md:p-8 shadow-sm space-y-6">
+        <div>
+          <span className="text-xs font-extrabold uppercase tracking-wider text-[#D6AD55]">
+            LEVEL {String(level.levelNumber).padStart(2, '0')} • TAKHTI {level.takhtiNumber}
+          </span>
+          <h2 className="text-2xl md:text-3xl font-extrabold text-[#103B2E] mt-1">
+            {level.title}
+          </h2>
+        </div>
+
+        {/* Original Qaidah Rule */}
+        <div className="bg-[#E9F5EE] border-l-4 border-[#145A42] rounded-2xl p-5 text-[#103B2E] text-base font-semibold leading-relaxed">
+          "{ruleText}"
+        </div>
+
+        {/* Teacher Verification Notice if applicable */}
+        {level.teacherVerificationNote && (
+          <div className="flex items-start gap-2.5 bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl p-3.5 text-xs">
+            <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600 mt-0.5" />
+            <span>{level.teacherVerificationNote}</span>
+          </div>
+        )}
+
+        {/* Visual Examples */}
+        <div>
+          <h3 className="text-sm font-extrabold text-[#103B2E] mb-3">
+            Arabic Examples (Tap to Listen & Repeat):
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {level.examples.map((ex) => {
+              const active = activeExId === ex.id;
+              return (
+                <button
+                  key={ex.id}
+                  type="button"
+                  onClick={() => handlePlayExample(ex.id, ex.spokenArabic)}
+                  className={`text-left rounded-2xl p-4 border-2 transition flex items-center justify-between gap-4 ${
+                    active
+                      ? 'bg-[#E9F5EE] border-[#145A42] ring-2 ring-[#D6AD55]/40'
+                      : 'bg-[#F7F9F6] border-slate-200 hover:border-[#145A42]'
+                  }`}
+                >
+                  <div>
+                    <div className="text-sm font-extrabold text-[#145A42]">{ex.romanLabel}</div>
+                    <div className="text-xs text-slate-600 mt-0.5">{ex.explanation}</div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span dir="rtl" className="font-arabic text-3xl text-[#103B2E]">
+                      {ex.arabic}
+                    </span>
+                    <Volume2 className="w-4 h-4 text-[#145A42]" />
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+          {voiceNotice && (
+            <p className="text-xs text-amber-700 font-semibold mt-2">{voiceNotice}</p>
+          )}
+        </div>
+
+        <div className="flex justify-end pt-2">
+          <button
+            onClick={() => {
+              stopSpeech();
+              onCompleteLesson();
+              onBack();
+            }}
+            className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#145A42] hover:bg-[#103B2E] text-white text-sm font-bold shadow"
+          >
+            <CheckCircle2 className="w-4 h-4" /> Complete Lesson & Start Games
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};

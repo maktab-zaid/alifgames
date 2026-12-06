@@ -20,11 +20,14 @@ import {
   UserProfile,
 } from '../types/qaidah';
 import {
+  getAdminLevelRuleOverrides,
   getAllStudentsProgressForAdmin,
+  saveAdminLevelRuleOverride,
   saveLevel01Lessons,
   saveLevel01Letters,
   saveLevel01Questions,
 } from '../services/storageService';
+import { LEVELS_02_TO_20 } from '../data/levelsRegistry';
 import {
   AUDIO_STATUS_LABELS,
   playLetterAudio,
@@ -50,8 +53,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onLessonsChange,
   onQuestionsChange,
 }) => {
-  const [tab, setTab] = useState<'letters' | 'lessons' | 'questions' | 'students'>('letters');
+  const [tab, setTab] = useState<'letters' | 'lessons' | 'questions' | 'levels20' | 'students'>('letters');
   const [statusBanner, setStatusBanner] = useState('');
+  const [selectedAdminLvlNum, setSelectedAdminLvlNum] = useState(2);
+  const [ruleOverrides, setRuleOverrides] = useState<Record<string, string>>(() =>
+    getAdminLevelRuleOverrides()
+  );
 
   // Question creation state
   const [newQText, setNewQText] = useState('Is Harf Ko Pehchano');
@@ -180,8 +187,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       <div className="flex flex-wrap gap-2">
         {[
           { id: 'letters', label: 'Letters & Audio', icon: <Music className="w-4 h-4" /> },
-          { id: 'lessons', label: 'Roman Urdu Lessons', icon: <BookOpen className="w-4 h-4" /> },
+          { id: 'lessons', label: 'Level 01 Lessons', icon: <BookOpen className="w-4 h-4" /> },
           { id: 'questions', label: 'Question Bank', icon: <HelpCircle className="w-4 h-4" /> },
+          { id: 'levels20', label: 'Levels 02–20', icon: <BookOpen className="w-4 h-4" /> },
           { id: 'students', label: 'Student Progress', icon: <Users className="w-4 h-4" /> },
         ].map((t) => (
           <button
@@ -394,6 +402,77 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
         </div>
       )}
+
+      {/* TAB 3.5: LEVELS 02-20 CONTENT & VERIFICATION */}
+      {tab === 'levels20' && (() => {
+        const lvl = LEVELS_02_TO_20.find((l) => l.levelNumber === selectedAdminLvlNum) || LEVELS_02_TO_20[0];
+        const currentRule = ruleOverrides[lvl.id] || lvl.ruleText;
+        return (
+          <div className="bg-white rounded-3xl border border-slate-200 p-6 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h3 className="font-extrabold text-[#103B2E]">
+                Foundation Levels 02–20 Content Manager
+              </h3>
+              <select
+                value={selectedAdminLvlNum}
+                onChange={(e) => setSelectedAdminLvlNum(Number(e.target.value))}
+                className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold bg-[#F7F9F6]"
+              >
+                {LEVELS_02_TO_20.map((item) => (
+                  <option key={item.id} value={item.levelNumber}>
+                    Level {String(item.levelNumber).padStart(2, '0')} – {item.title} (Takhti {item.takhtiNumber})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {lvl.teacherVerificationNote && (
+              <div className="bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl p-3.5 text-xs font-semibold">
+                ⚠️ Awaiting Teacher Verification: {lvl.teacherVerificationNote}
+              </div>
+            )}
+
+            <div>
+              <label className="block text-xs font-bold text-slate-600 mb-1">
+                Roman Urdu Rule / Explanation (Editable):
+              </label>
+              <textarea
+                rows={3}
+                value={currentRule}
+                onChange={(e) => setRuleOverrides({ ...ruleOverrides, [lvl.id]: e.target.value })}
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+              />
+              <button
+                onClick={() => {
+                  const saved = saveAdminLevelRuleOverride(user, lvl.id, currentRule);
+                  setRuleOverrides(saved);
+                  setStatusBanner(`Updated Roman Urdu explanation for Level ${lvl.levelNumber}.`);
+                }}
+                className="mt-2 bg-[#145A42] text-white text-xs font-bold px-4 py-2 rounded-xl"
+              >
+                Save Explanation
+              </button>
+            </div>
+
+            <div>
+              <div className="text-xs font-bold text-slate-600 mb-2">
+                Arabic Examples ({lvl.examples.length}) & Activities ({lvl.activities.length}):
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {lvl.examples.map((ex) => (
+                  <div key={ex.id} className="bg-[#F7F9F6] rounded-xl p-3 border border-slate-200 flex items-center justify-between">
+                    <div>
+                      <div className="text-xs font-bold text-[#145A42]">{ex.romanLabel}</div>
+                      <div className="text-[11px] text-slate-600">{ex.explanation}</div>
+                    </div>
+                    <span dir="rtl" className="font-arabic text-2xl text-[#103B2E]">{ex.arabic}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* TAB 4: STUDENT PROGRESS & RESULTS */}
       {tab === 'students' && (

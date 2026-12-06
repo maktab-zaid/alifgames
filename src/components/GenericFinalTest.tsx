@@ -1,0 +1,234 @@
+import React, { useMemo, useState } from 'react';
+import { ArrowLeft, Award, Info, RotateCcw, Trophy } from 'lucide-react';
+import { LevelCurriculum } from '../types/qaidah';
+import { useQuestionEngine } from '../hooks/useQuestionEngine';
+import { CelebrationOverlay } from './CelebrationOverlay';
+
+interface GenericFinalTestProps {
+  level: LevelCurriculum;
+  studentName: string;
+  volume: number;
+  muted: boolean;
+  reducedMotion: boolean;
+  onSubmitTest: (sessionKey: string, correctCount: number, totalCount: number) => void;
+  onBack: () => void;
+}
+
+export const GenericFinalTest: React.FC<GenericFinalTestProps> = ({
+  level,
+  studentName,
+  volume,
+  muted,
+  reducedMotion,
+  onSubmitTest,
+  onBack,
+}) => {
+  const [seed, setSeed] = useState(1);
+  const [completedStats, setCompletedStats] = useState<{
+    correct: number;
+    dateStr: string;
+  } | null>(null);
+
+  const questions = useMemo(
+    () =>
+      level.levelNumber === 20
+        ? level.finalTestQuestions
+        : [...level.finalTestQuestions].sort(() => Math.random() - 0.5),
+    [level, seed]
+  );
+
+  const engine = useQuestionEngine({
+    totalQuestions: questions.length,
+    volume,
+    muted,
+    onFinish: (correctCount) => {
+      const dateStr = new Date().toLocaleDateString();
+      setCompletedStats({ correct: correctCount, dateStr });
+      onSubmitTest(`ft_${level.id}_${seed}_${Date.now()}`, correctCount, questions.length);
+    },
+  });
+
+  const current = questions[engine.index];
+
+  const handleRetry = () => {
+    setSeed((s) => s + 1);
+    setCompletedStats(null);
+    engine.resetEngine();
+  };
+
+  if (completedStats) {
+    const accuracy = Math.round((completedStats.correct / questions.length) * 100);
+    const passed = accuracy >= 80;
+    const isGrandLevel20 = level.levelNumber === 20;
+
+    return (
+      <div className="max-w-xl mx-auto bg-white rounded-3xl border-2 border-[#D6AD55] shadow-xl p-6 md:p-8 text-center animate-pop space-y-5">
+        <div
+          className={`w-16 h-16 rounded-2xl mx-auto flex items-center justify-center ${
+            passed ? 'bg-[#E9F5EE] text-[#145A42]' : 'bg-amber-50 text-amber-700'
+          }`}
+        >
+          <Trophy className="w-8 h-8" />
+        </div>
+
+        <span className="text-xs font-extrabold uppercase tracking-wider text-[#D6AD55]">
+          LEVEL {String(level.levelNumber).padStart(2, '0')} – FINAL ASSESSMENT
+        </span>
+
+        {passed ? (
+          <>
+            <h2 className="text-2xl font-extrabold text-[#103B2E]">MashaAllah! Congratulations!</h2>
+            <p className="text-sm font-semibold text-[#145A42]">
+              {isGrandLevel20
+                ? 'Aapne QURANI QAIDAH Foundation Course (Levels 01–20, Takhti 1–5) mukammal kar liya hai!'
+                : `Aapne Level ${String(level.levelNumber).padStart(2, '0')} pass kar liya hai. Agla Level ab unlock ho gaya hai!`}
+            </p>
+          </>
+        ) : (
+          <>
+            <h2 className="text-2xl font-extrabold text-amber-900">Keep Practicing!</h2>
+            <p className="text-sm font-semibold text-amber-800">
+              Abhi Thodi Aur Practice Ki Zaroorat Hai. Pass karne ke liye 80% zaroori hai.
+            </p>
+          </>
+        )}
+
+        <div className="grid grid-cols-2 gap-3 text-left">
+          <div className="bg-[#F7F9F6] rounded-2xl p-3.5 border border-slate-200">
+            <div className="text-xs text-slate-500">Score</div>
+            <div className="text-xl font-extrabold text-[#103B2E]">
+              {completedStats.correct} / {questions.length}
+            </div>
+          </div>
+          <div className="bg-[#F7F9F6] rounded-2xl p-3.5 border border-slate-200">
+            <div className="text-xs text-slate-500">Accuracy (80% Passing)</div>
+            <div className="text-xl font-extrabold text-[#145A42]">{accuracy}%</div>
+          </div>
+        </div>
+
+        {/* Foundation Completion Certificate for Level 20 */}
+        {isGrandLevel20 && passed && (
+          <div className="bg-gradient-to-br from-[#145A42] to-[#103B2E] text-white rounded-2xl p-5 border-2 border-[#D6AD55] space-y-2">
+            <Award className="w-8 h-8 text-[#D6AD55] mx-auto" />
+            <div className="text-xs uppercase tracking-widest text-[#D6AD55] font-bold">
+              Foundation Completion Certificate
+            </div>
+            <div className="text-lg font-extrabold">{studentName || 'Student'}</div>
+            <div className="text-xs text-emerald-100">
+              Completed Qurani Qaidah Foundation Levels 01–20 (Takhti 1–5) • {completedStats.dateStr}
+            </div>
+            <div className="text-[11px] text-amber-200 pt-1">
+              Note: Yeh digital certificate buniyadi pehchan ke liye hai; sahih Quranic Qirat ke liye qualified Qaidah teacher ke saamne padhna zaroori hai.
+            </div>
+          </div>
+        )}
+
+        <div className="flex flex-col sm:flex-row gap-3">
+          {!passed && (
+            <button
+              onClick={handleRetry}
+              className="flex-1 inline-flex items-center justify-center gap-2 bg-[#145A42] hover:bg-[#103B2E] text-white font-bold py-3.5 rounded-xl"
+            >
+              <RotateCcw className="w-4 h-4" /> Retry Test
+            </button>
+          )}
+          <button
+            onClick={onBack}
+            className="flex-1 inline-flex items-center justify-center gap-2 bg-[#F7F9F6] hover:bg-slate-100 text-[#103B2E] border border-slate-200 font-bold py-3.5 rounded-xl"
+          >
+            <ArrowLeft className="w-4 h-4" /> Back to Level
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-2xl mx-auto space-y-5">
+      <CelebrationOverlay triggerKey={engine.celebrationKey} reducedMotion={reducedMotion} />
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={onBack}
+            className="inline-flex items-center gap-1.5 text-sm font-bold text-[#145A42] hover:underline"
+          >
+            <ArrowLeft className="w-4 h-4" /> Back to Level
+          </button>
+          {engine.index > 0 && (
+            <button
+              onClick={engine.goPrevious}
+              className="text-xs font-bold bg-white border border-slate-200 px-3 py-1.5 rounded-xl text-[#103B2E]"
+            >
+              ◀ Previous Question
+            </button>
+          )}
+        </div>
+
+        <span className="text-xs font-extrabold bg-[#103B2E] text-[#D6AD55] px-3 py-1 rounded-full">
+          Final Test: {engine.index + 1} / {questions.length}
+        </span>
+      </div>
+
+      {current && (
+        <div className="bg-white rounded-3xl border border-emeraldBrand/15 p-6 md:p-8 shadow-sm space-y-6">
+          <div className="text-center">
+            <span className="text-xs font-extrabold uppercase tracking-wider text-[#D6AD55]">
+              LEVEL {String(level.levelNumber).padStart(2, '0')} – FINAL ASSESSMENT
+            </span>
+            <h2 className="text-xl font-extrabold text-[#103B2E] mt-1">{current.prompt}</h2>
+          </div>
+
+          {current.arabicDisplay && (
+            <div dir="rtl" className="bg-[#F7F9F6] rounded-3xl border border-slate-200 py-8 text-center">
+              <span className="font-arabic arabic-scalable-lg text-[#103B2E]">
+                {current.arabicDisplay}
+              </span>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {current.options.map((opt) => {
+              const picked = engine.feedback?.selectedValue === opt.value;
+              const right = opt.value === current.correctValue;
+              let style = 'bg-white border-slate-200 hover:border-[#145A42] text-[#103B2E]';
+              if (engine.feedback) {
+                if (right) style = 'bg-[#E9F5EE] border-[#145A42]';
+                else if (picked) style = 'bg-amber-50 border-amber-300 animate-gentle-shake';
+                else style = 'bg-slate-50 border-slate-200 opacity-60';
+              }
+
+              return (
+                <button
+                  key={opt.value}
+                  disabled={engine.isTransitioning}
+                  onClick={() => engine.submitAnswer(opt.value, opt.value === current.correctValue)}
+                  className={`py-4 px-4 rounded-2xl border-2 font-bold transition ${
+                    opt.isArabic ? 'font-arabic text-3xl' : 'text-base'
+                  } ${style}`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {engine.feedback && (
+            <div
+              className={`rounded-2xl p-4 text-sm font-bold text-center border flex items-center justify-center gap-2 ${
+                engine.feedback.isCorrect
+                  ? 'bg-[#E9F5EE] border-[#145A42] text-[#103B2E]'
+                  : 'bg-amber-50 border-amber-300 text-amber-900'
+              }`}
+            >
+              {!engine.feedback.isCorrect && <Info className="w-4 h-4 shrink-0 text-amber-600" />}
+              <span>
+                {engine.feedback.message} — {current.explanation}
+              </span>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};

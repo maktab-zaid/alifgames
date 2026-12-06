@@ -13,18 +13,23 @@ import {
 } from './types/qaidah';
 import {
   getAccessibilitySettings,
+  getAdminLevelRuleOverrides,
   getCurrentUser,
   getLevel01Lessons,
   getLevel01Letters,
   getLevel01Questions,
   getStudentProgress,
   logoutUser,
+  markGenericLessonComplete,
   markLessonStageComplete,
   recordFinalTestResult,
   recordGameResult,
+  recordGenericActivityResult,
+  recordGenericFinalTestResult,
   saveAccessibilitySettings,
   updateUserLearningMode,
 } from './services/storageService';
+import { getLevel02To20ByNumber } from './data/levelsRegistry';
 import { WelcomeScreen } from './components/WelcomeScreen';
 import { AuthScreen } from './components/AuthScreen';
 import { Dashboard } from './components/Dashboard';
@@ -38,6 +43,10 @@ import { HarfHuntGame } from './components/games/HarfHuntGame';
 import { FinalTest } from './components/FinalTest';
 import { AdminDashboard } from './components/AdminDashboard';
 import { AccessibilityBar } from './components/AccessibilityBar';
+import { GenericLevelHub } from './components/GenericLevelHub';
+import { GenericLessonViewer } from './components/GenericLessonViewer';
+import { UniversalQuizGame } from './components/games/UniversalQuizGame';
+import { GenericFinalTest } from './components/GenericFinalTest';
 
 type ScreenState =
   | { name: 'welcome' }
@@ -47,6 +56,10 @@ type ScreenState =
   | { name: 'lesson'; stage: 1 | 2 | 3 }
   | { name: 'game'; gameId: GameType }
   | { name: 'final_test' }
+  | { name: 'generic_level'; levelNumber: number }
+  | { name: 'generic_lesson'; levelNumber: number }
+  | { name: 'generic_game'; levelNumber: number; activityId: string }
+  | { name: 'generic_final_test'; levelNumber: number }
   | { name: 'admin' };
 
 export function App() {
@@ -227,7 +240,11 @@ export function App() {
           <Dashboard
             user={user}
             progress={progress}
-            onOpenLevel01={() => setScreen({ name: 'level01' })}
+            onOpenLevel={(lvlNum) =>
+              setScreen(
+                lvlNum === 1 ? { name: 'level01' } : { name: 'generic_level', levelNumber: lvlNum }
+              )
+            }
             onChangeMode={handleChangeMode}
           />
         )}
@@ -326,6 +343,91 @@ export function App() {
             onBack={() => setScreen({ name: 'level01' })}
           />
         )}
+
+        {screen.name === 'generic_level' && user && (() => {
+          const lvl = getLevel02To20ByNumber(screen.levelNumber);
+          if (!lvl) return null;
+          return (
+            <GenericLevelHub
+              level={lvl}
+              progress={progress}
+              learningMode={user.learningMode}
+              onBackToDashboard={() => setScreen({ name: 'dashboard' })}
+              onStartLesson={() => setScreen({ name: 'generic_lesson', levelNumber: lvl.levelNumber })}
+              onStartActivity={(activityId) =>
+                setScreen({ name: 'generic_game', levelNumber: lvl.levelNumber, activityId })
+              }
+              onStartFinalTest={() =>
+                setScreen({ name: 'generic_final_test', levelNumber: lvl.levelNumber })
+              }
+            />
+          );
+        })()}
+
+        {screen.name === 'generic_lesson' && user && (() => {
+          const lvl = getLevel02To20ByNumber(screen.levelNumber);
+          if (!lvl) return null;
+          const overrides = getAdminLevelRuleOverrides();
+          return (
+            <GenericLessonViewer
+              level={lvl}
+              ruleOverride={overrides[lvl.id]}
+              volume={a11y.volume}
+              muted={a11y.muted}
+              onCompleteLesson={() => setProgress(markGenericLessonComplete(user.id, lvl.id))}
+              onBack={() => setScreen({ name: 'generic_level', levelNumber: lvl.levelNumber })}
+            />
+          );
+        })()}
+
+        {screen.name === 'generic_game' && user && (() => {
+          const lvl = getLevel02To20ByNumber(screen.levelNumber);
+          const act = lvl?.activities.find((a) => a.id === screen.activityId);
+          if (!lvl || !act) return null;
+          return (
+            <UniversalQuizGame
+              levelTitle={`Level ${String(lvl.levelNumber).padStart(2, '0')}`}
+              activity={act}
+              volume={a11y.volume}
+              muted={a11y.muted}
+              reducedMotion={a11y.reducedMotion}
+              onComplete={(sessionKey, correctCount, totalCount, starsEarned) =>
+                setProgress(
+                  recordGenericActivityResult(
+                    user.id,
+                    lvl.id,
+                    act.id,
+                    sessionKey,
+                    correctCount,
+                    totalCount,
+                    starsEarned
+                  )
+                )
+              }
+              onBack={() => setScreen({ name: 'generic_level', levelNumber: lvl.levelNumber })}
+            />
+          );
+        })()}
+
+        {screen.name === 'generic_final_test' && user && (() => {
+          const lvl = getLevel02To20ByNumber(screen.levelNumber);
+          if (!lvl) return null;
+          return (
+            <GenericFinalTest
+              level={lvl}
+              studentName={user.fullName}
+              volume={a11y.volume}
+              muted={a11y.muted}
+              reducedMotion={a11y.reducedMotion}
+              onSubmitTest={(sessionKey, correctCount, totalCount) =>
+                setProgress(
+                  recordGenericFinalTestResult(user.id, lvl.id, sessionKey, correctCount, totalCount)
+                )
+              }
+              onBack={() => setScreen({ name: 'generic_level', levelNumber: lvl.levelNumber })}
+            />
+          );
+        })()}
 
         {screen.name === 'admin' && user && (
           <AdminDashboard

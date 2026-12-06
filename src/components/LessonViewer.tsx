@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { LearningMode, QaidahLesson, QaidahLetter } from '../types/qaidah';
 import {
-  speakControlledText,
+  speakLessonExplanation,
   speakLetterTeachingAudio,
   stopSpeech,
   pauseSpeech,
@@ -50,7 +50,9 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
   const activeLetters = useMemo(() => letters.filter((l) => l.active), [letters]);
   const [letterIndex, setLetterIndex] = useState(0);
   const [activeGridLetterId, setActiveGridLetterId] = useState<string | null>(null);
-  const [voiceSourceLabel, setVoiceSourceLabel] = useState<'human_verified' | 'computer_generated' | 'muted' | 'unsupported'>('computer_generated');
+  const [voiceSourceLabel, setVoiceSourceLabel] = useState<
+    'human_verified' | 'computer_generated_arabic' | 'arabic_voice_unavailable' | 'muted' | 'unsupported'
+  >('computer_generated_arabic');
   const [isPaused, setIsPaused] = useState(false);
   const [autoAdvanceLetters, setAutoAdvanceLetters] = useState(false);
   const autoAdvanceRef = useRef<number | null>(null);
@@ -70,7 +72,7 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
   useEffect(() => {
     if (stage === 1 && currentLesson && !muted) {
       setIsPaused(false);
-      speakControlledText(`${currentLesson.title}. ${currentLesson.lessonText}`, {
+      speakLessonExplanation(`${currentLesson.title}. ${currentLesson.lessonText}`, {
         volume,
         muted,
         rate: 0.9,
@@ -137,7 +139,7 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
   const handleStage1Replay = () => {
     if (!currentLesson) return;
     setIsPaused(false);
-    speakControlledText(`${currentLesson.title}. ${currentLesson.lessonText}`, {
+    speakLessonExplanation(`${currentLesson.title}. ${currentLesson.lessonText}`, {
       volume,
       muted,
       rate: 0.9,
@@ -364,7 +366,9 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
             <div className="mt-3 text-[11px] font-semibold text-slate-500">
               {voiceSourceLabel === 'human_verified'
                 ? 'Verified Human Recording ✅'
-                : 'Computer-Generated Teaching Audio (Web Speech API)'}
+                : voiceSourceLabel === 'arabic_voice_unavailable'
+                ? 'Arabic speech voice unavailable on this browser — visual learning active'
+                : 'Computer-Generated Arabic Teaching Audio (ar-SA)'}
             </div>
           </div>
 

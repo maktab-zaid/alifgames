@@ -28,7 +28,9 @@ export const AudioPehchanoGame: React.FC<AudioPehchanoGameProps> = ({
   const [roundSeed, setRoundSeed] = useState(1);
   const [volume, setVolume] = useState(initialVolume);
   const [muted, setMuted] = useState(initialMuted);
-  const [audioSource, setAudioSource] = useState<'human_verified' | 'computer_generated' | 'muted' | 'unsupported'>('computer_generated');
+  const [audioSource, setAudioSource] = useState<
+    'human_verified' | 'computer_generated_arabic' | 'arabic_voice_unavailable' | 'muted' | 'unsupported'
+  >('computer_generated_arabic');
   const [result, setResult] = useState<GameResultPayload | null>(null);
 
   const activeLetters = useMemo(() => letters.filter((l) => l.active), [letters]);
@@ -182,9 +184,11 @@ export const AudioPehchanoGame: React.FC<AudioPehchanoGameProps> = ({
           <div className="text-[11px] font-semibold text-slate-500">
             {audioSource === 'human_verified'
               ? 'Verified Human Recording ✅'
+              : audioSource === 'arabic_voice_unavailable'
+              ? 'Arabic speech voice unavailable on this browser — please use verified MP3 audio or switch to an Arabic-capable browser'
               : audioSource === 'unsupported'
               ? 'Browser SpeechSynthesis unsupported — visual fallback active'
-              : 'Computer-Generated Teaching Audio (Web Speech API)'}
+              : 'Computer-Generated Arabic Teaching Audio (ar-SA)'}
           </div>
         </div>
 

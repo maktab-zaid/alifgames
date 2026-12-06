@@ -1,0 +1,334 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, CheckCircle2, Info, RotateCcw, Volume2 } from 'lucide-react';
+import { GameResultPayload, LevelActivity } from '../../types/qaidah';
+import { useQuestionEngine } from '../../hooks/useQuestionEngine';
+import { CelebrationOverlay } from '../CelebrationOverlay';
+import { calculateStars, GameResultScreen } from './GameResultScreen';
+import { playCelebrationChime, playGentleHintTone, speakArabicScript, stopSpeech } from '../../services/voiceService';
+
+interface UniversalQuizGameProps {
+  levelTitle: string;
+  activity: LevelActivity;
+  volume: number;
+  muted: boolean;
+  reducedMotion: boolean;
+  onComplete: (sessionKey: string, correctCount: number, totalCount: number, starsEarned: number) => void;
+  onBack: () => void;
+}
+
+export const UniversalQuizGame: React.FC<UniversalQuizGameProps> = ({
+  levelTitle,
+  activity,
+  volume,
+  muted,
+  reducedMotion,
+  onComplete,
+  onBack,
+}) => {
+  const [roundSeed, setRoundSeed] = useState(1);
+  const [result, setResult] = useState<GameResultPayload | null>(null);
+
+  // Matching mode state
+  const pairs = useMemo(() => activity.matchingPairs || [], [activity.matchingPairs]);
+  const leftPairs = useMemo(() => [...pairs].sort(() => Math.random() - 0.5), [pairs, roundSeed]);
+  const rightPairs = useMemo(() => [...pairs].sort(() => Math.random() - 0.5), [pairs, roundSeed]);
+  const [selectedLeft, setSelectedLeft] = useState<string | null>(null);
+  const [matchedIds, setMatchedIds] = useState<string[]>([]);
+  const [wrongMatchCount, setWrongMatchCount] = useState(0);
+  const [matchFeedback, setMatchFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [matchCelebKey, setMatchCelebKey] = useState(0);
+
+  // MCQ / Audio MCQ mode state
+  const questions = useMemo(
+    () => [...activity.questions].sort(() => Math.random() - 0.5),
+    [activity.questions, roundSeed]
+  );
+
+  const engine = useQuestionEngine({
+    totalQuestions: Math.max(1, questions.length),
+    volume,
+    muted,
+    onFinish: (correctCount, incorrectCount) => {
+      stopSpeech();
+      const total = questions.length;
+      const accuracy = Math.round((correctCount / Math.max(1, total)) * 100);
+      const stars = calculateStars(accuracy);
+      const sessionKey = `${activity.id}_${roundSeed}_${Date.now()}`;
+      const payload: GameResultPayload = {
+        sessionKey,
+        gameId: 'harf_dekho',
+        gameName: `${levelTitle} – ${activity.title}`,
+        totalQuestions: total,
+        correctAnswers: correctCount,
+        incorrectAnswers: incorrectCount,
+        accuracy,
+        pointsEarned: correctCount * 10,
+        starsEarned: stars,
+      };
+      setResult(payload);
+      onComplete(sessionKey, correctCount, total, stars);
+    },
+  });
+
+  const currentQ = questions[engine.index];
+
+  useEffect(() => {
+    if (activity.mode === 'audio_mcq' && currentQ?.spokenArabic && !result) {
+      speakArabicScript(currentQ.spokenArabic, { volume, muted, rate: 0.78 });
+    }
+    return () => stopSpeech();
+  }, [activity.mode, engine.index, roundSeed, result]);
+
+  const handleMatchAttempt = (leftId: string, rightId: string) => {
+    if (matchedIds.includes(leftId) || matchedIds.includes(rightId)) return;
+    if (leftId === rightId) {
+      const next = [...matchedIds, leftId];
+      setMatchedIds(next);
+      setSelectedLeft(null);
+      setMatchCelebKey((k) => k + 1);
+      playCelebrationChime(volume, muted);
+      setMatchFeedback({ ok: true, text: 'MashaAllah! Bahut Khoob! Bilkul Sahi.' });
+      if (next.length === pairs.length) {
+        const totalAttempts = pairs.length + wrongMatchCount;
+        const accuracy = Math.round((pairs.length / Math.max(1, totalAttempts)) * 100);
+        const stars = calculateStars(accuracy);
+        const sessionKey = `${activity.id}_${roundSeed}_${Date.now()}`;
+        const payload: GameResultPayload = {
+          sessionKey,
+          gameId: 'harf_matching',
+          gameName: `${levelTitle} – ${activity.title}`,
+          totalQuestions: pairs.length,
+          correctAnswers: pairs.length,
+          incorrectAnswers: wrongMatchCount,
+          accuracy,
+          pointsEarned: pairs.length * 10,
+          starsEarned: stars,
+        };
+        setTimeout(() => {
+          setResult(payload);
+          onComplete(sessionKey, pairs.length, pairs.length, stars);
+        }, 900);
+      }
+    } else {
+      setWrongMatchCount((w) => w + 1);
+      setSelectedLeft(null);
+      playGentleHintTone(volume, muted);
+      setMatchFeedback({ ok: false, text: 'Koi Baat Nahi! Dobara Seekhenge.' });
+    }
+  };
+
+  const handleRetry = () => {
+    setRoundSeed((s) => s + 1);
+    setResult(null);
+    setSelectedLeft(null);
+    setMatchedIds([]);
+    setWrongMatchCount(0);
+    setMatchFeedback(null);
+    setMatchCelebKey(0);
+    engine.resetEngine();
+  };
+
+  if (result) {
+    return <GameResultScreen result={result} onRetry={handleRetry} onBackToLevel={onBack} />;
+  }
+
+  if (activity.mode === 'matching') {
+    return (
+      <div className="max-w-3xl mx-auto space-y-5">
+        <CelebrationOverlay triggerKey={matchCelebKey} reducedMotion={reducedMotion} />
+        <button
+          onClick={() => {
+            stopSpeech();
+            onBack();
+          }}
+          className="inline-flex items-center gap-1.5 text-sm font-bold text-[#145A42] hover:underline"
+        >
+          <ArrowLeft className="w-4 h-4" /> Back to Level
+        </button>
+
+        <div className="bg-white rounded-3xl border border-emeraldBrand/15 p-6 md:p-8 shadow-sm space-y-5">
+          <div className="text-center">
+            <span className="text-xs font-extrabold uppercase tracking-wider text-[#D6AD55]">
+              {activity.title}
+            </span>
+            <h2 className="text-xl font-extrabold text-[#103B2E] mt-1">{activity.instructions}</h2>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4 sm:gap-8">
+            <div className="space-y-2.5">
+              {leftPairs.map((p) => {
+                const done = matchedIds.includes(p.id);
+                const sel = selectedLeft === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    draggable={!done}
+                    onDragStart={(e) => {
+                      e.dataTransfer.setData('text/plain', p.id);
+                      setSelectedLeft(p.id);
+                    }}
+                    onClick={() => !done && setSelectedLeft(p.id)}
+                    disabled={done}
+                    className={`w-full py-3.5 px-4 rounded-2xl border-2 font-arabic text-3xl flex items-center justify-center transition touch-manipulation ${
+                      done
+                        ? 'bg-[#E9F5EE] border-[#145A42]/40 text-[#145A42] opacity-70'
+                        : sel
+                        ? 'bg-[#E9F5EE] border-[#145A42] ring-2 ring-[#D6AD55]'
+                        : 'bg-[#F7F9F6] border-slate-200 hover:border-[#145A42]'
+                    }`}
+                  >
+                    {p.arabic}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="space-y-2.5">
+              {rightPairs.map((p) => {
+                const done = matchedIds.includes(p.id);
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      const dragged = e.dataTransfer.getData('text/plain');
+                      if (dragged) handleMatchAttempt(dragged, p.id);
+                    }}
+                    onClick={() => selectedLeft && handleMatchAttempt(selectedLeft, p.id)}
+                    disabled={done}
+                    className={`w-full py-4 px-4 rounded-2xl border-2 font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition touch-manipulation ${
+                      done
+                        ? 'bg-[#E9F5EE] border-[#145A42]/40 text-[#145A42]'
+                        : 'bg-white border-slate-200 hover:border-[#D6AD55] text-[#103B2E]'
+                    }`}
+                  >
+                    {done && <CheckCircle2 className="w-4 h-4 text-[#145A42]" />}
+                    <span>{p.roman}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {matchFeedback && (
+            <div
+              className={`rounded-2xl p-3.5 text-sm font-bold text-center border ${
+                matchFeedback.ok
+                  ? 'bg-[#E9F5EE] border-[#145A42] text-[#103B2E]'
+                  : 'bg-amber-50 border-amber-300 text-amber-900 animate-gentle-shake'
+              }`}
+            >
+              {matchFeedback.text}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-2xl mx-auto space-y-5">
+      <CelebrationOverlay triggerKey={engine.celebrationKey} reducedMotion={reducedMotion} />
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => {
+              stopSpeech();
+              onBack();
+            }}
+            className="inline-flex items-center gap-1.5 text-sm font-bold text-[#145A42] hover:underline"
+          >
+            <ArrowLeft className="w-4 h-4" /> Back to Level
+          </button>
+          {engine.index > 0 && (
+            <button
+              onClick={engine.goPrevious}
+              className="text-xs font-bold bg-white border border-slate-200 px-3 py-1.5 rounded-xl text-[#103B2E]"
+            >
+              ◀ Previous Question
+            </button>
+          )}
+        </div>
+        <span className="text-xs font-extrabold bg-[#E9F5EE] text-[#145A42] px-3 py-1 rounded-full">
+          Question {engine.index + 1} / {questions.length}
+        </span>
+      </div>
+
+      {currentQ && (
+        <div className="bg-white rounded-3xl border border-emeraldBrand/15 p-6 md:p-8 shadow-sm space-y-6">
+          <div className="text-center">
+            <span className="text-xs font-extrabold uppercase tracking-wider text-[#D6AD55]">
+              {activity.title}
+            </span>
+            <h2 className="text-xl font-extrabold text-[#103B2E] mt-1">{currentQ.prompt}</h2>
+          </div>
+
+          {currentQ.arabicDisplay && (
+            <div dir="rtl" className="bg-[#F7F9F6] rounded-3xl border-2 border-[#D6AD55]/40 py-8 text-center">
+              <span className="font-arabic arabic-scalable-lg text-[#103B2E]">
+                {currentQ.arabicDisplay}
+              </span>
+            </div>
+          )}
+
+          {currentQ.spokenArabic && (
+            <div className="flex justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => speakArabicScript(currentQ.spokenArabic!, { volume, muted, rate: 0.78 })}
+                className="inline-flex items-center gap-2 bg-[#145A42] text-white text-xs font-bold px-4 py-2.5 rounded-xl"
+              >
+                <Volume2 className="w-4 h-4" /> Suno / Replay Arabic
+              </button>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {currentQ.options.map((opt) => {
+              const picked = engine.feedback?.selectedValue === opt.value;
+              const right = opt.value === currentQ.correctValue;
+              let cls = 'bg-white border-slate-200 hover:border-[#145A42] text-[#103B2E]';
+              if (engine.feedback) {
+                if (right) cls = 'bg-[#E9F5EE] border-[#145A42] ring-2 ring-[#145A42]/30';
+                else if (picked) cls = 'bg-amber-50 border-amber-300 text-amber-900 animate-gentle-shake';
+                else cls = 'bg-slate-50 border-slate-200 text-slate-400';
+              }
+
+              return (
+                <button
+                  key={opt.value}
+                  disabled={engine.isTransitioning}
+                  onClick={() => engine.submitAnswer(opt.value, opt.value === currentQ.correctValue)}
+                  className={`py-4 px-5 rounded-2xl border-2 font-bold transition ${
+                    opt.isArabic ? 'font-arabic text-3xl' : 'text-base'
+                  } ${cls}`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {engine.feedback && (
+            <div
+              className={`rounded-2xl p-4 text-sm font-bold text-center border flex items-center justify-center gap-2 ${
+                engine.feedback.isCorrect
+                  ? 'bg-[#E9F5EE] border-[#145A42] text-[#103B2E]'
+                  : 'bg-amber-50 border-amber-300 text-amber-900'
+              }`}
+            >
+              {!engine.feedback.isCorrect && <Info className="w-4 h-4 shrink-0 text-amber-600" />}
+              <span>
+                {engine.feedback.message} — {currentQ.explanation}
+              </span>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};

@@ -84,11 +84,67 @@ export interface GameResultPayload {
   starsEarned: number;
 }
 
+export interface LevelExample {
+  id: string;
+  arabic: string;
+  romanLabel: string;
+  explanation: string;
+  spokenArabic?: string;
+}
+
+export interface LevelQuestionItem {
+  id: string;
+  prompt: string;
+  arabicDisplay?: string;
+  spokenArabic?: string;
+  options: Array<{ label: string; value: string; isArabic?: boolean }>;
+  correctValue: string;
+  explanation: string;
+  difficulty: 'easy' | 'medium' | 'hard';
+}
+
+export interface LevelActivity {
+  id: string;
+  title: string;
+  subtitle: string;
+  instructions: string;
+  mode: 'mcq' | 'audio_mcq' | 'matching';
+  questions: LevelQuestionItem[];
+  matchingPairs?: Array<{ id: string; arabic: string; roman: string; spokenArabic?: string }>;
+}
+
+export interface LevelCurriculum {
+  id: string;
+  levelNumber: number;
+  title: string;
+  takhtiNumber: 1 | 2 | 3 | 4 | 5;
+  topic: string;
+  objectives: string[];
+  ruleText: string;
+  teacherVerificationNote?: string;
+  examples: LevelExample[];
+  activities: LevelActivity[];
+  finalTestQuestions: LevelQuestionItem[];
+}
+
+export interface LevelProgressEntry {
+  lessonCompleted: boolean;
+  gamesCompleted: Record<string, { bestScore: number; bestAccuracy: number; stars: number; attempts: number }>;
+  finalTestResult?: {
+    scorePercentage: number;
+    correctCount: number;
+    totalCount: number;
+    passed: boolean;
+    completedAt: string;
+  };
+}
+
 export interface StudentProgress {
   studentId: string;
   levelId: string;
-  lessonsCompleted: number[]; // stage numbers 1, 2, 3
+  lessonsCompleted: number[]; // stage numbers 1, 2, 3 for Level 01
   gamesCompleted: Partial<Record<GameType, { bestScore: number; bestAccuracy: number; stars: number; attempts: number }>>;
+  levelsProgress?: Record<string, LevelProgressEntry>; // Level 02–20 progress
   totalPoints: number;
   stars: number;
   finalTestResult?: {

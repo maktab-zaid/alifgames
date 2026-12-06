@@ -22,6 +22,7 @@ const KEYS = {
   LETTERS: 'qq_admin_letters_l01',
   LESSONS: 'qq_admin_lessons_l01',
   QUESTIONS: 'qq_admin_questions_l01',
+  LEVEL_RULES_OVERRIDES: 'qq_admin_level_rules',
   A11Y: 'qq_accessibility',
 };
 
@@ -319,4 +320,140 @@ export function saveLevel01Questions(requester: UserProfile | null, questions: Q
   }
   localStorage.setItem(KEYS.QUESTIONS, JSON.stringify(questions));
   return questions;
+}
+
+// ============================================================================
+// LEVEL 02–20 PROGRESSION & ADMIN RULE OVERRIDES (Backward-Compatible)
+// ============================================================================
+
+export function isLevelUnlocked(progress: StudentProgress, levelNumber: number): boolean {
+  if (levelNumber <= 1) return true;
+  if (levelNumber > 20) return false;
+  if (levelNumber === 2) {
+    return Boolean(progress.finalTestResult?.passed);
+  }
+  const prevId = `level-${String(levelNumber - 1).padStart(2, '0')}`;
+  return Boolean(progress.levelsProgress?.[prevId]?.finalTestResult?.passed);
+}
+
+export function getHighestUnlockedLevel(progress: StudentProgress): number {
+  let highest = 1;
+  for (let n = 2; n <= 20; n++) {
+    if (isLevelUnlocked(progress, n)) highest = n;
+    else break;
+  }
+  return highest;
+}
+
+export function markGenericLessonComplete(studentId: string, levelId: string): StudentProgress {
+  const progress = getStudentProgress(studentId);
+  const map = { ...(progress.levelsProgress || {}) };
+  const entry = map[levelId] || { lessonCompleted: false, gamesCompleted: {} };
+  if (!entry.lessonCompleted) {
+    entry.lessonCompleted = true;
+    progress.totalPoints += 15;
+  }
+  map[levelId] = entry;
+  progress.levelsProgress = map;
+  saveStudentProgress(progress);
+  return progress;
+}
+
+export function recordGenericActivityResult(
+  studentId: string,
+  levelId: string,
+  activityId: string,
+  sessionKey: string,
+  correctCount: number,
+  totalCount: number,
+  starsEarned: number
+): StudentProgress {
+  const progress = getStudentProgress(studentId);
+  if (progress.submittedSessionKeys.includes(sessionKey)) {
+    return progress;
+  }
+  progress.submittedSessionKeys = [...progress.submittedSessionKeys, sessionKey];
+
+  const points = correctCount * 10;
+  const accuracy = Math.round((correctCount / Math.max(1, totalCount)) * 100);
+  progress.totalPoints += points;
+
+  const map = { ...(progress.levelsProgress || {}) };
+  const entry = map[levelId] || { lessonCompleted: false, gamesCompleted: {} };
+  const prev = entry.gamesCompleted[activityId];
+  const prevStars = prev?.stars ?? 0;
+  const bestStars = Math.max(prevStars, starsEarned);
+  progress.stars += Math.max(0, bestStars - prevStars);
+
+  entry.gamesCompleted = {
+    ...entry.gamesCompleted,
+    [activityId]: {
+      bestScore: Math.max(prev?.bestScore ?? 0, points),
+      bestAccuracy: Math.max(prev?.bestAccuracy ?? 0, accuracy),
+      stars: bestStars,
+      attempts: (prev?.attempts ?? 0) + 1,
+    },
+  };
+  map[levelId] = entry;
+  progress.levelsProgress = map;
+  saveStudentProgress(progress);
+  return progress;
+}
+
+export function recordGenericFinalTestResult(
+  studentId: string,
+  levelId: string,
+  sessionKey: string,
+  correctCount: number,
+  totalCount: number
+): StudentProgress {
+  const progress = getStudentProgress(studentId);
+  if (progress.submittedSessionKeys.includes(sessionKey)) {
+    return progress;
+  }
+  progress.submittedSessionKeys = [...progress.submittedSessionKeys, sessionKey];
+
+  const pct = Math.round((correctCount / Math.max(1, totalCount)) * 100);
+  const passed = pct >= 80;
+  progress.totalPoints += correctCount * 10;
+
+  const map = { ...(progress.levelsProgress || {}) };
+  const entry = map[levelId] || { lessonCompleted: false, gamesCompleted: {} };
+  if (passed && !entry.finalTestResult?.passed) {
+    progress.stars += 5;
+  }
+  entry.finalTestResult = {
+    scorePercentage: pct,
+    correctCount,
+    totalCount,
+    passed,
+    completedAt: new Date().toISOString(),
+  };
+  map[levelId] = entry;
+  progress.levelsProgress = map;
+  saveStudentProgress(progress);
+  return progress;
+}
+
+export function getAdminLevelRuleOverrides(): Record<string, string> {
+  try {
+    const raw = localStorage.getItem(KEYS.LEVEL_RULES_OVERRIDES);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveAdminLevelRuleOverride(
+  requester: UserProfile | null,
+  levelId: string,
+  ruleText: string
+): Record<string, string> {
+  if (!requester || requester.role !== 'admin') {
+    throw new Error('Unauthorized: Admin access required.');
+  }
+  const map = getAdminLevelRuleOverrides();
+  map[levelId] = ruleText;
+  localStorage.setItem(KEYS.LEVEL_RULES_OVERRIDES, JSON.stringify(map));
+  return map;
 }
