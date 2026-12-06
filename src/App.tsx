@@ -47,6 +47,7 @@ import { GenericLevelHub } from './components/GenericLevelHub';
 import { GenericLessonViewer } from './components/GenericLessonViewer';
 import { UniversalQuizGame } from './components/games/UniversalQuizGame';
 import { GenericFinalTest } from './components/GenericFinalTest';
+import { FooterCredit } from './components/FooterCredit';
 
 type ScreenState =
   | { name: 'welcome' }
@@ -441,6 +442,8 @@ export function App() {
           />
         )}
       </main>
+
+      <FooterCredit />
     </div>
   );
 }
