@@ -26,9 +26,47 @@ const KEYS = {
   A11Y: 'qq_accessibility',
 };
 
-// Admin passcode is read from environment variable (never hardcoded in frontend source)
-export function isAdminAuthConfigured(): boolean {
-  return Boolean(import.meta.env.VITE_ADMIN_PASSCODE);
+// Server-side Google OAuth session check (never stores admin secrets in frontend)
+export async function fetchServerAuthSession(): Promise<{
+  authenticated: boolean;
+  oauthConfigured: boolean;
+  user: UserProfile | null;
+}> {
+  try {
+    const res = await fetch('/api/auth/me', { credentials: 'include' });
+    if (!res.ok) return { authenticated: false, oauthConfigured: false, user: null };
+    const data = (await res.json()) as {
+      authenticated: boolean;
+      oauthConfigured: boolean;
+      user: { email: string; name: string; role: 'admin' | 'student' } | null;
+    };
+    if (data.authenticated && data.user) {
+      const profile: UserProfile = {
+        id: `google_${data.user.email.toLowerCase()}`,
+        role: data.user.role,
+        fullName: data.user.name || 'Student',
+        contact: data.user.email,
+        learningMode: 'standard',
+        preferredLanguage: 'Roman Urdu',
+        isDemoAccount: false,
+        createdAt: new Date().toISOString(),
+      };
+      localStorage.setItem(KEYS.CURRENT_USER, JSON.stringify(profile));
+      return { authenticated: true, oauthConfigured: data.oauthConfigured, user: profile };
+    }
+    return { authenticated: false, oauthConfigured: data.oauthConfigured, user: null };
+  } catch {
+    return { authenticated: false, oauthConfigured: false, user: null };
+  }
+}
+
+export async function logoutServerAndLocal(): Promise<void> {
+  localStorage.removeItem(KEYS.CURRENT_USER);
+  try {
+    await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+  } catch {
+    // ignore
+  }
 }
 
 export function getAccessibilitySettings(): AccessibilitySettings {
@@ -103,22 +141,7 @@ export function loginDemoStudent(contactOrName: string): UserProfile | null {
   return null;
 }
 
-export function loginAdminDemo(passcode: string, name = 'Course Admin'): UserProfile | null {
-  const configuredPasscode = import.meta.env.VITE_ADMIN_PASSCODE as string | undefined;
-  if (!configuredPasscode || passcode.trim() !== configuredPasscode) return null;
-  const admin: UserProfile = {
-    id: 'admin_local_1',
-    role: 'admin',
-    fullName: name,
-    contact: 'admin@qaidah.local',
-    learningMode: 'standard',
-    preferredLanguage: 'Roman Urdu',
-    isDemoAccount: false,
-    createdAt: new Date().toISOString(),
-  };
-  localStorage.setItem(KEYS.CURRENT_USER, JSON.stringify(admin));
-  return admin;
-}
+// Legacy demo admin passcode login removed — Admin authentication is Google OAuth only.
 
 export function updateUserLearningMode(mode: LearningMode): UserProfile | null {
   const user = getCurrentUser();

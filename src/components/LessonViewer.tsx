@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { LearningMode, QaidahLesson, QaidahLetter } from '../types/qaidah';
 import {
-  speakLessonExplanation,
+  playTeachingAudioByKey,
   speakLetterTeachingAudio,
   stopSpeech,
   pauseSpeech,
@@ -51,13 +51,7 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
   const [letterIndex, setLetterIndex] = useState(0);
   const [activeGridLetterId, setActiveGridLetterId] = useState<string | null>(null);
   const [voiceSourceLabel, setVoiceSourceLabel] = useState<
-    | 'loading'
-    | 'human_verified'
-    | 'computer_generated_arabic'
-    | 'arabic_voice_unavailable'
-    | 'autoplay_blocked'
-    | 'muted'
-    | 'unsupported'
+    'loading' | 'recorded_audio' | 'not_uploaded' | 'muted'
   >('loading');
   const [activeVoiceName, setActiveVoiceName] = useState<string>('');
   const [isPaused, setIsPaused] = useState(false);
@@ -75,19 +69,15 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
     };
   }, []);
 
-  // STAGE 1: Automatically read lesson text aloud when Stage 1 opens
+  // STAGE 1: Play Admin-recorded Lesson 01 Intro if uploaded
   useEffect(() => {
     if (stage === 1 && currentLesson && !muted) {
       setIsPaused(false);
-      speakLessonExplanation(`${currentLesson.title}. ${currentLesson.lessonText}`, {
-        volume,
-        muted,
-        rate: 0.9,
-      });
+      playTeachingAudioByKey('lesson_01_intro', { volume, muted });
     }
   }, [stage, currentLesson, muted, volume]);
 
-  // STAGE 2: Automatically speak each letter name when displayed
+  // STAGE 2: Automatically play Admin-recorded audio for the letter if uploaded
   useEffect(() => {
     if (stage === 2 && currentLetter) {
       let cancelled = false;
@@ -95,7 +85,6 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
       speakLetterTeachingAudio(currentLetter, { volume, muted, userInitiated: false }).then((res) => {
         if (!cancelled) {
           setVoiceSourceLabel(res.source);
-          if (res.voiceName) setActiveVoiceName(res.voiceName);
         }
       });
 
@@ -150,11 +139,7 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
   const handleStage1Replay = () => {
     if (!currentLesson) return;
     setIsPaused(false);
-    speakLessonExplanation(`${currentLesson.title}. ${currentLesson.lessonText}`, {
-      volume,
-      muted,
-      rate: 0.9,
-    });
+    playTeachingAudioByKey('lesson_01_intro', { volume, muted });
   };
 
   const handlePauseToggle = () => {
@@ -375,7 +360,6 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
                     userInitiated: true,
                   });
                   setVoiceSourceLabel(res.source);
-                  if (res.voiceName) setActiveVoiceName(res.voiceName);
                 }}
                 className="inline-flex items-center gap-2 bg-[#145A42] hover:bg-[#103B2E] text-white font-bold px-5 py-3 rounded-xl text-sm shadow"
               >
@@ -385,23 +369,13 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
 
             <div className="mt-3 text-[11px] font-semibold">
               {voiceSourceLabel === 'loading' ? (
-                <span className="text-slate-500">Loading Arabic voice...</span>
-              ) : voiceSourceLabel === 'human_verified' ? (
-                <span className="text-emerald-700">Verified Human Recording ✅</span>
-              ) : voiceSourceLabel === 'computer_generated_arabic' ? (
-                <span className="text-[#145A42]">
-                  Computer-Generated Arabic Audio ({activeVoiceName || 'ar-SA'})
-                </span>
-              ) : voiceSourceLabel === 'autoplay_blocked' ? (
-                <span className="text-amber-700">
-                  Tap "Suno / Replay" above to hear Arabic pronunciation.
-                </span>
+                <span className="text-slate-500">Checking audio...</span>
+              ) : voiceSourceLabel === 'recorded_audio' ? (
+                <span className="text-emerald-700">Admin Recorded Audio Playing ✅</span>
               ) : voiceSourceLabel === 'muted' ? (
                 <span className="text-amber-700">Audio is muted — click Unmute to listen.</span>
               ) : (
-                <span className="text-amber-700">
-                  Arabic TTS voice unavailable on this device/browser — enable Arabic TTS in device settings or upload verified MP3 in Admin.
-                </span>
+                <span className="text-amber-700">Audio Not Uploaded Yet</span>
               )}
             </div>
           </div>

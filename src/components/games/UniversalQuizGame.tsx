@@ -4,7 +4,7 @@ import { GameResultPayload, LevelActivity } from '../../types/qaidah';
 import { useQuestionEngine } from '../../hooks/useQuestionEngine';
 import { CelebrationOverlay } from '../CelebrationOverlay';
 import { calculateStars, GameResultScreen } from './GameResultScreen';
-import { playCelebrationChime, playGentleHintTone, speakArabicScript, stopSpeech } from '../../services/voiceService';
+import { playCelebrationChime, playGentleHintTone, playTeachingAudioByKey, stopSpeech } from '../../services/voiceService';
 
 interface UniversalQuizGameProps {
   levelTitle: string;
@@ -73,8 +73,8 @@ export const UniversalQuizGame: React.FC<UniversalQuizGameProps> = ({
   const currentQ = questions[engine.index];
 
   useEffect(() => {
-    if (activity.mode === 'audio_mcq' && currentQ?.spokenArabic && !result) {
-      speakArabicScript(currentQ.spokenArabic, { volume, muted, rate: 0.78 });
+    if (activity.mode === 'audio_mcq' && currentQ && !result) {
+      playTeachingAudioByKey(currentQ.id, { volume, muted });
     }
     return () => stopSpeech();
   }, [activity.mode, engine.index, roundSeed, result]);
@@ -279,10 +279,10 @@ export const UniversalQuizGame: React.FC<UniversalQuizGameProps> = ({
             <div className="flex justify-center gap-2">
               <button
                 type="button"
-                onClick={() => speakArabicScript(currentQ.spokenArabic!, { volume, muted, rate: 0.78 })}
+                onClick={() => playTeachingAudioByKey(currentQ.id, { volume, muted })}
                 className="inline-flex items-center gap-2 bg-[#145A42] text-white text-xs font-bold px-4 py-2.5 rounded-xl"
               >
-                <Volume2 className="w-4 h-4" /> Suno / Replay Arabic
+                <Volume2 className="w-4 h-4" /> Suno / Replay Audio
               </button>
             </div>
           )}

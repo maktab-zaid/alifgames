@@ -29,15 +29,8 @@ export const AudioPehchanoGame: React.FC<AudioPehchanoGameProps> = ({
   const [volume, setVolume] = useState(initialVolume);
   const [muted, setMuted] = useState(initialMuted);
   const [audioSource, setAudioSource] = useState<
-    | 'loading'
-    | 'human_verified'
-    | 'computer_generated_arabic'
-    | 'arabic_voice_unavailable'
-    | 'autoplay_blocked'
-    | 'muted'
-    | 'unsupported'
+    'loading' | 'recorded_audio' | 'not_uploaded' | 'muted'
   >('loading');
-  const [activeVoiceName, setActiveVoiceName] = useState<string>('');
   const [result, setResult] = useState<GameResultPayload | null>(null);
 
   const activeLetters = useMemo(() => letters.filter((l) => l.active), [letters]);
@@ -84,7 +77,6 @@ export const AudioPehchanoGame: React.FC<AudioPehchanoGameProps> = ({
     setAudioSource('loading');
     const res = await speakLetterTeachingAudio(current.target, { volume, muted, userInitiated });
     setAudioSource(res.source);
-    if (res.voiceName) setActiveVoiceName(res.voiceName);
   };
 
   useEffect(() => {
@@ -195,23 +187,13 @@ export const AudioPehchanoGame: React.FC<AudioPehchanoGameProps> = ({
 
           <div className="text-[11px] font-semibold">
             {audioSource === 'loading' ? (
-              <span className="text-slate-500">Loading Arabic voice...</span>
-            ) : audioSource === 'human_verified' ? (
-              <span className="text-emerald-700">Verified Human Recording ✅</span>
-            ) : audioSource === 'computer_generated_arabic' ? (
-              <span className="text-[#145A42]">
-                Computer-Generated Arabic Audio ({activeVoiceName || 'ar-SA'})
-              </span>
-            ) : audioSource === 'autoplay_blocked' ? (
-              <span className="text-amber-700">
-                Tap "Play Audio" above to start Arabic voice playback.
-              </span>
+              <span className="text-slate-500">Checking audio...</span>
+            ) : audioSource === 'recorded_audio' ? (
+              <span className="text-emerald-700">Admin Recorded Audio Playing ✅</span>
             ) : audioSource === 'muted' ? (
               <span className="text-amber-700">Audio is muted — click Unmute to listen.</span>
             ) : (
-              <span className="text-amber-700">
-                Arabic speech voice unavailable on this browser — please enable Arabic TTS in device settings or upload verified MP3 in Admin.
-              </span>
+              <span className="text-amber-700">Audio Not Uploaded Yet</span>
             )}
           </div>
         </div>

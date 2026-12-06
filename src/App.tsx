@@ -12,6 +12,7 @@ import {
   UserProfile,
 } from './types/qaidah';
 import {
+  fetchServerAuthSession,
   getAccessibilitySettings,
   getAdminLevelRuleOverrides,
   getCurrentUser,
@@ -20,7 +21,7 @@ import {
   getLevel01Questions,
   getStudentProgress,
   isLevelUnlocked,
-  logoutUser,
+  logoutServerAndLocal,
   markGenericLessonComplete,
   markLessonStageComplete,
   recordFinalTestResult,
@@ -30,6 +31,7 @@ import {
   saveAccessibilitySettings,
   updateUserLearningMode,
 } from './services/storageService';
+import { fetchCloudAudioRegistry } from './services/audioService';
 import { getLevel02To20ByNumber } from './data/levelsRegistry';
 import { WelcomeScreen } from './components/WelcomeScreen';
 import { AuthScreen } from './components/AuthScreen';
@@ -52,7 +54,7 @@ import { FooterCredit } from './components/FooterCredit';
 
 type ScreenState =
   | { name: 'welcome' }
-  | { name: 'auth'; tab: 'register' | 'login' | 'admin' }
+  | { name: 'auth'; tab: 'register' | 'login' }
   | { name: 'dashboard' }
   | { name: 'level01' }
   | { name: 'lesson'; stage: 1 | 2 | 3 }
@@ -81,6 +83,30 @@ export function App() {
   const [a11y, setA11y] = useState<AccessibilitySettings>(() => getAccessibilitySettings());
   const [showA11y, setShowA11y] = useState(false);
   const [routeGuardMsg, setRouteGuardMsg] = useState('');
+  const [authErrorMsg, setAuthErrorMsg] = useState('');
+
+  // Bootstrap: load Cloudflare R2/D1 audio registry + server-side Google OAuth session
+  useEffect(() => {
+    fetchCloudAudioRegistry();
+    const params = new URLSearchParams(window.location.search);
+    const err = params.get('auth_error');
+    if (err) {
+      setAuthErrorMsg(err);
+      setScreen({ name: 'auth', tab: 'login' });
+      window.history.replaceState({}, '', window.location.pathname + window.location.hash);
+    }
+    fetchServerAuthSession().then((res) => {
+      if (res.authenticated && res.user) {
+        setUser(res.user);
+        if (res.user.role === 'admin') {
+          setScreen({ name: 'admin' });
+        } else {
+          setProgress(getStudentProgress(res.user.id));
+          setScreen({ name: 'dashboard' });
+        }
+      }
+    });
+  }, []);
 
   // Guarded navigation: prevents direct URL/hash bypass to locked levels or admin
   const guardedSetScreen = (next: ScreenState) => {
@@ -146,8 +172,8 @@ export function App() {
     }
   };
 
-  const handleLogout = () => {
-    logoutUser();
+  const handleLogout = async () => {
+    await logoutServerAndLocal();
     setUser(null);
     setScreen({ name: 'welcome' });
   };
@@ -230,11 +256,11 @@ export function App() {
             {!user && (
               <button
                 type="button"
-                onClick={() => setScreen({ name: 'auth', tab: 'admin' })}
-                className="inline-flex items-center gap-1.5 text-xs font-bold bg-[#F7F9F6] hover:bg-[#E9F5EE] text-[#103B2E] border border-slate-200 px-3 py-2 rounded-xl"
+                onClick={() => setScreen({ name: 'auth', tab: 'login' })}
+                className="inline-flex items-center gap-1.5 text-xs font-bold bg-[#145A42] text-white px-3 py-2 rounded-xl"
               >
-                <ShieldCheck className="w-3.5 h-3.5 text-[#145A42]" />
-                <span className="hidden sm:inline">Admin</span>
+                <ShieldCheck className="w-3.5 h-3.5 text-[#D6AD55]" />
+                <span>Login</span>
               </button>
             )}
 
@@ -288,8 +314,12 @@ export function App() {
         {screen.name === 'auth' && (
           <AuthScreen
             initialTab={screen.tab}
+            initialError={authErrorMsg}
             onSuccess={handleAuthSuccess}
-            onBack={() => setScreen({ name: 'welcome' })}
+            onBack={() => {
+              setAuthErrorMsg('');
+              setScreen({ name: 'welcome' });
+            }}
           />
         )}
 

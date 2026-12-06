@@ -1,19 +1,14 @@
 import React, { useState } from 'react';
 import {
-  ArrowUp,
-  ArrowDown,
   BookOpen,
   HelpCircle,
   Music,
   Plus,
   ShieldAlert,
-  Upload,
   Users,
-  Volume2,
   Check,
 } from 'lucide-react';
 import {
-  AudioStatus,
   QaidahLesson,
   QaidahLetter,
   QaidahQuestion,
@@ -24,15 +19,10 @@ import {
   getAllStudentsProgressForAdmin,
   saveAdminLevelRuleOverride,
   saveLevel01Lessons,
-  saveLevel01Letters,
   saveLevel01Questions,
 } from '../services/storageService';
 import { LEVELS_02_TO_20 } from '../data/levelsRegistry';
-import {
-  AUDIO_STATUS_LABELS,
-  playLetterAudio,
-  saveUploadedAudioBlob,
-} from '../services/audioService';
+import { AudioManager } from './AudioManager';
 
 interface AdminDashboardProps {
   user: UserProfile;
@@ -53,7 +43,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onLessonsChange,
   onQuestionsChange,
 }) => {
-  const [tab, setTab] = useState<'letters' | 'lessons' | 'questions' | 'levels20' | 'students'>('letters');
+  const [tab, setTab] = useState<'audio' | 'lessons' | 'questions' | 'levels20' | 'students'>('audio');
   const [statusBanner, setStatusBanner] = useState('');
   const [selectedAdminLvlNum, setSelectedAdminLvlNum] = useState(2);
   const [ruleOverrides, setRuleOverrides] = useState<Record<string, string>>(() =>
@@ -78,50 +68,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   }
 
   const studentRows = getAllStudentsProgressForAdmin(user);
-
-  const moveLetter = (idx: number, dir: -1 | 1) => {
-    const targetIdx = idx + dir;
-    if (targetIdx < 0 || targetIdx >= letters.length) return;
-    const clone = [...letters];
-    const tempOrder = clone[idx].displayOrder;
-    clone[idx] = { ...clone[idx], displayOrder: clone[targetIdx].displayOrder };
-    clone[targetIdx] = { ...clone[targetIdx], displayOrder: tempOrder };
-    const saved = saveLevel01Letters(user, clone);
-    onLettersChange(saved);
-    setStatusBanner('Letter display order updated.');
-  };
-
-  const toggleLetterActive = (id: string) => {
-    const next = letters.map((l) => (l.id === id ? { ...l, active: !l.active } : l));
-    onLettersChange(saveLevel01Letters(user, next));
-  };
-
-  const handleAudioUpload = async (letterId: string, file: File | undefined) => {
-    if (!file) return;
-    await saveUploadedAudioBlob(user, letterId, file);
-    const next = letters.map((l) =>
-      l.id === letterId
-        ? {
-            ...l,
-            audioStatus: 'uploaded' as AudioStatus,
-            audioVerified: false,
-            uploadedBy: user.fullName,
-            uploadedAt: new Date().toISOString(),
-          }
-        : l
-    );
-    onLettersChange(saveLevel01Letters(user, next));
-    setStatusBanner(`Audio uploaded for ${letterId}. Preview & set status to Verified/Published.`);
-  };
-
-  const handleAudioStatusChange = (letterId: string, status: AudioStatus) => {
-    const verified = status === 'verified' || status === 'published';
-    const next = letters.map((l) =>
-      l.id === letterId ? { ...l, audioStatus: status, audioVerified: verified } : l
-    );
-    onLettersChange(saveLevel01Letters(user, next));
-    setStatusBanner(`Audio status for ${letterId} updated to "${status}".`);
-  };
 
   const handleLessonSave = (id: string, title: string, lessonText: string) => {
     const next = lessons.map((l) => (l.id === id ? { ...l, title, lessonText } : l));
@@ -186,7 +132,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* Admin Tabs */}
       <div className="flex flex-wrap gap-2">
         {[
-          { id: 'letters', label: 'Letters & Audio', icon: <Music className="w-4 h-4" /> },
+          { id: 'audio', label: 'Audio Manager (R2 + D1)', icon: <Music className="w-4 h-4" /> },
           { id: 'lessons', label: 'Level 01 Lessons', icon: <BookOpen className="w-4 h-4" /> },
           { id: 'questions', label: 'Question Bank', icon: <HelpCircle className="w-4 h-4" /> },
           { id: 'levels20', label: 'Levels 02–20', icon: <BookOpen className="w-4 h-4" /> },
@@ -206,110 +152,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         ))}
       </div>
 
-      {/* TAB 1: LETTERS & AUDIO MANAGEMENT */}
-      {tab === 'letters' && (
-        <div className="bg-white rounded-3xl border border-slate-200 p-4 sm:p-6 overflow-x-auto">
-          <p className="text-xs text-slate-500 mb-4">
-            Target Audio Path Convention: <code>/qaidah-audio/level-01/&lt;letter&gt;.mp3</code> • Only <strong>Verified</strong> or <strong>Published</strong> audio plays for students. Missing recordings display "Audio Coming Soon".
-          </p>
-          <table className="w-full text-left text-xs sm:text-sm border-collapse min-w-[700px]">
-            <thead>
-              <tr className="border-b border-slate-200 text-slate-500 text-xs">
-                <th className="py-2 pr-3">Order</th>
-                <th className="py-2 pr-3">Letter</th>
-                <th className="py-2 pr-3">Roman Name</th>
-                <th className="py-2 pr-3">Audio Status</th>
-                <th className="py-2 pr-3">Upload / Preview</th>
-                <th className="py-2">Active</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {letters.map((l, idx) => {
-                const badge = AUDIO_STATUS_LABELS[l.audioStatus];
-                return (
-                  <tr key={l.id}>
-                    <td className="py-3 pr-3">
-                      <div className="flex items-center gap-1">
-                        <span className="font-bold w-6">{l.displayOrder}</span>
-                        <button
-                          onClick={() => moveLetter(idx, -1)}
-                          className="p-1 rounded hover:bg-slate-100"
-                          title="Move Up"
-                        >
-                          <ArrowUp className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => moveLetter(idx, 1)}
-                          className="p-1 rounded hover:bg-slate-100"
-                          title="Move Down"
-                        >
-                          <ArrowDown className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </td>
-                    <td className="py-3 pr-3 font-arabic text-2xl text-[#103B2E]">
-                      {l.arabicCharacter}
-                    </td>
-                    <td className="py-3 pr-3 font-bold">
-                      {l.romanName}
-                      <div className="text-[10px] text-slate-400 font-normal">{l.audioPath}</div>
-                    </td>
-                    <td className="py-3 pr-3">
-                      <select
-                        value={l.audioStatus}
-                        onChange={(e) =>
-                          handleAudioStatusChange(l.id, e.target.value as AudioStatus)
-                        }
-                        className={`text-xs font-bold px-2.5 py-1.5 rounded-xl border ${badge.badgeClass}`}
-                      >
-                        <option value="missing">Missing (Audio Coming Soon)</option>
-                        <option value="uploaded">Uploaded</option>
-                        <option value="under_review">Under Review</option>
-                        <option value="verified">Verified</option>
-                        <option value="published">Published</option>
-                      </select>
-                    </td>
-                    <td className="py-3 pr-3">
-                      <div className="flex items-center gap-2">
-                        <label className="inline-flex items-center gap-1 bg-[#F7F9F6] hover:bg-[#E9F5EE] border border-slate-200 px-2.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer">
-                          <Upload className="w-3.5 h-3.5 text-[#145A42]" />
-                          <span>{l.audioStatus === 'missing' ? 'Upload' : 'Replace'}</span>
-                          <input
-                            type="file"
-                            accept="audio/*"
-                            className="hidden"
-                            onChange={(e) => handleAudioUpload(l.id, e.target.files?.[0])}
-                          />
-                        </label>
-                        {l.audioStatus !== 'missing' && (
-                          <button
-                            onClick={() => playLetterAudio(l, 0.9, true)}
-                            className="inline-flex items-center gap-1 bg-white border border-slate-200 px-2.5 py-1.5 rounded-xl text-xs font-bold hover:border-[#145A42]"
-                          >
-                            <Volume2 className="w-3.5 h-3.5 text-[#145A42]" /> Preview
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                    <td className="py-3">
-                      <button
-                        onClick={() => toggleLetterActive(l.id)}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-bold ${
-                          l.active
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : 'bg-slate-100 text-slate-500'
-                        }`}
-                      >
-                        {l.active ? 'Active' : 'Inactive'}
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
+      {/* TAB 1: AUDIO MANAGER */}
+      {tab === 'audio' && <AudioManager user={user} />}
 
       {/* TAB 2: LESSONS EDITOR */}
       {tab === 'lessons' && (

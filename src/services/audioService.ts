@@ -1,15 +1,25 @@
-import { AudioStatus, QaidahLetter, UserProfile } from '../types/qaidah';
+import { QaidahLetter, UserProfile } from '../types/qaidah';
 
-/**
- * IndexedDB-backed Audio Upload & Verification Service.
- * Strictly enforces:
- *  - No browser speechSynthesis faking Quranic pronunciation.
- *  - Only 'verified' or 'published' audio assets are treated as official teaching audio.
- *  - Audio mapping uses stable letter IDs (e.g., l01_alif), never display positions.
- */
+export interface CloudAudioRecord {
+  item_key: string;
+  category: 'letter' | 'lesson' | 'word';
+  level_number: number;
+  arabic_text: string;
+  title: string;
+  r2_key: string;
+  mime_type: string;
+  file_ext: string;
+  file_size: number;
+  uploaded_by: string;
+  updated_at: string;
+}
 
 const DB_NAME = 'qaidah_audio_assets_db';
 const STORE_NAME = 'audio_files';
+
+let cloudAudioCache: Record<string, CloudAudioRecord> = {};
+let cloudConfigured = false;
+let currentAudioElement: HTMLAudioElement | null = null;
 
 function openAudioDB(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -23,6 +33,130 @@ function openAudioDB(): Promise<IDBDatabase> {
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
   });
+}
+
+export async function fetchCloudAudioRegistry(): Promise<{
+  configured: boolean;
+  items: Record<string, CloudAudioRecord>;
+}> {
+  try {
+    const res = await fetch('/api/audio', { credentials: 'include' });
+    if (!res.ok) {
+      cloudConfigured = false;
+      return { configured: false, items: cloudAudioCache };
+    }
+    const data = (await res.json()) as {
+      configured?: boolean;
+      items?: CloudAudioRecord[];
+    };
+    cloudConfigured = Boolean(data.configured);
+    const map: Record<string, CloudAudioRecord> = {};
+    for (const item of data.items || []) {
+      map[item.item_key] = item;
+    }
+    cloudAudioCache = map;
+    return { configured: cloudConfigured, items: map };
+  } catch {
+    cloudConfigured = false;
+    return { configured: false, items: cloudAudioCache };
+  }
+}
+
+export function isCloudStorageConfigured(): boolean {
+  return cloudConfigured;
+}
+
+export function getCloudAudioRecord(itemKey: string): CloudAudioRecord | undefined {
+  return cloudAudioCache[itemKey];
+}
+
+export async function uploadAudioToCloudOrLocal(
+  requester: UserProfile | null,
+  params: {
+    itemKey: string;
+    category: 'letter' | 'lesson' | 'word';
+    levelNumber: number;
+    arabicText: string;
+    title: string;
+    file: File;
+  }
+): Promise<{ ok: boolean; storage: 'r2' | 'local'; error?: string }> {
+  if (!requester || requester.role !== 'admin') {
+    throw new Error('Unauthorized: Only administrators can upload audio.');
+  }
+
+  // Try Cloudflare Worker -> R2 + D1 API first
+  try {
+    const fd = new FormData();
+    fd.append('file', params.file);
+    fd.append('category', params.category);
+    fd.append('level_number', String(params.levelNumber));
+    fd.append('arabic_text', params.arabicText);
+    fd.append('title', params.title);
+
+    const res = await fetch(`/api/audio/${encodeURIComponent(params.itemKey)}`, {
+      method: 'PUT',
+      body: fd,
+      credentials: 'include',
+    });
+
+    if (res.ok) {
+      const data = (await res.json()) as { item?: CloudAudioRecord };
+      if (data.item) {
+        cloudAudioCache[params.itemKey] = data.item;
+      }
+      cloudConfigured = true;
+      return { ok: true, storage: 'r2' };
+    }
+
+    if (res.status === 403 || res.status === 401) {
+      const errBody = (await res.json().catch(() => ({}))) as { error?: string };
+      return { ok: false, storage: 'r2', error: errBody.error || 'Admin authorization failed.' };
+    }
+  } catch {
+    // Fallback below if running local Vite dev without Cloudflare Pages Functions
+  }
+
+  // Fallback to local IndexedDB when running offline / local dev without R2/D1
+  await saveUploadedAudioBlob(requester, params.itemKey, params.file);
+  return { ok: true, storage: 'local' };
+}
+
+export async function deleteAudioFromCloudOrLocal(
+  requester: UserProfile | null,
+  itemKey: string
+): Promise<{ ok: boolean; error?: string }> {
+  if (!requester || requester.role !== 'admin') {
+    throw new Error('Unauthorized: Only administrators can delete audio.');
+  }
+
+  try {
+    const res = await fetch(`/api/audio/${encodeURIComponent(itemKey)}`, {
+      method: 'DELETE',
+      credentials: 'include',
+    });
+    if (res.ok) {
+      delete cloudAudioCache[itemKey];
+    } else if (res.status === 403 || res.status === 401) {
+      return { ok: false, error: 'Admin authorization failed.' };
+    }
+  } catch {
+    // ignore if offline
+  }
+
+  // Also clear local IndexedDB copy if present
+  try {
+    const db = await openAudioDB();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).delete(itemKey);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch {
+    // ignore
+  }
+  return { ok: true };
 }
 
 export async function saveUploadedAudioBlob(
@@ -72,73 +206,89 @@ export async function getUploadedAudioUrl(letterId: string): Promise<string | nu
   }
 }
 
-export function isOfficialAudioAvailable(letter: QaidahLetter): boolean {
-  return (
-    letter.audioVerified &&
-    (letter.audioStatus === 'verified' || letter.audioStatus === 'published')
-  );
+export async function hasAudioForKey(itemKey: string): Promise<boolean> {
+  if (cloudAudioCache[itemKey]) return true;
+  const localUrl = await getUploadedAudioUrl(itemKey);
+  return Boolean(localUrl);
 }
 
-export async function playLetterAudio(
-  letter: QaidahLetter,
-  volume = 0.85,
-  allowUnverifiedPreview = false
-): Promise<{ played: boolean; reason?: 'missing' | 'unverified' | 'error' }> {
-  if (!allowUnverifiedPreview && !isOfficialAudioAvailable(letter)) {
-    return {
-      played: false,
-      reason: letter.audioStatus === 'missing' ? 'missing' : 'unverified',
-    };
+export function stopActiveAudio(): void {
+  if (currentAudioElement) {
+    try {
+      currentAudioElement.pause();
+      currentAudioElement.currentTime = 0;
+    } catch {
+      // ignore
+    }
+    currentAudioElement = null;
+  }
+}
+
+export function pauseActiveAudio(): void {
+  if (currentAudioElement) {
+    try {
+      currentAudioElement.pause();
+    } catch {
+      // ignore
+    }
+  }
+}
+
+export function resumeActiveAudio(): void {
+  if (currentAudioElement) {
+    currentAudioElement.play().catch(() => {});
+  }
+}
+
+/**
+ * Plays Admin-recorded/uploaded audio from Cloudflare R2 (/api/audio/:key)
+ * or local IndexedDB fallback. Never uses Browser TTS or AI TTS.
+ */
+export async function playRecordedAudioByKey(
+  itemKey: string,
+  options: { volume?: number; muted?: boolean } = {}
+): Promise<{ played: boolean; reason?: 'muted' | 'not_uploaded' | 'error' }> {
+  const { volume = 0.85, muted = false } = options;
+  if (muted || volume <= 0) {
+    stopActiveAudio();
+    return { played: false, reason: 'muted' };
   }
 
-  // 1. Check IndexedDB uploaded recording first
-  const localUrl = await getUploadedAudioUrl(letter.id);
-  const sourceUrl = localUrl || (isOfficialAudioAvailable(letter) ? letter.audioPath : null);
+  stopActiveAudio();
+
+  // 1. Check Cloudflare R2 / D1 registry
+  let sourceUrl: string | null = null;
+  if (cloudAudioCache[itemKey]) {
+    sourceUrl = `/api/audio/${encodeURIComponent(itemKey)}?v=${encodeURIComponent(
+      cloudAudioCache[itemKey].updated_at
+    )}`;
+  } else {
+    // 2. Check local IndexedDB fallback
+    sourceUrl = await getUploadedAudioUrl(itemKey);
+  }
 
   if (!sourceUrl) {
-    return { played: false, reason: 'missing' };
+    return { played: false, reason: 'not_uploaded' };
   }
 
   try {
     const audio = new Audio(sourceUrl);
     audio.volume = Math.max(0, Math.min(1, volume));
+    currentAudioElement = audio;
     await audio.play();
     return { played: true };
   } catch {
-    return { played: false, reason: 'missing' };
+    return { played: false, reason: 'error' };
   }
 }
 
-/**
- * Clearly labelled Test Fixture Tone (NOT Quranic pronunciation).
- * Used only when Admin/Tester enables Test Mode in Audio Pehchano before real MP3s are uploaded.
- */
-export function playTestFixtureTone(displayOrder: number, volume = 0.6): void {
-  try {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    // Distinct pitch per letter ID for testing Audio Pehchano flow
-    const freq = 260 + ((displayOrder * 23) % 440);
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(freq, ctx.currentTime);
-    gain.gain.setValueAtTime(volume * 0.2, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.35);
-  } catch {
-    // ignore
-  }
+export function isOfficialAudioAvailable(letter: QaidahLetter): boolean {
+  return Boolean(cloudAudioCache[letter.id]) || (letter.audioVerified && letter.audioStatus !== 'missing');
 }
 
-export const AUDIO_STATUS_LABELS: Record<AudioStatus, { label: string; badgeClass: string }> = {
-  missing: { label: 'Missing (Audio Coming Soon)', badgeClass: 'bg-amber-100 text-amber-800 border-amber-300' },
-  uploaded: { label: 'Uploaded (Needs Review)', badgeClass: 'bg-blue-100 text-blue-800 border-blue-300' },
-  under_review: { label: 'Under Review', badgeClass: 'bg-purple-100 text-purple-800 border-purple-300' },
-  verified: { label: 'Verified Official Audio', badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-300' },
-  published: { label: 'Published Official Audio', badgeClass: 'bg-green-100 text-green-900 border-green-400' },
-};
+export async function playLetterAudio(
+  letter: QaidahLetter,
+  volume = 0.85
+): Promise<{ played: boolean; reason?: 'muted' | 'not_uploaded' | 'error' }> {
+  return playRecordedAudioByKey(letter.id, { volume, muted: false });
+}

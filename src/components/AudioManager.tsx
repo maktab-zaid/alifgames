@@ -1,0 +1,362 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Mic,
+  Square,
+  Upload,
+  Play,
+  Save,
+  Trash2,
+  CheckCircle2,
+  Clock,
+  RefreshCw,
+} from 'lucide-react';
+import { AudioCatalogItem, LETTER_AUDIO_ITEMS, LESSON_AUDIO_ITEMS, WORD_AUDIO_ITEMS } from '../data/audioCatalog';
+import { UserProfile } from '../types/qaidah';
+import {
+  CloudAudioRecord,
+  deleteAudioFromCloudOrLocal,
+  fetchCloudAudioRegistry,
+  getUploadedAudioUrl,
+  uploadAudioToCloudOrLocal,
+} from '../services/audioService';
+
+interface AudioManagerProps {
+  user: UserProfile;
+}
+
+export const AudioManager: React.FC<AudioManagerProps> = ({ user }) => {
+  const [section, setSection] = useState<'letter' | 'lesson' | 'word'>('letter');
+  const [cloudItems, setCloudItems] = useState<Record<string, CloudAudioRecord>>({});
+  const [localPresence, setLocalPresence] = useState<Record<string, boolean>>({});
+  const [cloudConfigured, setCloudConfigured] = useState(false);
+  const [statusMsg, setStatusMsg] = useState('');
+
+  const refreshRegistry = async () => {
+    const res = await fetchCloudAudioRegistry();
+    setCloudConfigured(res.configured);
+    setCloudItems(res.items);
+
+    const localMap: Record<string, boolean> = {};
+    for (const item of [...LETTER_AUDIO_ITEMS, ...LESSON_AUDIO_ITEMS, ...WORD_AUDIO_ITEMS]) {
+      const url = await getUploadedAudioUrl(item.itemKey);
+      if (url) localMap[item.itemKey] = true;
+    }
+    setLocalPresence(localMap);
+  };
+
+  useEffect(() => {
+    refreshRegistry();
+  }, []);
+
+  const items =
+    section === 'letter'
+      ? LETTER_AUDIO_ITEMS
+      : section === 'lesson'
+      ? LESSON_AUDIO_ITEMS
+      : WORD_AUDIO_ITEMS;
+
+  return (
+    <div className="space-y-5">
+      <div className="bg-white rounded-3xl border border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h3 className="font-extrabold text-[#103B2E] text-base">
+            Cloudflare R2 + D1 Audio Manager
+          </h3>
+          <p className="text-xs text-slate-600 mt-0.5">
+            {cloudConfigured
+              ? 'Connected to Cloudflare R2 + D1 ✅ — Recorded & uploaded audio is served globally to all students.'
+              : 'Cloudflare R2/D1 bindings not yet attached on this environment — local IndexedDB fallback active until R2 + D1 are bound.'}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={refreshRegistry}
+          className="inline-flex items-center gap-1.5 text-xs font-bold bg-[#E9F5EE] text-[#145A42] px-3.5 py-2 rounded-xl shrink-0"
+        >
+          <RefreshCw className="w-3.5 h-3.5" /> Refresh List
+        </button>
+      </div>
+
+      {statusMsg && (
+        <div className="bg-[#E9F5EE] border border-[#145A42]/30 text-[#103B2E] text-xs font-bold px-4 py-3 rounded-2xl">
+          {statusMsg}
+        </div>
+      )}
+
+      {/* Sub-tabs: Letters | Lessons | Words & Reading */}
+      <div className="flex flex-wrap gap-2">
+        {[
+          { id: 'letter', label: `Arabic Letters (${LETTER_AUDIO_ITEMS.length})` },
+          { id: 'lesson', label: `Lessons (${LESSON_AUDIO_ITEMS.length})` },
+          { id: 'word', label: `Words & Reading (${WORD_AUDIO_ITEMS.length})` },
+        ].map((t) => (
+          <button
+            key={t.id}
+            onClick={() => setSection(t.id as typeof section)}
+            className={`px-4 py-2 rounded-xl text-xs font-bold border transition ${
+              section === t.id
+                ? 'bg-[#145A42] text-white border-[#145A42]'
+                : 'bg-white text-[#202A25] border-slate-200'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {items.map((item) => (
+          <AudioItemBox
+            key={item.itemKey}
+            user={user}
+            item={item}
+            cloudRecord={cloudItems[item.itemKey]}
+            hasLocal={Boolean(localPresence[item.itemKey])}
+            onSaved={(msg) => {
+              setStatusMsg(msg);
+              refreshRegistry();
+            }}
+          />
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const AudioItemBox: React.FC<{
+  user: UserProfile;
+  item: AudioCatalogItem;
+  cloudRecord?: CloudAudioRecord;
+  hasLocal: boolean;
+  onSaved: (msg: string) => void;
+}> = ({ user, item, cloudRecord, hasLocal, onSaved }) => {
+  const [isRecording, setIsRecording] = useState(false);
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [boxErr, setBoxErr] = useState('');
+
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+
+  const isUploaded = Boolean(cloudRecord) || hasLocal;
+
+  const startRecording = async () => {
+    setBoxErr('');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setBoxErr('Microphone recording is not supported in this browser.');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      chunksRef.current = [];
+      recorder.ondataavailable = (ev) => {
+        if (ev.data.size > 0) chunksRef.current.push(ev.data);
+      };
+      recorder.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const mime = recorder.mimeType || 'audio/webm';
+        const ext = mime.includes('mp4') ? 'm4a' : mime.includes('ogg') ? 'ogg' : 'webm';
+        const blob = new Blob(chunksRef.current, { type: mime });
+        const file = new File([blob], `${item.itemKey}.${ext}`, { type: mime });
+        setPendingFile(file);
+        setPreviewUrl(URL.createObjectURL(blob));
+      };
+      mediaRecorderRef.current = recorder;
+      recorder.start();
+      setIsRecording(true);
+    } catch {
+      setBoxErr('Microphone permission denied or unavailable.');
+    }
+  };
+
+  const stopRecording = () => {
+    if (mediaRecorderRef.current && isRecording) {
+      mediaRecorderRef.current.stop();
+      setIsRecording(false);
+    }
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setBoxErr('');
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setPendingFile(file);
+    setPreviewUrl(URL.createObjectURL(file));
+  };
+
+  const handlePreview = async () => {
+    setBoxErr('');
+    if (previewUrl) {
+      new Audio(previewUrl).play().catch(() => setBoxErr('Preview failed.'));
+      return;
+    }
+    if (cloudRecord) {
+      new Audio(`/api/audio/${encodeURIComponent(item.itemKey)}?v=${encodeURIComponent(cloudRecord.updated_at)}`)
+        .play()
+        .catch(() => setBoxErr('Playback failed.'));
+      return;
+    }
+    const localUrl = await getUploadedAudioUrl(item.itemKey);
+    if (localUrl) {
+      new Audio(localUrl).play().catch(() => setBoxErr('Playback failed.'));
+    }
+  };
+
+  const handleSave = async () => {
+    if (!pendingFile) return;
+    setBusy(true);
+    setBoxErr('');
+    try {
+      const res = await uploadAudioToCloudOrLocal(user, {
+        itemKey: item.itemKey,
+        category: item.category,
+        levelNumber: item.levelNumber,
+        arabicText: item.arabicText,
+        title: item.title,
+        file: pendingFile,
+      });
+      setBusy(false);
+      if (!res.ok) {
+        setBoxErr(res.error || 'Upload failed.');
+        return;
+      }
+      setPendingFile(null);
+      setPreviewUrl(null);
+      onSaved(
+        `Saved "${item.title}" (${item.itemKey}) to ${
+          res.storage === 'r2' ? 'Cloudflare R2 + D1' : 'Local Browser Storage'
+        }.`
+      );
+    } catch (err) {
+      setBusy(false);
+      setBoxErr(err instanceof Error ? err.message : 'Save failed.');
+    }
+  };
+
+  const handleDelete = async () => {
+    setBusy(true);
+    setBoxErr('');
+    try {
+      const res = await deleteAudioFromCloudOrLocal(user, item.itemKey);
+      setBusy(false);
+      if (!res.ok) {
+        setBoxErr(res.error || 'Delete failed.');
+        return;
+      }
+      setPendingFile(null);
+      setPreviewUrl(null);
+      onSaved(`Deleted audio for "${item.title}".`);
+    } catch (err) {
+      setBusy(false);
+      setBoxErr(err instanceof Error ? err.message : 'Delete failed.');
+    }
+  };
+
+  return (
+    <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 shadow-sm">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div
+            dir="rtl"
+            className="w-12 h-12 rounded-xl bg-[#F7F9F6] border border-[#D6AD55]/40 flex items-center justify-center font-arabic text-2xl text-[#103B2E] shrink-0"
+          >
+            {item.arabicText}
+          </div>
+          <div>
+            <div className="font-extrabold text-sm text-[#103B2E]">{item.title}</div>
+            <div className="text-[11px] text-slate-500">
+              {item.subtitle} • <code>{item.itemKey}</code>
+            </div>
+          </div>
+        </div>
+
+        <span
+          className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full border ${
+            isUploaded
+              ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+              : 'bg-amber-50 text-amber-800 border-amber-200'
+          }`}
+        >
+          {isUploaded ? (
+            <>
+              <CheckCircle2 className="w-3.5 h-3.5" /> Audio Uploaded
+            </>
+          ) : (
+            <>
+              <Clock className="w-3.5 h-3.5" /> Not Uploaded
+            </>
+          )}
+        </span>
+      </div>
+
+      {/* Controls */}
+      <div className="flex flex-wrap items-center gap-2">
+        {!isRecording ? (
+          <button
+            type="button"
+            onClick={startRecording}
+            className="inline-flex items-center gap-1.5 text-xs font-bold bg-[#145A42] hover:bg-[#103B2E] text-white px-3 py-2 rounded-xl"
+          >
+            <Mic className="w-3.5 h-3.5" /> Record Audio
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={stopRecording}
+            className="inline-flex items-center gap-1.5 text-xs font-bold bg-red-600 text-white px-3 py-2 rounded-xl animate-pulse"
+          >
+            <Square className="w-3.5 h-3.5" /> Stop Recording
+          </button>
+        )}
+
+        <label className="inline-flex items-center gap-1.5 text-xs font-bold bg-[#F7F9F6] hover:bg-[#E9F5EE] border border-slate-200 text-[#103B2E] px-3 py-2 rounded-xl cursor-pointer">
+          <Upload className="w-3.5 h-3.5 text-[#145A42]" />
+          <span>{isUploaded ? 'Replace Audio' : 'Upload Audio'}</span>
+          <input
+            type="file"
+            accept="audio/*,.mp3,.wav,.m4a,.ogg,.webm"
+            className="hidden"
+            onChange={handleFileSelect}
+          />
+        </label>
+
+        {(previewUrl || isUploaded) && (
+          <button
+            type="button"
+            onClick={handlePreview}
+            className="inline-flex items-center gap-1 text-xs font-bold bg-white border border-slate-200 px-3 py-2 rounded-xl hover:border-[#145A42]"
+          >
+            <Play className="w-3.5 h-3.5 text-[#145A42]" /> Preview
+          </button>
+        )}
+
+        {pendingFile && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={handleSave}
+            className="inline-flex items-center gap-1 text-xs font-bold bg-[#D6AD55] text-[#103B2E] px-3 py-2 rounded-xl shadow-sm"
+          >
+            <Save className="w-3.5 h-3.5" /> {busy ? 'Saving...' : 'Save Audio'}
+          </button>
+        )}
+
+        {isUploaded && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={handleDelete}
+            className="inline-flex items-center gap-1 text-xs font-bold bg-white border border-red-200 text-red-700 hover:bg-red-50 px-3 py-2 rounded-xl"
+          >
+            <Trash2 className="w-3.5 h-3.5" /> Delete
+          </button>
+        )}
+      </div>
+
+      {boxErr && <div className="text-xs font-semibold text-red-700">{boxErr}</div>}
+    </div>
+  );
+};

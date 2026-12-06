@@ -11,9 +11,8 @@ import {
 import { LevelCurriculum } from '../types/qaidah';
 import {
   pauseSpeech,
+  playTeachingAudioByKey,
   resumeSpeech,
-  speakArabicScript,
-  speakLessonExplanation,
   stopSpeech,
 } from '../services/voiceService';
 
@@ -39,28 +38,21 @@ export const GenericLessonViewer: React.FC<GenericLessonViewerProps> = ({
   const [voiceNotice, setVoiceNotice] = useState('');
 
   const ruleText = ruleOverride || level.ruleText;
+  const lessonAudioKey = `lesson_${level.id.replace('-', '_')}`;
 
   useEffect(() => {
     if (!muted) {
-      speakLessonExplanation(`${level.title}. ${ruleText}`, { volume, muted, rate: 0.9 });
+      playTeachingAudioByKey(lessonAudioKey, { volume, muted });
     }
     return () => stopSpeech();
   }, [level.id]);
 
-  const handlePlayExample = async (id: string, spokenArabic?: string) => {
+  const handlePlayExample = async (id: string) => {
     setActiveExId(id);
     setVoiceNotice('');
-    if (!spokenArabic) return;
-    const res = await speakArabicScript(spokenArabic, {
-      volume,
-      muted,
-      rate: 0.78,
-      userInitiated: true,
-    });
-    if (!res.spoken && res.reason === 'no_arabic_voice') {
-      setVoiceNotice(
-        'Arabic speech voice unavailable on this browser — visual learning active.'
-      );
+    const res = await playTeachingAudioByKey(id, { volume, muted });
+    if (res.source === 'not_uploaded') {
+      setVoiceNotice('Audio Not Uploaded Yet');
     }
   };
 
@@ -80,9 +72,10 @@ export const GenericLessonViewer: React.FC<GenericLessonViewerProps> = ({
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => {
+            onClick={async () => {
               setIsPaused(false);
-              speakLessonExplanation(`${level.title}. ${ruleText}`, { volume, muted, rate: 0.9 });
+              const res = await playTeachingAudioByKey(lessonAudioKey, { volume, muted });
+              if (res.source === 'not_uploaded') setVoiceNotice('Audio Not Uploaded Yet');
             }}
             className="inline-flex items-center gap-1 text-xs font-bold bg-[#E9F5EE] text-[#145A42] px-3 py-1.5 rounded-xl"
           >
@@ -142,7 +135,7 @@ export const GenericLessonViewer: React.FC<GenericLessonViewerProps> = ({
                 <button
                   key={ex.id}
                   type="button"
-                  onClick={() => handlePlayExample(ex.id, ex.spokenArabic)}
+                  onClick={() => handlePlayExample(ex.id)}
                   className={`text-left rounded-2xl p-4 border-2 transition flex items-center justify-between gap-4 ${
                     active
                       ? 'bg-[#E9F5EE] border-[#145A42] ring-2 ring-[#D6AD55]/40'
