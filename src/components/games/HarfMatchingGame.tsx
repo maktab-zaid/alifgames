@@ -1,0 +1,230 @@
+import React, { useMemo, useState } from 'react';
+import { ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { GameResultPayload, QaidahLetter } from '../../types/qaidah';
+import { calculateStars, GameResultScreen } from './GameResultScreen';
+
+interface HarfMatchingGameProps {
+  letters: QaidahLetter[];
+  onComplete: (result: GameResultPayload) => void;
+  onBack: () => void;
+}
+
+export const HarfMatchingGame: React.FC<HarfMatchingGameProps> = ({
+  letters,
+  onComplete,
+  onBack,
+}) => {
+  const [pairCount, setPairCount] = useState<number>(6);
+  const [roundSeed, setRoundSeed] = useState(1);
+
+  const roundLetters = useMemo(() => {
+    const active = letters.filter((l) => l.active);
+    // Avoid duplicate romanName (e.g., two Haa) in the same matching round
+    const uniqueByName: QaidahLetter[] = [];
+    const seen = new Set<string>();
+    for (const l of [...active].sort(() => Math.random() - 0.5)) {
+      if (!seen.has(l.romanName)) {
+        seen.add(l.romanName);
+        uniqueByName.push(l);
+      }
+      if (uniqueByName.length >= pairCount) break;
+    }
+    return uniqueByName;
+  }, [letters, pairCount, roundSeed]);
+
+  const leftColumn = useMemo(
+    () => [...roundLetters].sort(() => Math.random() - 0.5),
+    [roundLetters]
+  );
+  const rightColumn = useMemo(
+    () => [...roundLetters].sort(() => Math.random() - 0.5),
+    [roundLetters]
+  );
+
+  const [selectedLeftId, setSelectedLeftId] = useState<string | null>(null);
+  const [matchedIds, setMatchedIds] = useState<string[]>([]);
+  const [wrongAttempts, setWrongAttempts] = useState(0);
+  const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [result, setResult] = useState<GameResultPayload | null>(null);
+
+  const tryMatch = (leftId: string, rightId: string) => {
+    if (matchedIds.includes(leftId) || matchedIds.includes(rightId)) return;
+
+    if (leftId === rightId) {
+      const nextMatched = [...matchedIds, leftId];
+      setMatchedIds(nextMatched);
+      setSelectedLeftId(null);
+      setFeedback({ ok: true, text: 'Bahut Khoob! Sahi Jodi Mili (+10 Points).' });
+
+      if (nextMatched.length === roundLetters.length) {
+        const totalAttempts = roundLetters.length + wrongAttempts;
+        const accuracy = Math.round((roundLetters.length / Math.max(1, totalAttempts)) * 100);
+        const payload: GameResultPayload = {
+          sessionKey: `harf_matching_${roundSeed}_${Date.now()}`,
+          gameId: 'harf_matching',
+          gameName: 'GAME 03 – Harf Matching',
+          totalQuestions: roundLetters.length,
+          correctAnswers: roundLetters.length,
+          incorrectAnswers: wrongAttempts,
+          accuracy,
+          pointsEarned: roundLetters.length * 10,
+          starsEarned: calculateStars(accuracy),
+        };
+        setTimeout(() => {
+          setResult(payload);
+          onComplete(payload);
+        }, 450);
+      }
+    } else {
+      setWrongAttempts((w) => w + 1);
+      setSelectedLeftId(null);
+      setFeedback({ ok: false, text: 'Koi Baat Nahi! Dobara Koshish Karo.' });
+    }
+  };
+
+  const handleRetry = (nextCount = pairCount) => {
+    setPairCount(nextCount);
+    setRoundSeed((s) => s + 1);
+    setSelectedLeftId(null);
+    setMatchedIds([]);
+    setWrongAttempts(0);
+    setFeedback(null);
+    setResult(null);
+  };
+
+  if (result) {
+    return (
+      <GameResultScreen
+        result={result}
+        onRetry={() => handleRetry(pairCount)}
+        onBackToLevel={onBack}
+      />
+    );
+  }
+
+  return (
+    <div className="max-w-3xl mx-auto space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <button
+          onClick={onBack}
+          className="inline-flex items-center gap-1.5 text-sm font-bold text-[#145A42] hover:underline"
+        >
+          <ArrowLeft className="w-4 h-4" /> Back to Level
+        </button>
+
+        <div className="flex items-center gap-2 text-xs">
+          <span className="font-bold text-slate-600">Pairs:</span>
+          {[5, 6, 8, 10].map((cnt) => (
+            <button
+              key={cnt}
+              onClick={() => handleRetry(cnt)}
+              className={`px-2.5 py-1 rounded-lg font-bold border ${
+                pairCount === cnt
+                  ? 'bg-[#145A42] text-white border-[#145A42]'
+                  : 'bg-white text-slate-600 border-slate-200'
+              }`}
+            >
+              {cnt}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="bg-white rounded-3xl border border-emeraldBrand/15 p-6 md:p-8 shadow-sm space-y-5">
+        <div className="text-center">
+          <span className="text-xs font-extrabold uppercase tracking-wider text-[#D6AD55]">
+            GAME 03 – HARF MATCHING
+          </span>
+          <h2 className="text-xl font-extrabold text-[#103B2E] mt-1">
+            Arabic Harf ko Roman Urdu Naam se Milayein
+          </h2>
+          <p className="text-xs text-slate-500 mt-1">
+            Desktop par Drag & Drop karein ya Mobile par dono par Tap karein ({matchedIds.length}/
+            {roundLetters.length} matched)
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-4 sm:gap-8">
+          {/* Column A: Arabic Letters */}
+          <div className="space-y-2.5">
+            <div className="text-xs font-extrabold text-center text-[#145A42] uppercase">
+              Column A (Arabic)
+            </div>
+            {leftColumn.map((item) => {
+              const isMatched = matchedIds.includes(item.id);
+              const isSelected = selectedLeftId === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  draggable={!isMatched}
+                  onDragStart={(e) => {
+                    e.dataTransfer.setData('text/plain', item.id);
+                    setSelectedLeftId(item.id);
+                  }}
+                  onClick={() => !isMatched && setSelectedLeftId(item.id)}
+                  disabled={isMatched}
+                  className={`w-full py-3.5 px-4 rounded-2xl border-2 font-arabic text-3xl flex items-center justify-center transition touch-manipulation ${
+                    isMatched
+                      ? 'bg-[#E9F5EE] border-[#145A42]/40 text-[#145A42] opacity-70'
+                      : isSelected
+                      ? 'bg-[#E9F5EE] border-[#145A42] ring-2 ring-[#D6AD55] text-[#103B2E]'
+                      : 'bg-[#F7F9F6] border-slate-200 hover:border-[#145A42] text-[#103B2E]'
+                  }`}
+                >
+                  {item.arabicCharacter}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Column B: Roman Urdu Names */}
+          <div className="space-y-2.5">
+            <div className="text-xs font-extrabold text-center text-[#145A42] uppercase">
+              Column B (Roman Urdu)
+            </div>
+            {rightColumn.map((item) => {
+              const isMatched = matchedIds.includes(item.id);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const draggedId = e.dataTransfer.getData('text/plain');
+                    if (draggedId) tryMatch(draggedId, item.id);
+                  }}
+                  onClick={() => {
+                    if (selectedLeftId) tryMatch(selectedLeftId, item.id);
+                  }}
+                  disabled={isMatched}
+                  className={`w-full py-4 px-4 rounded-2xl border-2 font-bold text-base flex items-center justify-center gap-2 transition touch-manipulation ${
+                    isMatched
+                      ? 'bg-[#E9F5EE] border-[#145A42]/40 text-[#145A42]'
+                      : 'bg-white border-slate-200 hover:border-[#D6AD55] text-[#103B2E]'
+                  }`}
+                >
+                  {isMatched && <CheckCircle2 className="w-4 h-4 text-[#145A42]" />}
+                  <span>{item.romanName}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {feedback && (
+          <div
+            className={`rounded-2xl p-3.5 text-sm font-bold text-center border ${
+              feedback.ok
+                ? 'bg-[#E9F5EE] border-[#145A42] text-[#103B2E]'
+                : 'bg-amber-50 border-amber-300 text-amber-900'
+            }`}
+          >
+            {feedback.text}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

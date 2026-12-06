@@ -1,0 +1,76 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --emerald-primary: #145a42;
+  --emerald-dark: #103b2e;
+  --emerald-light: #e9f5ee;
+  --gold-accent: #d6ad55;
+  --ivory-bg: #f7f9f6;
+  --ink-text: #202a25;
+  --arabic-scale: 1;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  background-color: var(--ivory-bg);
+  color: var(--ink-text);
+  overflow-x: hidden;
+}
+
+.font-arabic {
+  font-family: 'Noto Naskh Arabic', serif;
+  line-height: 1.55;
+  font-feature-settings: 'kern' 1, 'liga' 1;
+}
+
+.arabic-scalable {
+  font-size: calc(3.25rem * var(--arabic-scale));
+}
+
+.arabic-scalable-lg {
+  font-size: calc(5.5rem * var(--arabic-scale));
+}
+
+/* Subtle Islamic geometric pattern background */
+.islamic-pattern-bg {
+  background-color: #f7f9f6;
+  background-image: radial-gradient(rgba(20, 90, 66, 0.06) 1px, transparent 1px),
+    radial-gradient(rgba(214, 173, 85, 0.08) 1px, #f7f9f6 1px);
+  background-size: 28px 28px;
+  background-position: 0 0, 14px 14px;
+}
+
+/* Accessibility: High Contrast Mode */
+.high-contrast {
+  --ivory-bg: #ffffff;
+  --ink-text: #000000;
+}
+.high-contrast .bg-white {
+  border-color: #103b2e !important;
+}
+
+/* Accessibility: Reduced Motion */
+.reduced-motion *,
+.reduced-motion *::before,
+.reduced-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+
+@keyframes gentlePop {
+  0% {
+    transform: scale(0.95);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-pop {
+  animation: gentlePop 0.25s ease-out forwards;
+}

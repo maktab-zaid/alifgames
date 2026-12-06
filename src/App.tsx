@@ -1,0 +1,313 @@
+import React, { useEffect, useState } from 'react';
+import { LogOut, ShieldCheck, SlidersHorizontal, BookOpen } from 'lucide-react';
+import {
+  AccessibilitySettings,
+  GameResultPayload,
+  GameType,
+  LearningMode,
+  QaidahLesson,
+  QaidahLetter,
+  QaidahQuestion,
+  StudentProgress,
+  UserProfile,
+} from './types/qaidah';
+import {
+  getAccessibilitySettings,
+  getCurrentUser,
+  getLevel01Lessons,
+  getLevel01Letters,
+  getLevel01Questions,
+  getStudentProgress,
+  logoutUser,
+  markLessonStageComplete,
+  recordFinalTestResult,
+  recordGameResult,
+  saveAccessibilitySettings,
+  updateUserLearningMode,
+} from './services/storageService';
+import { WelcomeScreen } from './components/WelcomeScreen';
+import { AuthScreen } from './components/AuthScreen';
+import { Dashboard } from './components/Dashboard';
+import { Level01Hub } from './components/Level01Hub';
+import { LessonViewer } from './components/LessonViewer';
+import { HarfDekhoGame } from './components/games/HarfDekhoGame';
+import { AudioPehchanoGame } from './components/games/AudioPehchanoGame';
+import { HarfMatchingGame } from './components/games/HarfMatchingGame';
+import { MissingHarfGame } from './components/games/MissingHarfGame';
+import { HarfHuntGame } from './components/games/HarfHuntGame';
+import { FinalTest } from './components/FinalTest';
+import { AdminDashboard } from './components/AdminDashboard';
+import { AccessibilityBar } from './components/AccessibilityBar';
+
+type ScreenState =
+  | { name: 'welcome' }
+  | { name: 'auth'; tab: 'register' | 'login' | 'admin' }
+  | { name: 'dashboard' }
+  | { name: 'level01' }
+  | { name: 'lesson'; stage: 1 | 2 | 3 }
+  | { name: 'game'; gameId: GameType }
+  | { name: 'final_test' }
+  | { name: 'admin' };
+
+export function App() {
+  const [user, setUser] = useState<UserProfile | null>(() => getCurrentUser());
+  const [screen, setScreen] = useState<ScreenState>(() => {
+    const existing = getCurrentUser();
+    if (!existing) return { name: 'welcome' };
+    return existing.role === 'admin' ? { name: 'admin' } : { name: 'dashboard' };
+  });
+
+  const [letters, setLetters] = useState<QaidahLetter[]>(() => getLevel01Letters());
+  const [lessons, setLessons] = useState<QaidahLesson[]>(() => getLevel01Lessons());
+  const [questions, setQuestions] = useState<QaidahQuestion[]>(() => getLevel01Questions());
+  const [progress, setProgress] = useState<StudentProgress>(() =>
+    getStudentProgress(getCurrentUser()?.id || 'guest')
+  );
+  const [a11y, setA11y] = useState<AccessibilitySettings>(() => getAccessibilitySettings());
+  const [showA11y, setShowA11y] = useState(false);
+
+  useEffect(() => {
+    document.documentElement.style.setProperty('--arabic-scale', String(a11y.arabicScale));
+    saveAccessibilitySettings(a11y);
+  }, [a11y]);
+
+  const handleAuthSuccess = (loggedUser: UserProfile) => {
+    setUser(loggedUser);
+    if (loggedUser.role === 'admin') {
+      setScreen({ name: 'admin' });
+    } else {
+      setProgress(getStudentProgress(loggedUser.id));
+      setScreen({ name: 'dashboard' });
+    }
+  };
+
+  const handleLogout = () => {
+    logoutUser();
+    setUser(null);
+    setScreen({ name: 'welcome' });
+  };
+
+  const handleChangeMode = (mode: LearningMode) => {
+    const updated = updateUserLearningMode(mode);
+    if (updated) setUser(updated);
+  };
+
+  const handleCompleteStage = (stage: 1 | 2 | 3) => {
+    if (!user) return;
+    setProgress(markLessonStageComplete(user.id, stage));
+  };
+
+  const handleGameComplete = (result: GameResultPayload) => {
+    if (!user) return;
+    setProgress(recordGameResult(user.id, result));
+  };
+
+  const handleFinalTestSubmit = (sessionKey: string, correct: number, total: number) => {
+    if (!user) return;
+    setProgress(recordFinalTestResult(user.id, sessionKey, correct, total));
+  };
+
+  return (
+    <div
+      className={`min-h-screen islamic-pattern-bg flex flex-col ${
+        a11y.highContrast ? 'high-contrast' : ''
+      } ${a11y.reducedMotion ? 'reduced-motion' : ''}`}
+    >
+      {/* Top Navbar */}
+      <header className="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-emeraldBrand/10">
+        <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() =>
+              setScreen(
+                user ? (user.role === 'admin' ? { name: 'admin' } : { name: 'dashboard' }) : { name: 'welcome' }
+              )
+            }
+            className="flex items-center gap-2.5 text-left"
+          >
+            <div className="w-9 h-9 rounded-xl bg-[#145A42] text-[#D6AD55] flex items-center justify-center font-arabic text-2xl leading-none">
+              ا
+            </div>
+            <div>
+              <div className="font-extrabold text-sm sm:text-base text-[#103B2E] leading-tight">
+                QURANI QAIDAH
+              </div>
+              <div className="text-[11px] font-semibold text-[#145A42]">
+                Alif Explorer • Level 01
+              </div>
+            </div>
+          </button>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowA11y((s) => !s)}
+              className="inline-flex items-center gap-1.5 text-xs font-bold bg-[#F7F9F6] hover:bg-[#E9F5EE] text-[#103B2E] border border-slate-200 px-3 py-2 rounded-xl"
+              title="Accessibility & Display Controls"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Display & Audio</span>
+            </button>
+
+            {!user && (
+              <button
+                type="button"
+                onClick={() => setScreen({ name: 'auth', tab: 'admin' })}
+                className="inline-flex items-center gap-1.5 text-xs font-bold bg-[#F7F9F6] hover:bg-[#E9F5EE] text-[#103B2E] border border-slate-200 px-3 py-2 rounded-xl"
+              >
+                <ShieldCheck className="w-3.5 h-3.5 text-[#145A42]" />
+                <span className="hidden sm:inline">Admin</span>
+              </button>
+            )}
+
+            {user && (
+              <>
+                {user.role === 'student' && (
+                  <button
+                    type="button"
+                    onClick={() => setScreen({ name: 'dashboard' })}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold bg-[#E9F5EE] text-[#145A42] px-3 py-2 rounded-xl"
+                  >
+                    <BookOpen className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Dashboard</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="inline-flex items-center gap-1.5 text-xs font-bold bg-white border border-slate-200 text-slate-600 hover:text-red-600 px-3 py-2 rounded-xl"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Logout</span>
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+
+        {showA11y && (
+          <div className="max-w-6xl mx-auto px-4 pb-3">
+            <AccessibilityBar settings={a11y} onChange={setA11y} />
+          </div>
+        )}
+      </header>
+
+      {/* Main Content */}
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+        {screen.name === 'welcome' && (
+          <WelcomeScreen
+            onStartLearning={() => setScreen({ name: 'auth', tab: 'register' })}
+            onLogin={() => setScreen({ name: 'auth', tab: 'login' })}
+            onExploreCourse={() => setScreen({ name: 'auth', tab: 'register' })}
+          />
+        )}
+
+        {screen.name === 'auth' && (
+          <AuthScreen
+            initialTab={screen.tab}
+            onSuccess={handleAuthSuccess}
+            onBack={() => setScreen({ name: 'welcome' })}
+          />
+        )}
+
+        {screen.name === 'dashboard' && user && user.role === 'student' && (
+          <Dashboard
+            user={user}
+            progress={progress}
+            onOpenLevel01={() => setScreen({ name: 'level01' })}
+            onChangeMode={handleChangeMode}
+          />
+        )}
+
+        {screen.name === 'level01' && user && user.role === 'student' && (
+          <Level01Hub
+            lessons={lessons}
+            progress={progress}
+            learningMode={user.learningMode}
+            onBackToDashboard={() => setScreen({ name: 'dashboard' })}
+            onStartLesson={(stage) => setScreen({ name: 'lesson', stage })}
+            onStartGame={(gameId) => setScreen({ name: 'game', gameId })}
+            onStartFinalTest={() => setScreen({ name: 'final_test' })}
+          />
+        )}
+
+        {screen.name === 'lesson' && user && (
+          <LessonViewer
+            stage={screen.stage}
+            lessons={lessons}
+            letters={letters}
+            volume={a11y.volume}
+            learningMode={user.learningMode}
+            onCompleteStage={handleCompleteStage}
+            onChangeStage={(s) => setScreen({ name: 'lesson', stage: s })}
+            onBack={() => setScreen({ name: 'level01' })}
+          />
+        )}
+
+        {screen.name === 'game' && user && screen.gameId === 'harf_dekho' && (
+          <HarfDekhoGame
+            letters={letters}
+            learningMode={user.learningMode}
+            onComplete={handleGameComplete}
+            onBack={() => setScreen({ name: 'level01' })}
+          />
+        )}
+
+        {screen.name === 'game' && user && screen.gameId === 'audio_pehchano' && (
+          <AudioPehchanoGame
+            letters={letters}
+            initialVolume={a11y.volume}
+            onComplete={handleGameComplete}
+            onBack={() => setScreen({ name: 'level01' })}
+          />
+        )}
+
+        {screen.name === 'game' && user && screen.gameId === 'harf_matching' && (
+          <HarfMatchingGame
+            letters={letters}
+            onComplete={handleGameComplete}
+            onBack={() => setScreen({ name: 'level01' })}
+          />
+        )}
+
+        {screen.name === 'game' && user && screen.gameId === 'missing_harf' && (
+          <MissingHarfGame
+            letters={letters}
+            onComplete={handleGameComplete}
+            onBack={() => setScreen({ name: 'level01' })}
+          />
+        )}
+
+        {screen.name === 'game' && user && screen.gameId === 'harf_hunt' && (
+          <HarfHuntGame
+            letters={letters}
+            onComplete={handleGameComplete}
+            onBack={() => setScreen({ name: 'level01' })}
+          />
+        )}
+
+        {screen.name === 'final_test' && user && (
+          <FinalTest
+            letters={letters}
+            onSubmitTest={handleFinalTestSubmit}
+            onBack={() => setScreen({ name: 'level01' })}
+          />
+        )}
+
+        {screen.name === 'admin' && user && (
+          <AdminDashboard
+            user={user}
+            letters={letters}
+            lessons={lessons}
+            questions={questions}
+            onLettersChange={setLetters}
+            onLessonsChange={setLessons}
+            onQuestionsChange={setQuestions}
+          />
+        )}
+      </main>
+    </div>
+  );
+}
+
+export default App;

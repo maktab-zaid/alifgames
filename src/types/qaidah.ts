@@ -1,0 +1,122 @@
+export type LearningMode = 'kids' | 'standard' | 'advanced';
+
+export type AudioStatus =
+  | 'missing'
+  | 'uploaded'
+  | 'under_review'
+  | 'verified'
+  | 'published';
+
+export type GameType =
+  | 'harf_dekho'
+  | 'audio_pehchano'
+  | 'harf_matching'
+  | 'missing_harf'
+  | 'harf_hunt';
+
+export interface QaidahLetter {
+  id: string;
+  levelId: string;
+  arabicCharacter: string;
+  romanName: string;
+  displayOrder: number;
+  audioPath: string;
+  audioStatus: AudioStatus;
+  audioVerified: boolean;
+  uploadedBy?: string;
+  uploadedAt?: string;
+  visualHint?: string;
+  active: boolean;
+}
+
+export interface QaidahLesson {
+  id: string;
+  levelId: string;
+  stageNumber: 1 | 2 | 3;
+  title: string;
+  lessonText: string;
+  displayOrder: number;
+  active: boolean;
+}
+
+export interface QaidahQuestion {
+  id: string;
+  gameId: GameType | 'final_test';
+  questionType: string;
+  questionText: string;
+  targetLetterId?: string;
+  options: string[];
+  correctAnswer: string;
+  explanation?: string;
+  difficulty: 'easy' | 'medium' | 'hard';
+  active: boolean;
+}
+
+export interface GameConfig {
+  id: GameType;
+  levelId: string;
+  title: string;
+  subtitle: string;
+  instructions: string;
+  questionCount: number;
+  active: boolean;
+}
+
+export interface LevelSummary {
+  id: string;
+  levelNumber: number;
+  title: string;
+  takhtiNumber: number;
+  takhtiRangeLabel: string;
+  status: 'active' | 'locked';
+  passingPercentage: number;
+}
+
+export interface GameResultPayload {
+  sessionKey: string;
+  gameId: GameType;
+  gameName: string;
+  totalQuestions: number;
+  correctAnswers: number;
+  incorrectAnswers: number;
+  accuracy: number;
+  pointsEarned: number;
+  starsEarned: number;
+}
+
+export interface StudentProgress {
+  studentId: string;
+  levelId: string;
+  lessonsCompleted: number[]; // stage numbers 1, 2, 3
+  gamesCompleted: Partial<Record<GameType, { bestScore: number; bestAccuracy: number; stars: number; attempts: number }>>;
+  totalPoints: number;
+  stars: number;
+  finalTestResult?: {
+    scorePercentage: number;
+    correctCount: number;
+    totalCount: number;
+    passed: boolean;
+    completedAt: string;
+  };
+  completionStatus: 'not_started' | 'in_progress' | 'completed';
+  submittedSessionKeys: string[];
+  lastActivityAt: string;
+}
+
+export interface UserProfile {
+  id: string;
+  role: 'student' | 'admin';
+  fullName: string;
+  contact: string;
+  learningMode: LearningMode;
+  preferredLanguage: 'Roman Urdu' | 'English' | 'Urdu';
+  isDemoAccount: boolean;
+  createdAt: string;
+}
+
+export interface AccessibilitySettings {
+  arabicScale: number; // 0.85 to 1.4
+  volume: number; // 0 to 1
+  highContrast: boolean;
+  reducedMotion: boolean;
+}

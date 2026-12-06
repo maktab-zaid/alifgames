@@ -1,0 +1,92 @@
+import React from 'react';
+import { Award, RotateCcw, ArrowLeft, CheckCircle2, XCircle } from 'lucide-react';
+import { GameResultPayload } from '../../types/qaidah';
+
+interface GameResultScreenProps {
+  result: GameResultPayload;
+  onRetry: () => void;
+  onBackToLevel: () => void;
+}
+
+export function calculateStars(accuracy: number): number {
+  if (accuracy >= 90) return 3;
+  if (accuracy >= 80) return 2;
+  if (accuracy >= 60) return 1;
+  return 0;
+}
+
+export const GameResultScreen: React.FC<GameResultScreenProps> = ({
+  result,
+  onRetry,
+  onBackToLevel,
+}) => {
+  const starMessage =
+    result.starsEarned === 3
+      ? 'Mumtaz! 3 Stars (90–100%)'
+      : result.starsEarned === 2
+      ? 'Bahut Khoob! 2 Stars (80–89%)'
+      : result.starsEarned === 1
+      ? 'Acchi Koshish! 1 Star (60–79%)'
+      : 'Practice Recommended (Below 60%)';
+
+  return (
+    <div className="max-w-xl mx-auto bg-white rounded-3xl border border-emeraldBrand/20 shadow-lg p-6 md:p-8 text-center animate-pop">
+      <div className="w-16 h-16 rounded-2xl bg-[#E9F5EE] border border-[#145A42]/20 flex items-center justify-center mx-auto mb-4">
+        <Award className="w-8 h-8 text-[#145A42]" />
+      </div>
+
+      <span className="text-xs font-extrabold uppercase tracking-wider text-[#D6AD55]">
+        Game Complete
+      </span>
+      <h2 className="text-2xl font-extrabold text-[#103B2E] mt-1">{result.gameName}</h2>
+
+      <div className="my-4 text-3xl tracking-widest">
+        {result.starsEarned > 0 ? '⭐'.repeat(result.starsEarned) : '📖'}
+      </div>
+      <p className="text-sm font-bold text-[#145A42] mb-6">{starMessage}</p>
+
+      <div className="grid grid-cols-2 gap-3 text-left mb-6">
+        <div className="bg-[#F7F9F6] rounded-2xl p-3.5 border border-slate-200">
+          <div className="text-xs text-slate-500">Total Questions</div>
+          <div className="text-xl font-extrabold text-[#103B2E]">{result.totalQuestions}</div>
+        </div>
+        <div className="bg-[#F7F9F6] rounded-2xl p-3.5 border border-slate-200">
+          <div className="text-xs text-slate-500">Accuracy</div>
+          <div className="text-xl font-extrabold text-[#145A42]">{result.accuracy}%</div>
+        </div>
+        <div className="bg-[#E9F5EE] rounded-2xl p-3.5 border border-[#145A42]/20">
+          <div className="flex items-center gap-1 text-xs text-[#145A42] font-semibold">
+            <CheckCircle2 className="w-3.5 h-3.5" /> Correct Answers
+          </div>
+          <div className="text-xl font-extrabold text-[#103B2E]">{result.correctAnswers}</div>
+        </div>
+        <div className="bg-amber-50 rounded-2xl p-3.5 border border-amber-200">
+          <div className="flex items-center gap-1 text-xs text-amber-800 font-semibold">
+            <XCircle className="w-3.5 h-3.5" /> Incorrect Answers
+          </div>
+          <div className="text-xl font-extrabold text-amber-900">{result.incorrectAnswers}</div>
+        </div>
+      </div>
+
+      <div className="bg-[#103B2E] text-white rounded-2xl p-4 mb-6 flex items-center justify-between">
+        <span className="text-sm font-semibold">Points Earned (No Negative Marking)</span>
+        <span className="text-xl font-extrabold text-[#D6AD55]">+{result.pointsEarned} pts</span>
+      </div>
+
+      <div className="flex flex-col sm:flex-row gap-3">
+        <button
+          onClick={onRetry}
+          className="flex-1 inline-flex items-center justify-center gap-2 bg-[#145A42] hover:bg-[#103B2E] text-white font-bold py-3.5 rounded-xl transition"
+        >
+          <RotateCcw className="w-4 h-4" /> Retry Game
+        </button>
+        <button
+          onClick={onBackToLevel}
+          className="flex-1 inline-flex items-center justify-center gap-2 bg-[#F7F9F6] hover:bg-slate-100 text-[#103B2E] border border-slate-200 font-bold py-3.5 rounded-xl transition"
+        >
+          <ArrowLeft className="w-4 h-4" /> Back to Level
+        </button>
+      </div>
+    </div>
+  );
+};
