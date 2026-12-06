@@ -190,9 +190,9 @@ let balloonLevel = 1;
 let balloonLevelPops = 0;
 
 const BALLOON_MODES = {
-  easy:   { spawnMs: 1450, perWave: 1, minDur: 6.5, maxDur: 8.5, targetChance: 0.45, baseGoal: 5 },
-  medium: { spawnMs: 950,  perWave: 2, minDur: 4.5, maxDur: 6.5, targetChance: 0.35, baseGoal: 7 },
-  hard:   { spawnMs: 650,  perWave: 3, minDur: 3.0, maxDur: 4.6, targetChance: 0.28, baseGoal: 10 }
+  easy:   { spawnMs: 750, perWave: 2, minDur: 5.0, maxDur: 6.6, targetChance: 0.45, baseGoal: 5,  maxActive: 14 },
+  medium: { spawnMs: 550, perWave: 2, minDur: 3.8, maxDur: 5.2, targetChance: 0.35, baseGoal: 7,  maxActive: 18 },
+  hard:   { spawnMs: 400, perWave: 3, minDur: 2.8, maxDur: 4.0, targetChance: 0.30, baseGoal: 10, maxActive: 24 }
 };
 
 const BALLOON_COLORS = ['#ff595e', '#ff924c', '#ffca3a', '#8ac926', '#1982c4', '#6a4c93', '#f72585'];
@@ -267,10 +267,15 @@ function startBalloonSpawner() {
 
   const cfg = BALLOON_MODES[balloonMode];
   // Speed up slightly as level increases (clamped)
-  const levelSpeedFactor = Math.max(0.7, 1 - (balloonLevel - 1) * 0.06);
+  const levelSpeedFactor = Math.max(0.75, 1 - (balloonLevel - 1) * 0.05);
   const spawnDelay = Math.round(cfg.spawnMs * levelSpeedFactor);
 
+  // Instant starter waves so kids never wait on an empty screen
   spawnBalloonWave();
+  setTimeout(() => {
+    if (currentView === 'balloon-game-view') spawnBalloonWave();
+  }, 260);
+
   balloonInterval = setInterval(() => {
     if (currentView === 'balloon-game-view') {
       spawnBalloonWave();
@@ -279,13 +284,18 @@ function startBalloonSpawner() {
 }
 
 function spawnBalloonWave() {
+  const sky = document.getElementById('balloon-sky');
+  if (!sky) return;
   const cfg = BALLOON_MODES[balloonMode];
+  const activeCount = sky.querySelectorAll('.balloon').length;
+  if (activeCount >= cfg.maxActive) return;
+
   const extraFromLevel = balloonLevel >= 4 ? 1 : 0;
   const count = cfg.perWave + extraFromLevel;
   for (let i = 0; i < count; i++) {
     setTimeout(() => {
       if (currentView === 'balloon-game-view') spawnBalloon();
-    }, i * 160);
+    }, i * 110);
   }
 }
 
@@ -301,6 +311,8 @@ function spawnBalloon() {
   if (!sky) return;
 
   const cfg = BALLOON_MODES[balloonMode];
+  if (sky.querySelectorAll('.balloon').length >= cfg.maxActive) return;
+
   let letterObj;
   if (Math.random() < cfg.targetChance && currentTargetLetter) {
     letterObj = currentTargetLetter;
@@ -313,13 +325,12 @@ function spawnBalloon() {
   const color = BALLOON_COLORS[Math.floor(Math.random() * BALLOON_COLORS.length)];
   balloon.style.backgroundColor = color;
 
-  const posX = Math.floor(Math.random() * 80) + 4;
+  const posX = Math.floor(Math.random() * 78) + 4;
   balloon.style.left = `${posX}%`;
-  balloon.style.bottom = '-120px';
 
-  const levelSpeedFactor = Math.max(0.72, 1 - (balloonLevel - 1) * 0.05);
+  const levelSpeedFactor = Math.max(0.75, 1 - (balloonLevel - 1) * 0.04);
   const duration = (Math.random() * (cfg.maxDur - cfg.minDur) + cfg.minDur) * levelSpeedFactor;
-  balloon.style.transition = `bottom ${duration.toFixed(2)}s linear`;
+  balloon.style.animationDuration = `${duration.toFixed(2)}s`;
 
   balloon.innerHTML = `
     <span class="balloon-char">${letterObj.char}</span>
@@ -333,15 +344,11 @@ function spawnBalloon() {
 
   sky.appendChild(balloon);
 
-  requestAnimationFrame(() => {
-    balloon.style.bottom = '110%';
-  });
-
   setTimeout(() => {
     if (balloon.parentNode) {
       balloon.remove();
     }
-  }, duration * 1000);
+  }, duration * 1000 + 100);
 }
 
 function handleBalloonClick(balloon, letterObj) {
@@ -353,38 +360,39 @@ function handleBalloonClick(balloon, letterObj) {
     balloonLevelPops++;
     updateStreakDisplay();
     addStars(1);
-    triggerCelebration();
 
     if (balloonLevelPops >= getLevelGoal()) {
       balloonLevel++;
       balloonLevelPops = 0;
       addStars(3);
+      triggerCelebration();
       showLevelBanner(`🎉 Shabash! Level ${balloonLevel} Shuru!`);
       pickNextTargetLetter();
       startBalloonSpawner();
     } else if (balloonStreak % 3 === 0) {
+      if (balloonStreak % 6 === 0) triggerCelebration();
       pickNextTargetLetter();
     }
     updateBalloonLevelDisplay();
   } else {
     sfxWrong();
-    balloon.style.animation = 'gentleShake 0.4s ease';
     createPopParticles(balloon, '💭');
-    setTimeout(() => {
-      balloon.style.animation = '';
-    }, 400);
   }
 }
 
 function createPopParticles(balloon, text) {
   const sky = document.getElementById('balloon-sky');
+  if (!sky) return;
+  const skyRect = sky.getBoundingClientRect();
+  const bRect = balloon.getBoundingClientRect();
+
   const p = document.createElement('div');
   p.className = 'pop-particle';
   p.innerText = text;
-  p.style.left = balloon.style.left;
-  p.style.bottom = balloon.style.bottom;
+  p.style.left = `${Math.max(10, bRect.left - skyRect.left)}px`;
+  p.style.top = `${Math.max(10, bRect.top - skyRect.top)}px`;
   sky.appendChild(p);
-  setTimeout(() => p.remove(), 700);
+  setTimeout(() => p.remove(), 600);
 }
 
 /* ============================================================

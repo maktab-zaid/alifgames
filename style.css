@@ -510,10 +510,21 @@ body {
   overflow: hidden;
   box-shadow: inset 0 4px 12px rgba(0,0,0,0.06);
   border: 4px solid #ffffff;
+  touch-action: manipulation;
+}
+
+@keyframes balloonFloatUp {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, -780px, 0);
+  }
 }
 
 .balloon {
   position: absolute;
+  top: 100%;
   width: 90px;
   height: 110px;
   border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
@@ -521,13 +532,16 @@ body {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: inset -8px -8px 15px rgba(0, 0, 0, 0.15), 0 10px 15px rgba(0, 0, 0, 0.1);
-  transform: translateZ(0);
-  transition: transform 0.1s;
+  box-shadow: inset -8px -8px 15px rgba(0, 0, 0, 0.15), 0 6px 10px rgba(0, 0, 0, 0.1);
+  will-change: transform;
+  animation-name: balloonFloatUp;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+  touch-action: manipulation;
 }
 
 .balloon:active {
-  transform: scale(0.92);
+  filter: brightness(1.1);
 }
 
 .balloon-string {
