@@ -29,8 +29,15 @@ export const AudioPehchanoGame: React.FC<AudioPehchanoGameProps> = ({
   const [volume, setVolume] = useState(initialVolume);
   const [muted, setMuted] = useState(initialMuted);
   const [audioSource, setAudioSource] = useState<
-    'human_verified' | 'computer_generated_arabic' | 'arabic_voice_unavailable' | 'muted' | 'unsupported'
-  >('computer_generated_arabic');
+    | 'loading'
+    | 'human_verified'
+    | 'computer_generated_arabic'
+    | 'arabic_voice_unavailable'
+    | 'autoplay_blocked'
+    | 'muted'
+    | 'unsupported'
+  >('loading');
+  const [activeVoiceName, setActiveVoiceName] = useState<string>('');
   const [result, setResult] = useState<GameResultPayload | null>(null);
 
   const activeLetters = useMemo(() => letters.filter((l) => l.active), [letters]);
@@ -72,18 +79,23 @@ export const AudioPehchanoGame: React.FC<AudioPehchanoGameProps> = ({
 
   const current = questions[engine.index];
 
-  const playCurrentAudio = async () => {
+  const playCurrentAudio = async (userInitiated = false) => {
     if (!current) return;
-    const res = await speakLetterTeachingAudio(current.target, { volume, muted });
+    setAudioSource('loading');
+    const res = await speakLetterTeachingAudio(current.target, { volume, muted, userInitiated });
     setAudioSource(res.source);
+    if (res.voiceName) setActiveVoiceName(res.voiceName);
   };
 
   useEffect(() => {
     if (!result && current) {
-      playCurrentAudio();
+      playCurrentAudio(false);
     }
-    return () => stopSpeech();
   }, [engine.index, roundSeed, result]);
+
+  useEffect(() => {
+    return () => stopSpeech();
+  }, []);
 
   const handleRetry = () => {
     setRoundSeed((s) => s + 1);
@@ -139,7 +151,7 @@ export const AudioPehchanoGame: React.FC<AudioPehchanoGameProps> = ({
           <div className="flex flex-wrap items-center justify-center gap-3">
             <button
               type="button"
-              onClick={playCurrentAudio}
+              onClick={() => playCurrentAudio(true)}
               className="inline-flex items-center gap-2 bg-[#145A42] hover:bg-[#103B2E] text-white font-bold px-6 py-3.5 rounded-2xl shadow transition"
             >
               <Volume2 className="w-5 h-5" />
@@ -148,7 +160,7 @@ export const AudioPehchanoGame: React.FC<AudioPehchanoGameProps> = ({
 
             <button
               type="button"
-              onClick={playCurrentAudio}
+              onClick={() => playCurrentAudio(true)}
               className="inline-flex items-center gap-2 bg-white hover:bg-slate-50 text-[#103B2E] border border-slate-200 font-bold px-4 py-3.5 rounded-2xl transition"
             >
               <RotateCcw className="w-4 h-4" /> Replay
@@ -181,14 +193,26 @@ export const AudioPehchanoGame: React.FC<AudioPehchanoGameProps> = ({
             />
           </div>
 
-          <div className="text-[11px] font-semibold text-slate-500">
-            {audioSource === 'human_verified'
-              ? 'Verified Human Recording ✅'
-              : audioSource === 'arabic_voice_unavailable'
-              ? 'Arabic speech voice unavailable on this browser — please use verified MP3 audio or switch to an Arabic-capable browser'
-              : audioSource === 'unsupported'
-              ? 'Browser SpeechSynthesis unsupported — visual fallback active'
-              : 'Computer-Generated Arabic Teaching Audio (ar-SA)'}
+          <div className="text-[11px] font-semibold">
+            {audioSource === 'loading' ? (
+              <span className="text-slate-500">Loading Arabic voice...</span>
+            ) : audioSource === 'human_verified' ? (
+              <span className="text-emerald-700">Verified Human Recording ✅</span>
+            ) : audioSource === 'computer_generated_arabic' ? (
+              <span className="text-[#145A42]">
+                Computer-Generated Arabic Audio ({activeVoiceName || 'ar-SA'})
+              </span>
+            ) : audioSource === 'autoplay_blocked' ? (
+              <span className="text-amber-700">
+                Tap "Play Audio" above to start Arabic voice playback.
+              </span>
+            ) : audioSource === 'muted' ? (
+              <span className="text-amber-700">Audio is muted — click Unmute to listen.</span>
+            ) : (
+              <span className="text-amber-700">
+                Arabic speech voice unavailable on this browser — please enable Arabic TTS in device settings or upload verified MP3 in Admin.
+              </span>
+            )}
           </div>
         </div>
 

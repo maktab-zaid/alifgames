@@ -19,6 +19,7 @@ import {
   getLevel01Letters,
   getLevel01Questions,
   getStudentProgress,
+  isLevelUnlocked,
   logoutUser,
   markGenericLessonComplete,
   markLessonStageComplete,
@@ -79,6 +80,56 @@ export function App() {
   );
   const [a11y, setA11y] = useState<AccessibilitySettings>(() => getAccessibilitySettings());
   const [showA11y, setShowA11y] = useState(false);
+  const [routeGuardMsg, setRouteGuardMsg] = useState('');
+
+  // Guarded navigation: prevents direct URL/hash bypass to locked levels or admin
+  const guardedSetScreen = (next: ScreenState) => {
+    setRouteGuardMsg('');
+    if (
+      next.name === 'generic_level' ||
+      next.name === 'generic_lesson' ||
+      next.name === 'generic_game' ||
+      next.name === 'generic_final_test'
+    ) {
+      if (!user || !isLevelUnlocked(progress, next.levelNumber)) {
+        setRouteGuardMsg(
+          `Access Denied: Level ${String(next.levelNumber).padStart(2, '0')} is locked. Pass the previous level's Final Test with 80%+ to unlock.`
+        );
+        setScreen(user ? { name: 'dashboard' } : { name: 'welcome' });
+        return;
+      }
+    }
+    if (next.name === 'admin' && (!user || user.role !== 'admin')) {
+      setRouteGuardMsg('Access Denied: Administrator authentication required.');
+      setScreen(user ? { name: 'dashboard' } : { name: 'welcome' });
+      return;
+    }
+    setScreen(next);
+  };
+
+  // Listen to URL hash changes (e.g., #/level/05 or #/admin) and enforce route guard
+  useEffect(() => {
+    const checkHash = () => {
+      const hash = window.location.hash;
+      if (!hash) return;
+      if (hash.startsWith('#/admin')) {
+        guardedSetScreen({ name: 'admin' });
+        return;
+      }
+      const match = hash.match(/^#\/level\/(\d+)/);
+      if (match) {
+        const lvlNum = parseInt(match[1], 10);
+        if (lvlNum === 1 && user) {
+          guardedSetScreen({ name: 'level01' });
+        } else {
+          guardedSetScreen({ name: 'generic_level', levelNumber: lvlNum });
+        }
+      }
+    };
+    checkHash();
+    window.addEventListener('hashchange', checkHash);
+    return () => window.removeEventListener('hashchange', checkHash);
+  }, [user, progress]);
 
   useEffect(() => {
     document.documentElement.style.setProperty('--arabic-scale', String(a11y.arabicScale));
@@ -221,6 +272,11 @@ export function App() {
 
       {/* Main Content */}
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+        {routeGuardMsg && (
+          <div className="mb-4 bg-amber-50 border border-amber-300 text-amber-900 text-xs sm:text-sm font-bold px-4 py-3 rounded-2xl">
+            {routeGuardMsg}
+          </div>
+        )}
         {screen.name === 'welcome' && (
           <WelcomeScreen
             onStartLearning={() => setScreen({ name: 'auth', tab: 'register' })}
@@ -242,7 +298,7 @@ export function App() {
             user={user}
             progress={progress}
             onOpenLevel={(lvlNum) =>
-              setScreen(
+              guardedSetScreen(
                 lvlNum === 1 ? { name: 'level01' } : { name: 'generic_level', levelNumber: lvlNum }
               )
             }

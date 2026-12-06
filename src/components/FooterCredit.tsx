@@ -3,6 +3,7 @@ import React from 'react';
 /**
  * Minimal, elegant Footer Credit & Personal Developer Branding.
  * Preserves Qaidah Perfect / QURANI QAIDAH as the primary brand.
+ * Uses unaltered original profile image with full-face framing.
  */
 export const FooterCredit: React.FC = () => {
   return (
@@ -19,17 +20,19 @@ export const FooterCredit: React.FC = () => {
         </div>
 
         {/* Developer Credit Section */}
-        <div className="flex items-center gap-3 bg-[#F7F9F6] border border-[#D6AD55]/45 rounded-full py-1.5 pl-2 pr-4 shadow-sm">
-          {/* Original Unaltered Circular Profile Photo */}
-          <img
-            src="/images/developer-arbaz.jpg"
-            alt="Qureshi Mohammad Arbaz"
-            className="w-10 h-10 rounded-full object-cover object-top border-2 border-[#D6AD55] bg-white shrink-0"
-          />
+        <div className="flex items-center gap-3 bg-[#F7F9F6] border border-[#D6AD55]/45 rounded-2xl py-2 px-3.5 shadow-sm max-w-full">
+          {/* Original Unaltered Circular Profile Photo with Full Face & Beard Framing */}
+          <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full overflow-hidden border-2 border-[#D6AD55] bg-white shrink-0 shadow-sm">
+            <img
+              src="/images/developer-arbaz.jpg"
+              alt="Qureshi Mohammad Arbaz"
+              className="w-full h-full object-cover object-[50%_26%]"
+            />
+          </div>
 
           {/* Elegant Personal Brand Initials Logo (QMA) */}
           <div
-            className="w-7 h-7 rounded-lg bg-[#103B2E] border border-[#D6AD55]/80 flex items-center justify-center shrink-0 shadow-inner"
+            className="w-8 h-8 rounded-lg bg-[#103B2E] border border-[#D6AD55]/80 flex items-center justify-center shrink-0 shadow-inner"
             title="QMA"
             aria-hidden="true"
           >
@@ -55,11 +58,11 @@ export const FooterCredit: React.FC = () => {
           </div>
 
           {/* Credit Text */}
-          <div className="text-left leading-tight">
+          <div className="text-left leading-tight min-w-0">
             <div className="text-[10px] uppercase tracking-wider font-semibold text-[#145A42]">
               Designed &amp; Developed by
             </div>
-            <div className="text-xs font-extrabold text-[#103B2E]">
+            <div className="text-xs sm:text-sm font-extrabold text-[#103B2E] truncate">
               Qureshi Mohammad Arbaz
             </div>
           </div>

@@ -47,11 +47,16 @@ export const GenericLessonViewer: React.FC<GenericLessonViewerProps> = ({
     return () => stopSpeech();
   }, [level.id]);
 
-  const handlePlayExample = (id: string, spokenArabic?: string) => {
+  const handlePlayExample = async (id: string, spokenArabic?: string) => {
     setActiveExId(id);
     setVoiceNotice('');
     if (!spokenArabic) return;
-    const res = speakArabicScript(spokenArabic, { volume, muted, rate: 0.78 });
+    const res = await speakArabicScript(spokenArabic, {
+      volume,
+      muted,
+      rate: 0.78,
+      userInitiated: true,
+    });
     if (!res.spoken && res.reason === 'no_arabic_voice') {
       setVoiceNotice(
         'Arabic speech voice unavailable on this browser — visual learning active.'

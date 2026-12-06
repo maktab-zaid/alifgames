@@ -145,7 +145,25 @@ export function getAllUsersMap(): Record<string, UserProfile> {
 export function getStudentProgress(studentId: string): StudentProgress {
   try {
     const raw = localStorage.getItem(KEYS.PROGRESS_PREFIX + studentId);
-    if (raw) return JSON.parse(raw) as StudentProgress;
+    if (raw) {
+      const parsed = JSON.parse(raw) as StudentProgress;
+      // Enforce 80% passing integrity even on cached localStorage records
+      if (parsed.finalTestResult) {
+        parsed.finalTestResult.passed = parsed.finalTestResult.scorePercentage >= 80;
+        if (!parsed.finalTestResult.passed && parsed.completionStatus === 'completed') {
+          parsed.completionStatus = 'in_progress';
+        }
+      }
+      if (parsed.levelsProgress) {
+        for (const key of Object.keys(parsed.levelsProgress)) {
+          const entry = parsed.levelsProgress[key];
+          if (entry?.finalTestResult) {
+            entry.finalTestResult.passed = entry.finalTestResult.scorePercentage >= 80;
+          }
+        }
+      }
+      return parsed;
+    }
   } catch {
     // ignore
   }
