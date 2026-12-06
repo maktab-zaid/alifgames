@@ -1,4 +1,4 @@
-import { clearSessionCookie, Env } from '../../_lib/auth';
+import { clearSessionCookie, Env } from '../_lib/auth';
 
 export const onRequestPost: PagesFunction<Env> = async ({ request }) => {
   const url = new URL(request.url);

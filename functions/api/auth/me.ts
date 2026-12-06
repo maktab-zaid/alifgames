@@ -1,4 +1,4 @@
-import { Env, getAuthenticatedSession } from '../../_lib/auth';
+import { Env, getAuthenticatedSession } from '../_lib/auth';
 
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const oauthConfigured = Boolean(
