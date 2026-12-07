@@ -11,6 +11,8 @@ interface AudioPehchanoGameProps {
   initialVolume: number;
   initialMuted: boolean;
   reducedMotion: boolean;
+  nextLabel?: string;
+  onNext?: () => void;
   onComplete: (result: GameResultPayload) => void;
   onBack: () => void;
 }
@@ -22,6 +24,8 @@ export const AudioPehchanoGame: React.FC<AudioPehchanoGameProps> = ({
   initialVolume,
   initialMuted,
   reducedMotion,
+  nextLabel,
+  onNext,
   onComplete,
   onBack,
 }) => {
@@ -97,7 +101,15 @@ export const AudioPehchanoGame: React.FC<AudioPehchanoGameProps> = ({
   };
 
   if (result) {
-    return <GameResultScreen result={result} onRetry={handleRetry} onBackToLevel={onBack} />;
+    return (
+      <GameResultScreen
+        result={result}
+        nextLabel={nextLabel}
+        onNext={onNext}
+        onRetry={handleRetry}
+        onBackToLevel={onBack}
+      />
+    );
   }
 
   return (

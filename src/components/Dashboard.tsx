@@ -19,6 +19,7 @@ interface DashboardProps {
   user: UserProfile;
   progress: StudentProgress;
   onOpenLevel: (levelNumber: number) => void;
+  onOpenCertificate: () => void;
   onChangeMode: (mode: LearningMode) => void;
 }
 
@@ -33,6 +34,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   user,
   progress,
   onOpenLevel,
+  onOpenCertificate,
   onChangeMode,
 }) => {
   const [showModePicker, setShowModePicker] = useState(false);
@@ -122,6 +124,65 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </div>
         </div>
       </div>
+
+      {/* 100-Star Certificate Card */}
+      {(() => {
+        const certUnlocked = progress.stars >= 100;
+        const starPct = Math.min(100, Math.round((progress.stars / 100) * 100));
+        return (
+          <div
+            className={`rounded-3xl border-2 p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+              certUnlocked
+                ? 'bg-gradient-to-r from-[#E9F5EE] to-[#fef9e7] border-[#D6AD55]'
+                : 'bg-white border-slate-200'
+            }`}
+          >
+            <div className="flex items-start gap-3.5 flex-1">
+              <div
+                className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${
+                  certUnlocked ? 'bg-[#145A42] text-[#D6AD55]' : 'bg-slate-100 text-slate-400'
+                }`}
+              >
+                {certUnlocked ? <Award className="w-6 h-6" /> : <Lock className="w-6 h-6" />}
+              </div>
+              <div className="flex-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="font-extrabold text-[#103B2E] text-base">
+                    🏆 Qaidah Perfect Certificate
+                  </h3>
+                  <span className="text-[11px] font-bold bg-[#FEF3C7] text-[#92400E] px-2.5 py-0.5 rounded-full">
+                    {progress.stars} / 100 ⭐ Stars
+                  </span>
+                </div>
+                <p className="text-xs text-slate-600 mt-1">
+                  {certUnlocked
+                    ? 'MashaAllah! Aapke 100 Stars poore ho gaye hain. Apna Naam aur Complete Levels ke saath Certificate dekhein!'
+                    : '100 Stars poore hone par aapka Naam aur paar kiye hue Levels ke saath Certificate unlock ho jayega.'}
+                </p>
+                <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden mt-2.5 max-w-sm">
+                  <div
+                    className="h-full bg-[#D6AD55] transition-all duration-300"
+                    style={{ width: `${starPct}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              disabled={!certUnlocked}
+              onClick={onOpenCertificate}
+              className={`px-5 py-3 rounded-2xl font-extrabold text-xs sm:text-sm shrink-0 transition ${
+                certUnlocked
+                  ? 'bg-[#145A42] hover:bg-[#103B2E] text-white shadow'
+                  : 'bg-slate-100 text-slate-400 cursor-not-allowed'
+              }`}
+            >
+              {certUnlocked ? 'View Certificate ➔' : 'Locked (100 ⭐)'}
+            </button>
+          </div>
+        );
+      })()}
 
       {/* Mode Switcher */}
       <div className="bg-white rounded-3xl border border-emeraldBrand/15 p-5 shadow-sm">

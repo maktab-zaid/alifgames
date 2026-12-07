@@ -10,6 +10,8 @@ interface MissingHarfGameProps {
   volume: number;
   muted: boolean;
   reducedMotion: boolean;
+  nextLabel?: string;
+  onNext?: () => void;
   onComplete: (result: GameResultPayload) => void;
   onBack: () => void;
 }
@@ -21,6 +23,8 @@ export const MissingHarfGame: React.FC<MissingHarfGameProps> = ({
   volume,
   muted,
   reducedMotion,
+  nextLabel,
+  onNext,
   onComplete,
   onBack,
 }) => {
@@ -89,6 +93,8 @@ export const MissingHarfGame: React.FC<MissingHarfGameProps> = ({
     return (
       <GameResultScreen
         result={result}
+        nextLabel={nextLabel}
+        onNext={onNext}
         onRetry={() => handleRetry(difficulty)}
         onBackToLevel={onBack}
       />

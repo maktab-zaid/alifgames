@@ -10,6 +10,8 @@ interface HarfMatchingGameProps {
   volume: number;
   muted: boolean;
   reducedMotion: boolean;
+  nextLabel?: string;
+  onNext?: () => void;
   onComplete: (result: GameResultPayload) => void;
   onBack: () => void;
 }
@@ -19,6 +21,8 @@ export const HarfMatchingGame: React.FC<HarfMatchingGameProps> = ({
   volume,
   muted,
   reducedMotion,
+  nextLabel,
+  onNext,
   onComplete,
   onBack,
 }) => {
@@ -108,6 +112,8 @@ export const HarfMatchingGame: React.FC<HarfMatchingGameProps> = ({
     return (
       <GameResultScreen
         result={result}
+        nextLabel={nextLabel}
+        onNext={onNext}
         onRetry={() => handleRetry(pairCount)}
         onBackToLevel={onBack}
       />

@@ -51,6 +51,7 @@ import { GenericLessonViewer } from './components/GenericLessonViewer';
 import { UniversalQuizGame } from './components/games/UniversalQuizGame';
 import { GenericFinalTest } from './components/GenericFinalTest';
 import { FooterCredit } from './components/FooterCredit';
+import { CertificateView } from './components/CertificateView';
 
 type ScreenState =
   | { name: 'welcome' }
@@ -64,6 +65,7 @@ type ScreenState =
   | { name: 'generic_lesson'; levelNumber: number }
   | { name: 'generic_game'; levelNumber: number; activityId: string }
   | { name: 'generic_final_test'; levelNumber: number }
+  | { name: 'certificate' }
   | { name: 'admin' };
 
 const ACTIVE_SCREEN_KEY = 'qq_active_screen';
@@ -407,7 +409,16 @@ export function App() {
                 lvlNum === 1 ? { name: 'level01' } : { name: 'generic_level', levelNumber: lvlNum }
               )
             }
+            onOpenCertificate={() => guardedSetScreen({ name: 'certificate' })}
             onChangeMode={handleChangeMode}
+          />
+        )}
+
+        {screen.name === 'certificate' && user && (
+          <CertificateView
+            user={user}
+            progress={progress}
+            onBack={() => guardedSetScreen({ name: 'dashboard' })}
           />
         )}
 
@@ -434,8 +445,9 @@ export function App() {
             learningMode={user.learningMode}
             onToggleMute={() => setA11y((prev) => ({ ...prev, muted: !prev.muted }))}
             onCompleteStage={handleCompleteStage}
-            onChangeStage={(s) => setScreen({ name: 'lesson', stage: s })}
-            onBack={() => setScreen({ name: 'level01' })}
+            onChangeStage={(s) => guardedSetScreen({ name: 'lesson', stage: s })}
+            onStartFirstGame={() => guardedSetScreen({ name: 'game', gameId: 'harf_dekho' })}
+            onBack={() => guardedSetScreen({ name: 'level01' })}
           />
         )}
 
@@ -446,8 +458,10 @@ export function App() {
             volume={a11y.volume}
             muted={a11y.muted}
             reducedMotion={a11y.reducedMotion}
+            nextLabel="Next Game (Audio Pehchano)"
+            onNext={() => guardedSetScreen({ name: 'game', gameId: 'audio_pehchano' })}
             onComplete={handleGameComplete}
-            onBack={() => setScreen({ name: 'level01' })}
+            onBack={() => guardedSetScreen({ name: 'level01' })}
           />
         )}
 
@@ -457,8 +471,10 @@ export function App() {
             initialVolume={a11y.volume}
             initialMuted={a11y.muted}
             reducedMotion={a11y.reducedMotion}
+            nextLabel="Next Game (Harf Matching)"
+            onNext={() => guardedSetScreen({ name: 'game', gameId: 'harf_matching' })}
             onComplete={handleGameComplete}
-            onBack={() => setScreen({ name: 'level01' })}
+            onBack={() => guardedSetScreen({ name: 'level01' })}
           />
         )}
 
@@ -468,8 +484,10 @@ export function App() {
             volume={a11y.volume}
             muted={a11y.muted}
             reducedMotion={a11y.reducedMotion}
+            nextLabel="Next Game (Missing Harf)"
+            onNext={() => guardedSetScreen({ name: 'game', gameId: 'missing_harf' })}
             onComplete={handleGameComplete}
-            onBack={() => setScreen({ name: 'level01' })}
+            onBack={() => guardedSetScreen({ name: 'level01' })}
           />
         )}
 
@@ -479,8 +497,10 @@ export function App() {
             volume={a11y.volume}
             muted={a11y.muted}
             reducedMotion={a11y.reducedMotion}
+            nextLabel="Next Game (Harf Hunt)"
+            onNext={() => guardedSetScreen({ name: 'game', gameId: 'harf_hunt' })}
             onComplete={handleGameComplete}
-            onBack={() => setScreen({ name: 'level01' })}
+            onBack={() => guardedSetScreen({ name: 'level01' })}
           />
         )}
 
@@ -490,8 +510,20 @@ export function App() {
             volume={a11y.volume}
             muted={a11y.muted}
             reducedMotion={a11y.reducedMotion}
+            nextLabel={
+              Object.keys(progress.gamesCompleted).length >= 5
+                ? 'Start Final Challenge'
+                : 'Level 01 Menu'
+            }
+            onNext={() =>
+              guardedSetScreen(
+                Object.keys(progress.gamesCompleted).length >= 5
+                  ? { name: 'final_test' }
+                  : { name: 'level01' }
+              )
+            }
             onComplete={handleGameComplete}
-            onBack={() => setScreen({ name: 'level01' })}
+            onBack={() => guardedSetScreen({ name: 'level01' })}
           />
         )}
 
@@ -501,8 +533,9 @@ export function App() {
             volume={a11y.volume}
             muted={a11y.muted}
             reducedMotion={a11y.reducedMotion}
+            onNextLevel={() => guardedSetScreen({ name: 'generic_level', levelNumber: 2 })}
             onSubmitTest={handleFinalTestSubmit}
-            onBack={() => setScreen({ name: 'level01' })}
+            onBack={() => guardedSetScreen({ name: 'level01' })}
           />
         )}
 
@@ -544,8 +577,10 @@ export function App() {
 
         {screen.name === 'generic_game' && user && (() => {
           const lvl = getLevel02To20ByNumber(screen.levelNumber);
-          const act = lvl?.activities.find((a) => a.id === screen.activityId);
+          const actIdx = lvl ? lvl.activities.findIndex((a) => a.id === screen.activityId) : -1;
+          const act = actIdx >= 0 && lvl ? lvl.activities[actIdx] : undefined;
           if (!lvl || !act) return null;
+          const nextAct = lvl.activities[actIdx + 1];
           return (
             <UniversalQuizGame
               levelTitle={`Level ${String(lvl.levelNumber).padStart(2, '0')}`}
@@ -553,6 +588,14 @@ export function App() {
               volume={a11y.volume}
               muted={a11y.muted}
               reducedMotion={a11y.reducedMotion}
+              nextLabel={nextAct ? `Next Game (${nextAct.title})` : 'Start Final Assessment'}
+              onNext={() =>
+                guardedSetScreen(
+                  nextAct
+                    ? { name: 'generic_game', levelNumber: lvl.levelNumber, activityId: nextAct.id }
+                    : { name: 'generic_final_test', levelNumber: lvl.levelNumber }
+                )
+              }
               onComplete={(sessionKey, correctCount, totalCount, starsEarned) =>
                 setProgress(
                   recordGenericActivityResult(
@@ -566,7 +609,7 @@ export function App() {
                   )
                 )
               }
-              onBack={() => setScreen({ name: 'generic_level', levelNumber: lvl.levelNumber })}
+              onBack={() => guardedSetScreen({ name: 'generic_level', levelNumber: lvl.levelNumber })}
             />
           );
         })()}
@@ -581,12 +624,21 @@ export function App() {
               volume={a11y.volume}
               muted={a11y.muted}
               reducedMotion={a11y.reducedMotion}
+              onNextLevel={
+                lvl.levelNumber < 20
+                  ? () =>
+                      guardedSetScreen({
+                        name: 'generic_level',
+                        levelNumber: lvl.levelNumber + 1,
+                      })
+                  : undefined
+              }
               onSubmitTest={(sessionKey, correctCount, totalCount) =>
                 setProgress(
                   recordGenericFinalTestResult(user.id, lvl.id, sessionKey, correctCount, totalCount)
                 )
               }
-              onBack={() => setScreen({ name: 'generic_level', levelNumber: lvl.levelNumber })}
+              onBack={() => guardedSetScreen({ name: 'generic_level', levelNumber: lvl.levelNumber })}
             />
           );
         })()}

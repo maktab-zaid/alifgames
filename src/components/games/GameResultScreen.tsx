@@ -1,9 +1,11 @@
 import React from 'react';
-import { Award, RotateCcw, ArrowLeft, CheckCircle2, XCircle } from 'lucide-react';
+import { Award, RotateCcw, ArrowRight, CheckCircle2, XCircle } from 'lucide-react';
 import { GameResultPayload } from '../../types/qaidah';
 
 interface GameResultScreenProps {
   result: GameResultPayload;
+  nextLabel?: string;
+  onNext?: () => void;
   onRetry: () => void;
   onBackToLevel: () => void;
 }
@@ -17,6 +19,8 @@ export function calculateStars(accuracy: number): number {
 
 export const GameResultScreen: React.FC<GameResultScreenProps> = ({
   result,
+  nextLabel = 'Next Game',
+  onNext,
   onRetry,
   onBackToLevel,
 }) => {
@@ -36,7 +40,7 @@ export const GameResultScreen: React.FC<GameResultScreenProps> = ({
       </div>
 
       <span className="text-xs font-extrabold uppercase tracking-wider text-[#D6AD55]">
-        Game Complete
+        Stage Complete
       </span>
       <h2 className="text-2xl font-extrabold text-[#103B2E] mt-1">{result.gameName}</h2>
 
@@ -69,24 +73,34 @@ export const GameResultScreen: React.FC<GameResultScreenProps> = ({
       </div>
 
       <div className="bg-[#103B2E] text-white rounded-2xl p-4 mb-6 flex items-center justify-between">
-        <span className="text-sm font-semibold">Points Earned (No Negative Marking)</span>
+        <span className="text-sm font-semibold">Points Earned</span>
         <span className="text-xl font-extrabold text-[#D6AD55]">+{result.pointsEarned} pts</span>
       </div>
 
       <div className="flex flex-col sm:flex-row gap-3">
+        {onNext && (
+          <button
+            onClick={onNext}
+            className="flex-1 inline-flex items-center justify-center gap-2 bg-[#145A42] hover:bg-[#103B2E] text-white font-bold py-3.5 rounded-xl transition shadow"
+          >
+            <span>{nextLabel}</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        )}
         <button
           onClick={onRetry}
-          className="flex-1 inline-flex items-center justify-center gap-2 bg-[#145A42] hover:bg-[#103B2E] text-white font-bold py-3.5 rounded-xl transition"
+          className="flex-1 inline-flex items-center justify-center gap-2 bg-[#E9F5EE] hover:bg-[#d7efe1] text-[#103B2E] border border-[#145A42]/20 font-bold py-3.5 rounded-xl transition"
         >
-          <RotateCcw className="w-4 h-4" /> Retry Game
-        </button>
-        <button
-          onClick={onBackToLevel}
-          className="flex-1 inline-flex items-center justify-center gap-2 bg-[#F7F9F6] hover:bg-slate-100 text-[#103B2E] border border-slate-200 font-bold py-3.5 rounded-xl transition"
-        >
-          <ArrowLeft className="w-4 h-4" /> Back to Level
+          <RotateCcw className="w-4 h-4" /> Play Again
         </button>
       </div>
+
+      <button
+        onClick={onBackToLevel}
+        className="mt-4 text-xs font-bold text-slate-500 hover:text-[#145A42] underline"
+      >
+        Level Menu
+      </button>
     </div>
   );
 };

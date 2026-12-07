@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, Info, Lock, RotateCcw, Trophy } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Info, Lock, RotateCcw, Trophy } from 'lucide-react';
 import { QaidahLetter } from '../types/qaidah';
 import { useQuestionEngine } from '../hooks/useQuestionEngine';
 import { CelebrationOverlay } from './CelebrationOverlay';
@@ -9,6 +9,7 @@ interface FinalTestProps {
   volume: number;
   muted: boolean;
   reducedMotion: boolean;
+  onNextLevel?: () => void;
   onSubmitTest: (sessionKey: string, correctCount: number, totalCount: number) => void;
   onBack: () => void;
 }
@@ -28,6 +29,7 @@ export const FinalTest: React.FC<FinalTestProps> = ({
   volume,
   muted,
   reducedMotion,
+  onNextLevel,
   onSubmitTest,
   onBack,
 }) => {
@@ -174,21 +176,29 @@ export const FinalTest: React.FC<FinalTestProps> = ({
         </div>
 
         <div className="flex flex-col sm:flex-row gap-3">
-          {!passed && (
+          {passed && onNextLevel && (
             <button
-              onClick={handleRetry}
-              className="flex-1 inline-flex items-center justify-center gap-2 bg-[#145A42] hover:bg-[#103B2E] text-white font-bold py-3.5 rounded-xl"
+              onClick={onNextLevel}
+              className="flex-1 inline-flex items-center justify-center gap-2 bg-[#145A42] hover:bg-[#103B2E] text-white font-bold py-3.5 rounded-xl shadow"
             >
-              <RotateCcw className="w-4 h-4" /> Retry Test
+              <span>Next Level (Level 02)</span>
+              <ArrowRight className="w-4 h-4" />
             </button>
           )}
           <button
-            onClick={onBack}
-            className="flex-1 inline-flex items-center justify-center gap-2 bg-[#F7F9F6] hover:bg-slate-100 text-[#103B2E] border border-slate-200 font-bold py-3.5 rounded-xl"
+            onClick={handleRetry}
+            className="flex-1 inline-flex items-center justify-center gap-2 bg-[#E9F5EE] hover:bg-[#d7efe1] text-[#103B2E] border border-[#145A42]/20 font-bold py-3.5 rounded-xl"
           >
-            <ArrowLeft className="w-4 h-4" /> Back to Level 01
+            <RotateCcw className="w-4 h-4" /> Play Again
           </button>
         </div>
+
+        <button
+          onClick={onBack}
+          className="text-xs font-bold text-slate-500 hover:text-[#145A42] underline"
+        >
+          Level Menu
+        </button>
       </div>
     );
   }

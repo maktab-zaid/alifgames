@@ -12,6 +12,8 @@ interface UniversalQuizGameProps {
   volume: number;
   muted: boolean;
   reducedMotion: boolean;
+  nextLabel?: string;
+  onNext?: () => void;
   onComplete: (sessionKey: string, correctCount: number, totalCount: number, starsEarned: number) => void;
   onBack: () => void;
 }
@@ -22,6 +24,8 @@ export const UniversalQuizGame: React.FC<UniversalQuizGameProps> = ({
   volume,
   muted,
   reducedMotion,
+  nextLabel,
+  onNext,
   onComplete,
   onBack,
 }) => {
@@ -130,7 +134,15 @@ export const UniversalQuizGame: React.FC<UniversalQuizGameProps> = ({
   };
 
   if (result) {
-    return <GameResultScreen result={result} onRetry={handleRetry} onBackToLevel={onBack} />;
+    return (
+      <GameResultScreen
+        result={result}
+        nextLabel={nextLabel}
+        onNext={onNext}
+        onRetry={handleRetry}
+        onBackToLevel={onBack}
+      />
+    );
   }
 
   if (activity.mode === 'matching') {

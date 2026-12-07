@@ -11,6 +11,8 @@ interface HarfDekhoGameProps {
   volume: number;
   muted: boolean;
   reducedMotion: boolean;
+  nextLabel?: string;
+  onNext?: () => void;
   onComplete: (result: GameResultPayload) => void;
   onBack: () => void;
 }
@@ -23,6 +25,8 @@ export const HarfDekhoGame: React.FC<HarfDekhoGameProps> = ({
   volume,
   muted,
   reducedMotion,
+  nextLabel,
+  onNext,
   onComplete,
   onBack,
 }) => {
@@ -74,7 +78,15 @@ export const HarfDekhoGame: React.FC<HarfDekhoGameProps> = ({
   };
 
   if (result) {
-    return <GameResultScreen result={result} onRetry={handleRetry} onBackToLevel={onBack} />;
+    return (
+      <GameResultScreen
+        result={result}
+        nextLabel={nextLabel}
+        onNext={onNext}
+        onRetry={handleRetry}
+        onBackToLevel={onBack}
+      />
+    );
   }
 
   return (

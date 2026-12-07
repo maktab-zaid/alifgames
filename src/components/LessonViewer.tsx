@@ -31,6 +31,7 @@ interface LessonViewerProps {
   onToggleMute: () => void;
   onCompleteStage: (stage: 1 | 2 | 3) => void;
   onChangeStage: (stage: 1 | 2 | 3) => void;
+  onStartFirstGame?: () => void;
   onBack: () => void;
 }
 
@@ -45,6 +46,7 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
   onToggleMute,
   onCompleteStage,
   onChangeStage,
+  onStartFirstGame,
   onBack,
 }) => {
   const activeLetters = useMemo(() => letters.filter((l) => l.active), [letters]);
@@ -426,12 +428,26 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
               <p className="text-sm text-slate-600">
                 Score: {revEngine.correctSoFar} / {revisionPool.length}
               </p>
-              <button
-                onClick={onBack}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#145A42] text-white font-bold text-sm"
-              >
-                Back to Level 01 Games
-              </button>
+              <div className="flex flex-col sm:flex-row justify-center gap-3 pt-2">
+                {onStartFirstGame && (
+                  <button
+                    onClick={onStartFirstGame}
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#145A42] hover:bg-[#103B2E] text-white font-bold text-sm shadow"
+                  >
+                    <span>Next: Game 01 (Harf Dekho)</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                )}
+                <button
+                  onClick={() => {
+                    setRevCompleted(false);
+                    revEngine.resetEngine();
+                  }}
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#E9F5EE] text-[#103B2E] border border-[#145A42]/20 font-bold text-sm"
+                >
+                  <RotateCcw className="w-4 h-4" /> Play Again
+                </button>
+              </div>
             </div>
           ) : (
             revCurrentLetter && (

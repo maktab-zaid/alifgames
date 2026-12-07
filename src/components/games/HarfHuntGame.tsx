@@ -11,6 +11,8 @@ interface HarfHuntGameProps {
   volume: number;
   muted: boolean;
   reducedMotion: boolean;
+  nextLabel?: string;
+  onNext?: () => void;
   onComplete: (result: GameResultPayload) => void;
   onBack: () => void;
 }
@@ -22,6 +24,8 @@ export const HarfHuntGame: React.FC<HarfHuntGameProps> = ({
   volume,
   muted,
   reducedMotion,
+  nextLabel,
+  onNext,
   onComplete,
   onBack,
 }) => {
@@ -99,6 +103,8 @@ export const HarfHuntGame: React.FC<HarfHuntGameProps> = ({
     return (
       <GameResultScreen
         result={result}
+        nextLabel={nextLabel}
+        onNext={onNext}
         onRetry={() => handleRetry(gridSize)}
         onBackToLevel={onBack}
       />
