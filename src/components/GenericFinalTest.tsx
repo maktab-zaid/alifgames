@@ -3,6 +3,11 @@ import { ArrowLeft, ArrowRight, Award, Info, RotateCcw, Trophy } from 'lucide-re
 import { LevelCurriculum } from '../types/qaidah';
 import { useQuestionEngine } from '../hooks/useQuestionEngine';
 import { CelebrationOverlay } from './CelebrationOverlay';
+import {
+  clearScreenResult,
+  loadScreenResult,
+  saveScreenResult,
+} from '../services/storageService';
 
 interface GenericFinalTestProps {
   level: LevelCurriculum;
@@ -26,10 +31,11 @@ export const GenericFinalTest: React.FC<GenericFinalTestProps> = ({
   onBack,
 }) => {
   const [seed, setSeed] = useState(1);
+  const resultKey = `final_test_${level.id}`;
   const [completedStats, setCompletedStats] = useState<{
     correct: number;
     dateStr: string;
-  } | null>(null);
+  } | null>(() => loadScreenResult<{ correct: number; dateStr: string }>(resultKey));
 
   const questions = useMemo(
     () =>
@@ -46,7 +52,9 @@ export const GenericFinalTest: React.FC<GenericFinalTestProps> = ({
     muted,
     onFinish: (correctCount) => {
       const dateStr = new Date().toLocaleDateString();
-      setCompletedStats({ correct: correctCount, dateStr });
+      const stats = { correct: correctCount, dateStr };
+      saveScreenResult(resultKey, stats);
+      setCompletedStats(stats);
       onSubmitTest(`ft_${level.id}_${seed}_${Date.now()}`, correctCount, questions.length);
     },
   });
@@ -54,6 +62,7 @@ export const GenericFinalTest: React.FC<GenericFinalTestProps> = ({
   const current = questions[engine.index];
 
   const handleRetry = () => {
+    clearScreenResult(resultKey);
     setSeed((s) => s + 1);
     setCompletedStats(null);
     engine.resetEngine();
@@ -129,7 +138,10 @@ export const GenericFinalTest: React.FC<GenericFinalTestProps> = ({
         <div className="flex flex-col sm:flex-row gap-3">
           {passed && !isGrandLevel20 && onNextLevel && (
             <button
-              onClick={onNextLevel}
+              onClick={() => {
+                clearScreenResult(resultKey);
+                onNextLevel();
+              }}
               className="flex-1 inline-flex items-center justify-center gap-2 bg-[#145A42] hover:bg-[#103B2E] text-white font-bold py-3.5 rounded-xl shadow"
             >
               <span>Next Level (Level {String(level.levelNumber + 1).padStart(2, '0')})</span>
@@ -145,7 +157,10 @@ export const GenericFinalTest: React.FC<GenericFinalTestProps> = ({
         </div>
 
         <button
-          onClick={onBack}
+          onClick={() => {
+            clearScreenResult(resultKey);
+            onBack();
+          }}
           className="text-xs font-bold text-slate-500 hover:text-[#145A42] underline"
         >
           Level Menu
@@ -211,10 +226,11 @@ export const GenericFinalTest: React.FC<GenericFinalTestProps> = ({
 
               return (
                 <button
-                  key={opt.value}
+                  key={`${engine.index}_${opt.value}`}
+                  type="button"
                   disabled={engine.isTransitioning}
                   onClick={() => engine.submitAnswer(opt.value, opt.value === current.correctValue)}
-                  className={`py-4 px-4 rounded-2xl border-2 font-bold transition ${
+                  className={`py-4 px-4 rounded-2xl border-2 font-bold transition focus:outline-none ${
                     opt.isArabic ? 'font-arabic text-3xl' : 'text-base'
                   } ${style}`}
                 >

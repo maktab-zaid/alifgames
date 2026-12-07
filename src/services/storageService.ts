@@ -369,7 +369,8 @@ export function saveLevel01Questions(requester: UserProfile | null, questions: Q
 
 export function isLevelUnlocked(progress: StudentProgress, levelNumber: number): boolean {
   if (levelNumber <= 1) return true;
-  if (levelNumber > 20) return false;
+  if (levelNumber === 21) return progress.stars >= 200;
+  if (levelNumber > 21) return false;
   if (levelNumber === 2) {
     return Boolean(progress.finalTestResult?.passed);
   }
@@ -383,7 +384,35 @@ export function getHighestUnlockedLevel(progress: StudentProgress): number {
     if (isLevelUnlocked(progress, n)) highest = n;
     else break;
   }
+  if (isLevelUnlocked(progress, 21)) {
+    highest = 21;
+  }
   return highest;
+}
+
+export function saveScreenResult<T>(key: string, value: T): void {
+  try {
+    sessionStorage.setItem(`qq_res_${key}`, JSON.stringify(value));
+  } catch {
+    // ignore
+  }
+}
+
+export function loadScreenResult<T>(key: string): T | null {
+  try {
+    const raw = sessionStorage.getItem(`qq_res_${key}`);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearScreenResult(key: string): void {
+  try {
+    sessionStorage.removeItem(`qq_res_${key}`);
+  } catch {
+    // ignore
+  }
 }
 
 export function markGenericLessonComplete(studentId: string, levelId: string): StudentProgress {

@@ -4,6 +4,11 @@ import { GameResultPayload, QaidahLetter } from '../../types/qaidah';
 import { calculateStars, GameResultScreen } from './GameResultScreen';
 import { useQuestionEngine } from '../../hooks/useQuestionEngine';
 import { CelebrationOverlay } from '../CelebrationOverlay';
+import {
+  clearScreenResult,
+  loadScreenResult,
+  saveScreenResult,
+} from '../../services/storageService';
 
 interface MissingHarfGameProps {
   letters: QaidahLetter[];
@@ -30,7 +35,9 @@ export const MissingHarfGame: React.FC<MissingHarfGameProps> = ({
 }) => {
   const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard'>('easy');
   const [roundSeed, setRoundSeed] = useState(1);
-  const [result, setResult] = useState<GameResultPayload | null>(null);
+  const [result, setResult] = useState<GameResultPayload | null>(() =>
+    loadScreenResult<GameResultPayload>('missing_harf')
+  );
 
   const questions = useMemo(() => {
     const ordered = [...letters]
@@ -75,6 +82,7 @@ export const MissingHarfGame: React.FC<MissingHarfGameProps> = ({
         pointsEarned: correctCount * 10,
         starsEarned: calculateStars(accuracy),
       };
+      saveScreenResult('missing_harf', payload);
       setResult(payload);
       onComplete(payload);
     },
@@ -83,6 +91,7 @@ export const MissingHarfGame: React.FC<MissingHarfGameProps> = ({
   const current = questions[engine.index];
 
   const handleRetry = (nextDiff = difficulty) => {
+    clearScreenResult('missing_harf');
     setDifficulty(nextDiff);
     setRoundSeed((s) => s + 1);
     setResult(null);
@@ -94,9 +103,15 @@ export const MissingHarfGame: React.FC<MissingHarfGameProps> = ({
       <GameResultScreen
         result={result}
         nextLabel={nextLabel}
-        onNext={onNext}
+        onNext={() => {
+          clearScreenResult('missing_harf');
+          onNext?.();
+        }}
         onRetry={() => handleRetry(difficulty)}
-        onBackToLevel={onBack}
+        onBackToLevel={() => {
+          clearScreenResult('missing_harf');
+          onBack();
+        }}
       />
     );
   }
@@ -188,10 +203,11 @@ export const MissingHarfGame: React.FC<MissingHarfGameProps> = ({
 
             return (
               <button
-                key={opt.id}
+                key={`${engine.index}_${opt.id}`}
+                type="button"
                 disabled={engine.isTransitioning}
                 onClick={() => engine.submitAnswer(opt.id, opt.id === current.target.id)}
-                className={`py-4 rounded-2xl border-2 font-arabic text-4xl text-[#103B2E] transition ${style}`}
+                className={`py-4 rounded-2xl border-2 font-arabic text-4xl text-[#103B2E] transition focus:outline-none ${style}`}
               >
                 {opt.arabicCharacter}
               </button>

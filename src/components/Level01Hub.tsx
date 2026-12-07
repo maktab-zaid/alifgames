@@ -154,47 +154,48 @@ export const Level01Hub: React.FC<Level01HubProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {LEVEL_01_GAMES.map((game, index) => {
             const record = progress.gamesCompleted[game.id];
+            const cardThemes = [
+              'from-sky-50 to-white border-sky-200',
+              'from-amber-50 to-white border-amber-200',
+              'from-pink-50 to-white border-pink-200',
+              'from-emerald-50 to-white border-emerald-200',
+              'from-violet-50 to-white border-violet-200',
+            ];
             return (
               <div
                 key={game.id}
-                className="rounded-2xl border border-slate-200 hover:border-[#145A42] bg-[#F7F9F6] p-5 flex flex-col justify-between transition"
+                className={`rounded-2xl border-2 bg-gradient-to-br ${
+                  cardThemes[index % cardThemes.length]
+                } p-4 flex flex-col justify-between transition hover:shadow-md`}
               >
-                <div>
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center shrink-0">
                       {GAME_ICONS[game.id]}
                     </div>
-                    <span className="text-[11px] font-bold text-slate-500">
-                      GAME 0{index + 1}
-                    </span>
-                  </div>
-                  <h4 className="font-extrabold text-base text-[#103B2E]">{game.title}</h4>
-                  <p className="text-xs font-semibold text-[#145A42]">{game.subtitle}</p>
-                  <p className="text-xs text-slate-600 mt-2">{game.instructions}</p>
-                </div>
-
-                <div className="mt-4 pt-3 border-t border-slate-200/80">
-                  {record ? (
-                    <div className="flex items-center justify-between text-xs mb-2.5">
-                      <span className="font-bold text-[#145A42]">
-                        Best: {record.bestAccuracy}% ({record.bestScore} pts)
+                    <div>
+                      <span className="text-[10px] font-bold text-slate-500 uppercase">
+                        Game 0{index + 1}
                       </span>
-                      <span>{'⭐'.repeat(record.stars)}</span>
+                      <h4 className="font-extrabold text-sm text-[#103B2E] leading-tight">
+                        {game.title}
+                      </h4>
                     </div>
-                  ) : (
-                    <div className="text-xs text-slate-400 mb-2.5">Not played yet</div>
-                  )}
-
-                  <button
-                    onClick={() => onStartGame(game.id)}
-                    className="w-full bg-[#145A42] hover:bg-[#103B2E] text-white text-xs font-bold py-2.5 rounded-xl transition"
-                  >
-                    {record ? 'Play Again' : 'Khelo'}
-                  </button>
+                  </div>
+                  <span className="text-xs shrink-0">
+                    {record ? '⭐'.repeat(record.stars) : '☆☆☆'}
+                  </span>
                 </div>
+
+                <button
+                  onClick={() => onStartGame(game.id)}
+                  className="mt-3 w-full bg-[#145A42] hover:bg-[#103B2E] text-white text-xs font-extrabold py-2.5 rounded-xl transition"
+                >
+                  {record ? 'Play Again' : 'Khelo ▶'}
+                </button>
               </div>
             );
           })}

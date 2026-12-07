@@ -5,6 +5,11 @@ import { useQuestionEngine } from '../../hooks/useQuestionEngine';
 import { CelebrationOverlay } from '../CelebrationOverlay';
 import { calculateStars, GameResultScreen } from './GameResultScreen';
 import { playCelebrationChime, playGentleHintTone, playTeachingAudioByKey, stopSpeech } from '../../services/voiceService';
+import {
+  clearScreenResult,
+  loadScreenResult,
+  saveScreenResult,
+} from '../../services/storageService';
 
 interface UniversalQuizGameProps {
   levelTitle: string;
@@ -30,7 +35,10 @@ export const UniversalQuizGame: React.FC<UniversalQuizGameProps> = ({
   onBack,
 }) => {
   const [roundSeed, setRoundSeed] = useState(1);
-  const [result, setResult] = useState<GameResultPayload | null>(null);
+  const resultKey = `uq_${activity.id}`;
+  const [result, setResult] = useState<GameResultPayload | null>(() =>
+    loadScreenResult<GameResultPayload>(resultKey)
+  );
 
   // Matching mode state
   const pairs = useMemo(() => activity.matchingPairs || [], [activity.matchingPairs]);
@@ -70,6 +78,7 @@ export const UniversalQuizGame: React.FC<UniversalQuizGameProps> = ({
         pointsEarned: correctCount * 10,
         starsEarned: stars,
       };
+      saveScreenResult(resultKey, payload);
       setResult(payload);
       onComplete(sessionKey, correctCount, total, stars);
     },
@@ -110,6 +119,7 @@ export const UniversalQuizGame: React.FC<UniversalQuizGameProps> = ({
           starsEarned: stars,
         };
         setTimeout(() => {
+          saveScreenResult(resultKey, payload);
           setResult(payload);
           onComplete(sessionKey, pairs.length, pairs.length, stars);
         }, 900);
@@ -123,6 +133,7 @@ export const UniversalQuizGame: React.FC<UniversalQuizGameProps> = ({
   };
 
   const handleRetry = () => {
+    clearScreenResult(resultKey);
     setRoundSeed((s) => s + 1);
     setResult(null);
     setSelectedLeft(null);
@@ -138,9 +149,15 @@ export const UniversalQuizGame: React.FC<UniversalQuizGameProps> = ({
       <GameResultScreen
         result={result}
         nextLabel={nextLabel}
-        onNext={onNext}
+        onNext={() => {
+          clearScreenResult(resultKey);
+          onNext?.();
+        }}
         onRetry={handleRetry}
-        onBackToLevel={onBack}
+        onBackToLevel={() => {
+          clearScreenResult(resultKey);
+          onBack();
+        }}
       />
     );
   }
@@ -313,10 +330,11 @@ export const UniversalQuizGame: React.FC<UniversalQuizGameProps> = ({
 
               return (
                 <button
-                  key={opt.value}
+                  key={`${engine.index}_${opt.value}`}
+                  type="button"
                   disabled={engine.isTransitioning}
                   onClick={() => engine.submitAnswer(opt.value, opt.value === currentQ.correctValue)}
-                  className={`py-4 px-5 rounded-2xl border-2 font-bold transition ${
+                  className={`py-4 px-5 rounded-2xl border-2 font-bold transition focus:outline-none ${
                     opt.isArabic ? 'font-arabic text-3xl' : 'text-base'
                   } ${cls}`}
                 >

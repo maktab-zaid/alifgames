@@ -4,6 +4,11 @@ import { GameResultPayload, QaidahLetter } from '../../types/qaidah';
 import { calculateStars, GameResultScreen } from './GameResultScreen';
 import { CelebrationOverlay } from '../CelebrationOverlay';
 import { playCelebrationChime, playGentleHintTone } from '../../services/voiceService';
+import {
+  clearScreenResult,
+  loadScreenResult,
+  saveScreenResult,
+} from '../../services/storageService';
 
 interface HarfMatchingGameProps {
   letters: QaidahLetter[];
@@ -57,7 +62,9 @@ export const HarfMatchingGame: React.FC<HarfMatchingGameProps> = ({
   const [wrongAttempts, setWrongAttempts] = useState(0);
   const [celebrationKey, setCelebrationKey] = useState(0);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
-  const [result, setResult] = useState<GameResultPayload | null>(null);
+  const [result, setResult] = useState<GameResultPayload | null>(() =>
+    loadScreenResult<GameResultPayload>('harf_matching')
+  );
 
   const tryMatch = (leftId: string, rightId: string) => {
     if (matchedIds.includes(leftId) || matchedIds.includes(rightId)) return;
@@ -85,6 +92,7 @@ export const HarfMatchingGame: React.FC<HarfMatchingGameProps> = ({
           starsEarned: calculateStars(accuracy),
         };
         setTimeout(() => {
+          saveScreenResult('harf_matching', payload);
           setResult(payload);
           onComplete(payload);
         }, 900);
@@ -98,6 +106,7 @@ export const HarfMatchingGame: React.FC<HarfMatchingGameProps> = ({
   };
 
   const handleRetry = (nextCount = pairCount) => {
+    clearScreenResult('harf_matching');
     setPairCount(nextCount);
     setRoundSeed((s) => s + 1);
     setSelectedLeftId(null);
@@ -113,9 +122,15 @@ export const HarfMatchingGame: React.FC<HarfMatchingGameProps> = ({
       <GameResultScreen
         result={result}
         nextLabel={nextLabel}
-        onNext={onNext}
+        onNext={() => {
+          clearScreenResult('harf_matching');
+          onNext?.();
+        }}
         onRetry={() => handleRetry(pairCount)}
-        onBackToLevel={onBack}
+        onBackToLevel={() => {
+          clearScreenResult('harf_matching');
+          onBack();
+        }}
       />
     );
   }
@@ -183,7 +198,7 @@ export const HarfMatchingGame: React.FC<HarfMatchingGameProps> = ({
                   }}
                   onClick={() => !isMatched && setSelectedLeftId(item.id)}
                   disabled={isMatched}
-                  className={`w-full py-3.5 px-4 rounded-2xl border-2 font-arabic text-3xl flex items-center justify-center transition touch-manipulation ${
+                  className={`w-full h-14 sm:h-16 px-4 rounded-2xl border-2 font-arabic text-3xl flex items-center justify-center transition touch-manipulation focus:outline-none ${
                     isMatched
                       ? 'bg-[#E9F5EE] border-[#145A42]/40 text-[#145A42] opacity-70'
                       : isSelected
@@ -217,7 +232,7 @@ export const HarfMatchingGame: React.FC<HarfMatchingGameProps> = ({
                     if (selectedLeftId) tryMatch(selectedLeftId, item.id);
                   }}
                   disabled={isMatched}
-                  className={`w-full py-4 px-4 rounded-2xl border-2 font-bold text-base flex items-center justify-center gap-2 transition touch-manipulation ${
+                  className={`w-full h-14 sm:h-16 px-4 rounded-2xl border-2 font-bold text-base flex items-center justify-center gap-2 transition touch-manipulation focus:outline-none ${
                     isMatched
                       ? 'bg-[#E9F5EE] border-[#145A42]/40 text-[#145A42]'
                       : 'bg-white border-slate-200 hover:border-[#D6AD55] text-[#103B2E]'

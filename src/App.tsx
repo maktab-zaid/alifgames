@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { LogOut, ShieldCheck, SlidersHorizontal, BookOpen, Volume2, VolumeX, Maximize2 } from 'lucide-react';
+import { LogOut, ShieldCheck, SlidersHorizontal, BookOpen, Volume2, VolumeX, Maximize2, Minimize2 } from 'lucide-react';
 import {
   AccessibilitySettings,
   GameResultPayload,
@@ -103,6 +103,17 @@ export function App() {
   const [showA11y, setShowA11y] = useState(false);
   const [routeGuardMsg, setRouteGuardMsg] = useState('');
   const [authErrorMsg, setAuthErrorMsg] = useState('');
+  const [isBrowserFullscreen, setIsBrowserFullscreen] = useState(
+    () => typeof document !== 'undefined' && Boolean(document.fullscreenElement)
+  );
+
+  useEffect(() => {
+    const onFsChange = () => {
+      setIsBrowserFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
 
   // Persist active screen across browser refreshes (unless welcome/auth)
   useEffect(() => {
@@ -358,22 +369,24 @@ export function App() {
       <main
         className={
           isGameFullscreen
-            ? 'flex-1 w-full min-h-screen px-3 sm:px-6 py-4 flex flex-col justify-center relative'
-            : 'flex-1 max-w-6xl w-full mx-auto px-4 py-6'
+            ? 'flex-1 w-full min-h-[100dvh] px-3 sm:px-6 py-2 sm:py-3 flex flex-col justify-center relative overflow-x-hidden'
+            : 'flex-1 max-w-6xl w-full mx-auto px-4 py-4'
         }
       >
         {isGameFullscreen && (
-          <div className="max-w-3xl w-full mx-auto flex justify-end mb-2">
-            <button
-              type="button"
-              onClick={toggleBrowserFullscreen}
-              className="inline-flex items-center gap-1.5 text-[11px] font-bold bg-white/90 border border-slate-200 text-[#103B2E] px-2.5 py-1.5 rounded-xl shadow-sm"
-              title="Toggle Full Screen"
-            >
-              <Maximize2 className="w-3.5 h-3.5 text-[#145A42]" />
-              <span>Full Screen</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={toggleBrowserFullscreen}
+            className="fixed top-2.5 right-3 z-40 w-8 h-8 rounded-full bg-white/90 hover:bg-white border border-slate-200 text-[#103B2E] flex items-center justify-center shadow-sm transition"
+            title={isBrowserFullscreen ? 'Minimize Screen' : 'Full Screen'}
+            aria-label={isBrowserFullscreen ? 'Minimize Screen' : 'Full Screen'}
+          >
+            {isBrowserFullscreen ? (
+              <Minimize2 className="w-4 h-4 text-[#145A42]" />
+            ) : (
+              <Maximize2 className="w-4 h-4 text-[#145A42]" />
+            )}
+          </button>
         )}
         {routeGuardMsg && (
           <div className="mb-4 bg-amber-50 border border-amber-300 text-amber-900 text-xs sm:text-sm font-bold px-4 py-3 rounded-2xl">
@@ -625,7 +638,7 @@ export function App() {
               muted={a11y.muted}
               reducedMotion={a11y.reducedMotion}
               onNextLevel={
-                lvl.levelNumber < 20
+                lvl.levelNumber < 20 || (lvl.levelNumber === 20 && progress.stars >= 200)
                   ? () =>
                       guardedSetScreen({
                         name: 'generic_level',

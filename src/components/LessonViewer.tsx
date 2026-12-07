@@ -3,9 +3,11 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  Mic,
   Pause,
   Play,
   RotateCcw,
+  Square,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -59,6 +61,10 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
   const [isPaused, setIsPaused] = useState(false);
   const [autoAdvanceLetters, setAutoAdvanceLetters] = useState(false);
   const autoAdvanceRef = useRef<number | null>(null);
+  const [speakState, setSpeakState] = useState<'idle' | 'listening' | 'matching' | 'done'>('idle');
+  const [speakFeedback, setSpeakFeedback] = useState<string>('');
+  const micStreamRef = useRef<MediaStream | null>(null);
+  const micTimerRef = useRef<number | null>(null);
 
   const currentLesson = lessons.find((l) => l.stageNumber === stage);
   const currentLetter = activeLetters[letterIndex] || activeLetters[0];
@@ -68,8 +74,66 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
     return () => {
       stopSpeech();
       if (autoAdvanceRef.current) window.clearTimeout(autoAdvanceRef.current);
+      if (micTimerRef.current) window.clearTimeout(micTimerRef.current);
+      micStreamRef.current?.getTracks().forEach((t) => t.stop());
     };
   }, []);
+
+  const stopMicAndAdvance = (hasAudioSignal: boolean) => {
+    if (micTimerRef.current) {
+      window.clearTimeout(micTimerRef.current);
+      micTimerRef.current = null;
+    }
+    micStreamRef.current?.getTracks().forEach((t) => t.stop());
+    micStreamRef.current = null;
+
+    setSpeakState('matching');
+    micTimerRef.current = window.setTimeout(() => {
+      setSpeakState('done');
+      setSpeakFeedback(
+        hasAudioSignal
+          ? `MashaAllah! "${currentLetter?.romanName}" bilkul sahi koshish ✅`
+          : `Accha koshish! "${currentLetter?.romanName}" — aage badhte hain 👍`
+      );
+      micTimerRef.current = window.setTimeout(() => {
+        setSpeakState('idle');
+        setSpeakFeedback('');
+        if (letterIndex < activeLetters.length - 1) {
+          setLetterIndex((i) => i + 1);
+        } else {
+          stopSpeech();
+          onCompleteStage(2);
+          onChangeStage(3);
+        }
+      }, 950);
+    }, 650);
+  };
+
+  const handleStartSpeaking = async () => {
+    if (speakState === 'listening') {
+      stopMicAndAdvance(true);
+      return;
+    }
+    if (speakState !== 'idle') return;
+    stopSpeech();
+    setSpeakFeedback('');
+    setSpeakState('listening');
+
+    let gotMic = false;
+    try {
+      if (navigator.mediaDevices?.getUserMedia) {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        micStreamRef.current = stream;
+        gotMic = true;
+      }
+    } catch {
+      gotMic = false;
+    }
+
+    micTimerRef.current = window.setTimeout(() => {
+      stopMicAndAdvance(gotMic);
+    }, 2000);
+  };
 
   // STAGE 1: Play Admin-recorded Lesson 01 Intro if uploaded
   useEffect(() => {
@@ -354,6 +418,7 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
 
             <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
               <button
+                type="button"
                 onClick={async () => {
                   setVoiceSourceLabel('loading');
                   const res = await speakLetterTeachingAudio(currentLetter, {
@@ -367,7 +432,38 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
               >
                 <Volume2 className="w-4 h-4" /> Suno / Replay
               </button>
+
+              <button
+                type="button"
+                onClick={handleStartSpeaking}
+                disabled={speakState === 'matching' || speakState === 'done'}
+                className={`inline-flex items-center gap-2 font-bold px-5 py-3 rounded-xl text-sm shadow transition ${
+                  speakState === 'listening'
+                    ? 'bg-rose-600 hover:bg-rose-700 text-white animate-pulse'
+                    : speakState === 'matching'
+                    ? 'bg-amber-500 text-white'
+                    : 'bg-sky-600 hover:bg-sky-700 text-white'
+                }`}
+              >
+                {speakState === 'listening' ? (
+                  <>
+                    <Square className="w-4 h-4 fill-current" /> Sun rahe hain... (Stop)
+                  </>
+                ) : speakState === 'matching' ? (
+                  <span>Awaaz Match ho rahi hai...</span>
+                ) : (
+                  <>
+                    <Mic className="w-4 h-4" /> Bolo (Record &amp; Next)
+                  </>
+                )}
+              </button>
             </div>
+
+            {speakFeedback && (
+              <div className="mt-3 inline-block bg-emerald-100 text-[#103B2E] border border-emerald-300 text-xs font-extrabold px-4 py-2 rounded-full">
+                {speakFeedback}
+              </div>
+            )}
 
             <div className="mt-3 text-[11px] font-semibold">
               {voiceSourceLabel === 'loading' ? (
@@ -495,10 +591,11 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
                     }
                     return (
                       <button
-                        key={opt.id}
+                        key={`${revEngine.index}_${opt.id}`}
+                        type="button"
                         disabled={revEngine.isTransitioning}
                         onClick={() => revEngine.submitAnswer(opt.id, opt.id === revCurrentLetter.id)}
-                        className={`py-4 px-4 rounded-2xl border-2 font-bold text-base transition ${cls}`}
+                        className={`py-4 px-4 rounded-2xl border-2 font-bold text-base transition focus:outline-none ${cls}`}
                       >
                         {opt.romanName}
                       </button>

@@ -4,6 +4,11 @@ import { GameResultPayload, LearningMode, QaidahLetter } from '../../types/qaida
 import { calculateStars, GameResultScreen } from './GameResultScreen';
 import { useQuestionEngine } from '../../hooks/useQuestionEngine';
 import { CelebrationOverlay } from '../CelebrationOverlay';
+import {
+  clearScreenResult,
+  loadScreenResult,
+  saveScreenResult,
+} from '../../services/storageService';
 
 interface HarfDekhoGameProps {
   letters: QaidahLetter[];
@@ -31,7 +36,9 @@ export const HarfDekhoGame: React.FC<HarfDekhoGameProps> = ({
   onBack,
 }) => {
   const [roundSeed, setRoundSeed] = useState(1);
-  const [result, setResult] = useState<GameResultPayload | null>(null);
+  const [result, setResult] = useState<GameResultPayload | null>(() =>
+    loadScreenResult<GameResultPayload>('harf_dekho')
+  );
 
   const questions = useMemo(() => {
     const active = letters.filter((l) => l.active);
@@ -64,6 +71,7 @@ export const HarfDekhoGame: React.FC<HarfDekhoGameProps> = ({
         pointsEarned: correctCount * 10,
         starsEarned: calculateStars(accuracy),
       };
+      saveScreenResult('harf_dekho', payload);
       setResult(payload);
       onComplete(payload);
     },
@@ -72,6 +80,7 @@ export const HarfDekhoGame: React.FC<HarfDekhoGameProps> = ({
   const current = questions[engine.index];
 
   const handleRetry = () => {
+    clearScreenResult('harf_dekho');
     setRoundSeed((s) => s + 1);
     setResult(null);
     engine.resetEngine();
@@ -82,21 +91,30 @@ export const HarfDekhoGame: React.FC<HarfDekhoGameProps> = ({
       <GameResultScreen
         result={result}
         nextLabel={nextLabel}
-        onNext={onNext}
+        onNext={() => {
+          clearScreenResult('harf_dekho');
+          onNext?.();
+        }}
         onRetry={handleRetry}
-        onBackToLevel={onBack}
+        onBackToLevel={() => {
+          clearScreenResult('harf_dekho');
+          onBack();
+        }}
       />
     );
   }
 
   return (
-    <div className="max-w-2xl mx-auto space-y-5">
+    <div className="max-w-2xl mx-auto space-y-3">
       <CelebrationOverlay triggerKey={engine.celebrationKey} reducedMotion={reducedMotion} />
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-3">
           <button
-            onClick={onBack}
+            onClick={() => {
+              clearScreenResult('harf_dekho');
+              onBack();
+            }}
             className="inline-flex items-center gap-1.5 text-sm font-bold text-[#145A42] hover:underline"
           >
             <ArrowLeft className="w-4 h-4" /> Back to Level
@@ -111,21 +129,21 @@ export const HarfDekhoGame: React.FC<HarfDekhoGameProps> = ({
           )}
         </div>
 
-        <span className="text-xs font-extrabold bg-[#E9F5EE] text-[#145A42] px-3 py-1 rounded-full">
+        <span className="text-xs font-extrabold bg-gradient-to-r from-emerald-100 to-sky-100 text-[#145A42] px-3 py-1 rounded-full border border-emerald-200">
           Question {engine.index + 1} / {questions.length}
         </span>
       </div>
 
-      <div className="bg-white rounded-3xl border border-emeraldBrand/15 p-6 md:p-8 shadow-sm space-y-6">
+      <div className="bg-gradient-to-b from-white to-emerald-50/40 rounded-3xl border-2 border-emerald-200/80 p-4 sm:p-6 shadow-sm space-y-4">
         <div className="text-center">
-          <span className="text-xs font-extrabold uppercase tracking-wider text-[#D6AD55]">
+          <span className="text-[11px] font-extrabold uppercase tracking-wider bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full">
             GAME 01 – HARF DEKHO
           </span>
-          <h2 className="text-xl font-extrabold text-[#103B2E] mt-1">Is Harf Ko Pehchano</h2>
+          <h2 className="text-lg sm:text-xl font-extrabold text-[#103B2E] mt-1">Is Harf Ko Pehchano</h2>
         </div>
 
         {engine.currentPreviousRecord && !engine.feedback && (
-          <div className="text-xs font-semibold text-center bg-slate-50 border border-slate-200 rounded-xl py-2 px-3 text-slate-600">
+          <div className="text-xs font-semibold text-center bg-slate-50 border border-slate-200 rounded-xl py-1.5 px-3 text-slate-600">
             Previous Answer:{' '}
             <strong>
               {engine.currentPreviousRecord.isCorrect ? 'Correct ✅' : 'Incorrect (Retry Allowed)'}
@@ -133,22 +151,23 @@ export const HarfDekhoGame: React.FC<HarfDekhoGameProps> = ({
           </div>
         )}
 
-        <div className="bg-[#F7F9F6] rounded-3xl border-2 border-[#D6AD55]/40 py-8 text-center">
+        <div className="bg-gradient-to-br from-[#F7F9F6] to-amber-50/60 rounded-3xl border-2 border-[#D6AD55]/50 py-5 text-center">
           <div dir="rtl" className="font-arabic arabic-scalable-lg text-[#103B2E] leading-none">
             {current.target.arabicCharacter}
           </div>
           {learningMode === 'kids' && current.target.visualHint && (
-            <p className="text-xs text-slate-500 mt-3">Hint: {current.target.visualHint}</p>
+            <p className="text-xs text-slate-500 mt-2">Hint: {current.target.visualHint}</p>
           )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
           {current.options.map((opt, idx) => {
             const letterLabel = ['A', 'B', 'C', 'D'][idx];
             const picked = engine.feedback?.selectedValue === opt.id;
             const rightOpt = opt.id === current.target.id;
 
-            let btnStyle = 'bg-white border-slate-200 hover:border-[#145A42] text-[#103B2E]';
+            let btnStyle =
+              'bg-white border-sky-200 hover:border-[#145A42] hover:bg-sky-50/40 text-[#103B2E]';
             if (engine.feedback) {
               if (rightOpt) {
                 btnStyle = 'bg-[#E9F5EE] border-[#145A42] text-[#103B2E] ring-2 ring-[#145A42]/30';
@@ -161,10 +180,11 @@ export const HarfDekhoGame: React.FC<HarfDekhoGameProps> = ({
 
             return (
               <button
-                key={opt.id}
+                key={`${engine.index}_${opt.id}`}
+                type="button"
                 disabled={engine.isTransitioning}
                 onClick={() => engine.submitAnswer(opt.id, opt.id === current.target.id)}
-                className={`py-4 px-5 rounded-2xl border-2 font-bold text-left flex items-center gap-3 transition ${btnStyle}`}
+                className={`py-3.5 px-4 rounded-2xl border-2 font-bold text-left flex items-center gap-2.5 transition focus:outline-none ${btnStyle}`}
               >
                 <span className="w-7 h-7 rounded-lg bg-[#F7F9F6] border border-slate-200 flex items-center justify-center text-xs font-extrabold">
                   {letterLabel}

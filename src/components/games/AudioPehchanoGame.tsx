@@ -5,6 +5,11 @@ import { speakLetterTeachingAudio, stopSpeech } from '../../services/voiceServic
 import { calculateStars, GameResultScreen } from './GameResultScreen';
 import { useQuestionEngine } from '../../hooks/useQuestionEngine';
 import { CelebrationOverlay } from '../CelebrationOverlay';
+import {
+  clearScreenResult,
+  loadScreenResult,
+  saveScreenResult,
+} from '../../services/storageService';
 
 interface AudioPehchanoGameProps {
   letters: QaidahLetter[];
@@ -35,7 +40,9 @@ export const AudioPehchanoGame: React.FC<AudioPehchanoGameProps> = ({
   const [audioSource, setAudioSource] = useState<
     'loading' | 'recorded_audio' | 'not_uploaded' | 'muted'
   >('loading');
-  const [result, setResult] = useState<GameResultPayload | null>(null);
+  const [result, setResult] = useState<GameResultPayload | null>(() =>
+    loadScreenResult<GameResultPayload>('audio_pehchano')
+  );
 
   const activeLetters = useMemo(() => letters.filter((l) => l.active), [letters]);
 
@@ -70,6 +77,7 @@ export const AudioPehchanoGame: React.FC<AudioPehchanoGameProps> = ({
         pointsEarned: correctCount * 10,
         starsEarned: calculateStars(accuracy),
       };
+      saveScreenResult('audio_pehchano', payload);
       setResult(payload);
       onComplete(payload);
     },
@@ -95,6 +103,7 @@ export const AudioPehchanoGame: React.FC<AudioPehchanoGameProps> = ({
   }, []);
 
   const handleRetry = () => {
+    clearScreenResult('audio_pehchano');
     setRoundSeed((s) => s + 1);
     setResult(null);
     engine.resetEngine();
@@ -105,9 +114,15 @@ export const AudioPehchanoGame: React.FC<AudioPehchanoGameProps> = ({
       <GameResultScreen
         result={result}
         nextLabel={nextLabel}
-        onNext={onNext}
+        onNext={() => {
+          clearScreenResult('audio_pehchano');
+          onNext?.();
+        }}
         onRetry={handleRetry}
-        onBackToLevel={onBack}
+        onBackToLevel={() => {
+          clearScreenResult('audio_pehchano');
+          onBack();
+        }}
       />
     );
   }
@@ -224,10 +239,11 @@ export const AudioPehchanoGame: React.FC<AudioPehchanoGameProps> = ({
 
             return (
               <button
-                key={opt.id}
+                key={`${engine.index}_${opt.id}`}
+                type="button"
                 disabled={engine.isTransitioning}
                 onClick={() => engine.submitAnswer(opt.id, opt.id === current.target.id)}
-                className={`py-6 rounded-2xl border-2 font-arabic text-4xl text-[#103B2E] transition ${style}`}
+                className={`py-5 rounded-2xl border-2 font-arabic text-4xl text-[#103B2E] transition focus:outline-none ${style}`}
               >
                 {opt.arabicCharacter}
               </button>

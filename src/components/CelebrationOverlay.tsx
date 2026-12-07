@@ -25,9 +25,9 @@ export const CelebrationOverlay: React.FC<CelebrationOverlayProps> = ({
     if (!reducedMotion) {
       try {
         confetti({
-          particleCount: 40,
-          spread: 65,
-          origin: { y: 0.65 },
+          particleCount: 18,
+          spread: 45,
+          origin: { x: 0.88, y: 0.88 },
           colors: ['#145A42', '#D6AD55', '#22c55e', '#f59e0b', '#ec4899'],
           disableForReducedMotion: true,
         });
@@ -38,7 +38,7 @@ export const CelebrationOverlay: React.FC<CelebrationOverlayProps> = ({
 
     const timer = window.setTimeout(() => {
       setVisible(false);
-    }, 700);
+    }, 650);
 
     return () => window.clearTimeout(timer);
   }, [triggerKey, reducedMotion]);
@@ -48,10 +48,10 @@ export const CelebrationOverlay: React.FC<CelebrationOverlayProps> = ({
   return (
     <div
       key={triggerKey}
-      className="pointer-events-none fixed inset-x-0 top-24 z-50 flex items-center justify-center"
+      className="pointer-events-none fixed bottom-4 right-4 z-40 flex items-center justify-end"
       aria-hidden="true"
     >
-      <div className="flex gap-5 text-3xl sm:text-4xl select-none">
+      <div className="flex gap-2.5 text-2xl sm:text-3xl select-none bg-white/85 backdrop-blur-sm border border-[#D6AD55]/50 rounded-full px-3.5 py-1.5 shadow-md">
         <span className="star-jump-1">⭐</span>
         <span className="star-jump-2">🌟</span>
         <span className="star-jump-3">✨</span>

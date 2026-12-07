@@ -5,6 +5,11 @@ import { calculateStars, GameResultScreen } from './GameResultScreen';
 import { useQuestionEngine } from '../../hooks/useQuestionEngine';
 import { CelebrationOverlay } from '../CelebrationOverlay';
 import { speakLetterTeachingAudio } from '../../services/voiceService';
+import {
+  clearScreenResult,
+  loadScreenResult,
+  saveScreenResult,
+} from '../../services/storageService';
 
 interface HarfHuntGameProps {
   letters: QaidahLetter[];
@@ -33,7 +38,9 @@ export const HarfHuntGame: React.FC<HarfHuntGameProps> = ({
   const [useTimer, setUseTimer] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(45);
   const [roundSeed, setRoundSeed] = useState(1);
-  const [result, setResult] = useState<GameResultPayload | null>(null);
+  const [result, setResult] = useState<GameResultPayload | null>(() =>
+    loadScreenResult<GameResultPayload>('harf_hunt')
+  );
 
   const rounds = useMemo(() => {
     const active = letters.filter((l) => l.active);
@@ -61,6 +68,7 @@ export const HarfHuntGame: React.FC<HarfHuntGameProps> = ({
       pointsEarned: correctCount * 10,
       starsEarned: calculateStars(accuracy),
     };
+    saveScreenResult('harf_hunt', payload);
     setResult(payload);
     onComplete(payload);
   };
@@ -92,6 +100,7 @@ export const HarfHuntGame: React.FC<HarfHuntGameProps> = ({
   }, [useTimer, secondsLeft, result]);
 
   const handleRetry = (nextSize = gridSize) => {
+    clearScreenResult('harf_hunt');
     setGridSize(nextSize);
     setRoundSeed((s) => s + 1);
     setSecondsLeft(45);
@@ -104,9 +113,15 @@ export const HarfHuntGame: React.FC<HarfHuntGameProps> = ({
       <GameResultScreen
         result={result}
         nextLabel={nextLabel}
-        onNext={onNext}
+        onNext={() => {
+          clearScreenResult('harf_hunt');
+          onNext?.();
+        }}
         onRetry={() => handleRetry(gridSize)}
-        onBackToLevel={onBack}
+        onBackToLevel={() => {
+          clearScreenResult('harf_hunt');
+          onBack();
+        }}
       />
     );
   }

@@ -65,6 +65,12 @@ export function useQuestionEngine({
   const timerRef = useRef<number | null>(null);
 
   useEffect(() => {
+    // Clear browser focus on question change so previous option never stays highlighted
+    try {
+      (document.activeElement as HTMLElement | null)?.blur?.();
+    } catch {
+      // ignore
+    }
     if (!sessionKey) return;
     try {
       sessionStorage.setItem(sessionKey, JSON.stringify({ index, answers }));

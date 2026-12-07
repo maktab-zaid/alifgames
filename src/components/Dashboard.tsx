@@ -2,17 +2,17 @@ import React, { useState } from 'react';
 import {
   Award,
   BookOpen,
+  ChevronDown,
+  ChevronRight,
   Lock,
   Play,
+  Sparkles,
   Star,
   Trophy,
   User,
-  ChevronRight,
-  SlidersHorizontal,
 } from 'lucide-react';
 import { ALL_50_LEVELS, COURSE_METADATA } from '../data/curriculum';
 import { LearningMode, StudentProgress, UserProfile } from '../types/qaidah';
-import { ModeSelector } from './ModeSelector';
 import { getHighestUnlockedLevel, isLevelUnlocked } from '../services/storageService';
 
 interface DashboardProps {
@@ -23,11 +23,19 @@ interface DashboardProps {
   onChangeMode: (mode: LearningMode) => void;
 }
 
-const TRACK_GROUPS = [
-  { label: 'Takhti 1–5 (Level 01–20)', min: 1, max: 20 },
-  { label: 'Takhti 6–10 (Level 21–30)', min: 21, max: 30 },
-  { label: 'Takhti 11–15 (Level 31–40)', min: 31, max: 40 },
-  { label: 'Takhti 16–19 (Level 41–50)', min: 41, max: 50 },
+const TAKHTI_GROUPS = [
+  { id: 't1', label: 'Takhti 1 • Huruf-e-Tahajji & Shuruat (Level 01–04)', min: 1, max: 4, color: 'from-emerald-50 to-teal-50 border-emerald-200' },
+  { id: 't2', label: 'Takhti 2 • Murakkabat & Shapes (Level 05–08)', min: 5, max: 8, color: 'from-sky-50 to-indigo-50 border-sky-200' },
+  { id: 't3', label: 'Takhti 3 • Harakaat: Zabar, Zer, Pesh (Level 09–12)', min: 9, max: 12, color: 'from-amber-50 to-orange-50 border-amber-200' },
+  { id: 't4', label: 'Takhti 4 • Tanween & Maddah (Level 13–16)', min: 13, max: 16, color: 'from-pink-50 to-rose-50 border-pink-200' },
+  { id: 't5', label: 'Takhti 5 • Leen, Sukoon & Tashdeed (Level 17–20)', min: 17, max: 20, color: 'from-violet-50 to-purple-50 border-violet-200' },
+  { id: 't6', label: 'Takhti 6 • Level 21 Mastery (200 ⭐) & Coming Soon', min: 21, max: 50, color: 'from-yellow-50 to-amber-50 border-amber-300' },
+];
+
+const MODE_OPTIONS: Array<{ id: LearningMode; label: string; badge: string; gradient: string }> = [
+  { id: 'kids', label: 'Kids', badge: '🎨 Fun', gradient: 'from-pink-500 to-amber-500' },
+  { id: 'standard', label: 'Standard', badge: '⚡ Clear', gradient: 'from-sky-500 to-indigo-500' },
+  { id: 'advanced', label: 'Advanced', badge: '📖 Fast', gradient: 'from-emerald-600 to-teal-700' },
 ];
 
 export const Dashboard: React.FC<DashboardProps> = ({
@@ -37,260 +45,254 @@ export const Dashboard: React.FC<DashboardProps> = ({
   onOpenCertificate,
   onChangeMode,
 }) => {
-  const [showModePicker, setShowModePicker] = useState(false);
-
   const highestLevel = getHighestUnlockedLevel(progress);
+  const defaultOpenGroup =
+    TAKHTI_GROUPS.find((g) => highestLevel >= g.min && highestLevel <= g.max)?.id || 't1';
+  const [openTakhti, setOpenTakhti] = useState<string>(defaultOpenGroup);
+
   const completedFoundationCount =
     (progress.finalTestResult?.passed ? 1 : 0) +
     Object.values(progress.levelsProgress || {}).filter((e) => e.finalTestResult?.passed).length;
   const progressPercent = Math.round((completedFoundationCount / 20) * 100);
-  const testPassed = Boolean(progress.finalTestResult?.passed);
-  const gamesDone = Object.keys(progress.gamesCompleted).length;
+  const certUnlocked = progress.stars >= 100;
+  const starPct = Math.min(100, Math.round((progress.stars / 100) * 100));
+  const lvl21Unlocked = progress.stars >= 200;
 
   return (
-    <div className="space-y-6">
-      {/* Top Student Profile & Stats Card */}
-      <div className="bg-gradient-to-br from-[#145A42] to-[#103B2E] text-white rounded-3xl p-6 md:p-8 shadow-lg">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-white/10 border border-[#D6AD55]/50 flex items-center justify-center shrink-0">
-              <User className="w-8 h-8 text-[#D6AD55]" />
+    <div className="space-y-4">
+      {/* Compact Colorful Header & Progress Bar */}
+      <div className="bg-gradient-to-r from-[#145A42] via-emerald-700 to-teal-700 text-white rounded-3xl p-4 sm:p-5 shadow-lg border-2 border-[#D6AD55]/40">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-white/15 border border-[#D6AD55]/60 flex items-center justify-center shrink-0">
+              <User className="w-6 h-6 text-[#D6AD55]" />
             </div>
             <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-bold uppercase tracking-wider bg-[#D6AD55] text-[#103B2E] px-2.5 py-0.5 rounded-full">
-                  {user.learningMode.toUpperCase()} MODE
-                </span>
-              </div>
-              <h2 className="text-2xl md:text-3xl font-extrabold mt-1">
+              <h2 className="text-lg sm:text-xl font-extrabold leading-tight">
                 Assalamu Alaikum, {user.fullName?.trim() || 'Student'}
               </h2>
-              <p className="text-xs sm:text-sm text-emerald-100 mt-0.5">
-                Current Course: <strong>{COURSE_METADATA.title}</strong> • Highest Unlocked:{' '}
-                <strong>Level {String(highestLevel).padStart(2, '0')}</strong>
+              <p className="text-[11px] sm:text-xs text-emerald-100">
+                {COURSE_METADATA.title} • Level {String(highestLevel).padStart(2, '0')} Ready
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1 bg-white/15 px-3 py-1.5 rounded-xl text-xs font-extrabold">
+              <Trophy className="w-3.5 h-3.5 text-[#D6AD55]" /> {progress.totalPoints} pts
+            </span>
+            <span className="inline-flex items-center gap-1 bg-white/15 px-3 py-1.5 rounded-xl text-xs font-extrabold">
+              <Star className="w-3.5 h-3.5 text-[#D6AD55] fill-current" /> {progress.stars} ⭐
+            </span>
+            <button
+              onClick={() => onOpenLevel(highestLevel)}
+              className="inline-flex items-center gap-1.5 bg-[#D6AD55] hover:bg-[#c99e44] text-[#103B2E] font-extrabold px-4 py-2 rounded-xl text-xs sm:text-sm shadow transition active:scale-[0.98]"
+            >
+              <Play className="w-4 h-4 fill-current" />
+              <span>Continue</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Qaidah Loading / Progress Bar */}
+        <div className="mt-3 flex items-center gap-3">
+          <div className="flex-1 h-2 bg-black/25 rounded-full overflow-hidden">
+            <div
+              className="h-full bg-gradient-to-r from-[#D6AD55] to-amber-300 rounded-full transition-all duration-300"
+              style={{ width: `${progressPercent}%` }}
+            />
+          </div>
+          <span className="text-[11px] font-extrabold text-amber-200 shrink-0">
+            {progressPercent}% Qaidah
+          </span>
+        </div>
+      </div>
+
+      {/* 3 Modes Direct Select + 100-Star Certificate Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
+        {/* Direct 3 Modes Selector */}
+        <div className="lg:col-span-5 bg-white rounded-2xl border-2 border-sky-200/80 p-3.5 shadow-sm">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-extrabold text-[#103B2E] flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-pink-500" /> Learning Mode
+            </span>
+            <span className="text-[10px] font-bold text-slate-500">Tap to switch</span>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            {MODE_OPTIONS.map((m) => {
+              const active = user.learningMode === m.id;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => onChangeMode(m.id)}
+                  className={`rounded-xl py-2 px-2 text-center border-2 transition ${
+                    active
+                      ? `bg-gradient-to-r ${m.gradient} text-white border-transparent shadow-sm`
+                      : 'bg-slate-50 hover:bg-slate-100 text-[#103B2E] border-slate-200'
+                  }`}
+                >
+                  <div className="text-xs font-extrabold">{m.label}</div>
+                  <div className={`text-[10px] ${active ? 'text-white/90' : 'text-slate-500'}`}>
+                    {m.badge}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* 100-Star Certificate + 200-Star Level 21 Card */}
+        <div
+          className={`lg:col-span-7 rounded-2xl border-2 p-3.5 shadow-sm flex items-center justify-between gap-3 ${
+            certUnlocked
+              ? 'bg-gradient-to-r from-[#E9F5EE] to-[#fef9e7] border-[#D6AD55]'
+              : 'bg-gradient-to-r from-amber-50/70 to-white border-amber-200'
+          }`}
+        >
+          <div className="flex items-center gap-3 flex-1 min-w-0">
+            <div
+              className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                certUnlocked ? 'bg-[#145A42] text-[#D6AD55]' : 'bg-amber-100 text-amber-700'
+              }`}
+            >
+              {certUnlocked ? <Award className="w-5 h-5" /> : <Lock className="w-5 h-5" />}
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="font-extrabold text-[#103B2E] text-sm truncate">
+                  🏆 Qaidah Perfect Certificate
+                </h3>
+                <span className="text-[10px] font-bold bg-[#FEF3C7] text-[#92400E] px-2 py-0.5 rounded-full">
+                  {progress.stars} / 100 ⭐
+                </span>
+              </div>
+              <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden mt-1.5 max-w-xs">
+                <div
+                  className="h-full bg-[#D6AD55] transition-all duration-300"
+                  style={{ width: `${starPct}%` }}
+                />
+              </div>
+              <p className="text-[10px] text-slate-600 mt-1">
+                {lvl21Unlocked
+                  ? 'Level 21 Mastery (200 ⭐) Unlocked! 🎉'
+                  : `200 ⭐ par Level 21 Mastery unlock hoga (${progress.stars}/200)`}
               </p>
             </div>
           </div>
 
           <button
-            onClick={() => onOpenLevel(highestLevel)}
-            className="inline-flex items-center justify-center gap-2 bg-[#D6AD55] hover:bg-[#c99e44] text-[#103B2E] font-extrabold px-6 py-3.5 rounded-2xl shadow-md transition active:scale-[0.98] shrink-0"
-          >
-            <Play className="w-5 h-5 fill-current" />
-            <span>Continue Learning</span>
-          </button>
-        </div>
-
-        {/* KPI Grid */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6">
-          <div className="bg-white/10 rounded-2xl p-3.5 border border-white/10">
-            <div className="flex items-center gap-1.5 text-xs text-emerald-100">
-              <Trophy className="w-4 h-4 text-[#D6AD55]" /> Total Points
-            </div>
-            <div className="text-2xl font-extrabold mt-1">{progress.totalPoints}</div>
-          </div>
-
-          <div className="bg-white/10 rounded-2xl p-3.5 border border-white/10">
-            <div className="flex items-center gap-1.5 text-xs text-emerald-100">
-              <Star className="w-4 h-4 text-[#D6AD55] fill-current" /> Stars Earned
-            </div>
-            <div className="text-2xl font-extrabold mt-1">{progress.stars} ⭐</div>
-          </div>
-
-          <div className="bg-white/10 rounded-2xl p-3.5 border border-white/10">
-            <div className="flex items-center gap-1.5 text-xs text-emerald-100">
-              <BookOpen className="w-4 h-4 text-[#D6AD55]" /> Level 01 Progress
-            </div>
-            <div className="text-2xl font-extrabold mt-1">{progressPercent}%</div>
-          </div>
-
-          <div className="bg-white/10 rounded-2xl p-3.5 border border-white/10">
-            <div className="flex items-center gap-1.5 text-xs text-emerald-100">
-              <Award className="w-4 h-4 text-[#D6AD55]" /> Final Challenge
-            </div>
-            <div className="text-sm font-bold mt-2">
-              {testPassed ? 'Passed ✅' : `${gamesDone}/5 Games Done`}
-            </div>
-          </div>
-        </div>
-
-        {/* Progress Bar */}
-        <div className="mt-4">
-          <div className="w-full h-2.5 bg-black/25 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-[#D6AD55] rounded-full transition-all duration-300"
-              style={{ width: `${progressPercent}%` }}
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* 100-Star Certificate Card */}
-      {(() => {
-        const certUnlocked = progress.stars >= 100;
-        const starPct = Math.min(100, Math.round((progress.stars / 100) * 100));
-        return (
-          <div
-            className={`rounded-3xl border-2 p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+            type="button"
+            disabled={!certUnlocked}
+            onClick={onOpenCertificate}
+            className={`px-3.5 py-2 rounded-xl font-extrabold text-xs shrink-0 transition ${
               certUnlocked
-                ? 'bg-gradient-to-r from-[#E9F5EE] to-[#fef9e7] border-[#D6AD55]'
-                : 'bg-white border-slate-200'
+                ? 'bg-[#145A42] hover:bg-[#103B2E] text-white shadow'
+                : 'bg-slate-100 text-slate-400 cursor-not-allowed'
             }`}
           >
-            <div className="flex items-start gap-3.5 flex-1">
-              <div
-                className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${
-                  certUnlocked ? 'bg-[#145A42] text-[#D6AD55]' : 'bg-slate-100 text-slate-400'
-                }`}
-              >
-                {certUnlocked ? <Award className="w-6 h-6" /> : <Lock className="w-6 h-6" />}
-              </div>
-              <div className="flex-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="font-extrabold text-[#103B2E] text-base">
-                    🏆 Qaidah Perfect Certificate
-                  </h3>
-                  <span className="text-[11px] font-bold bg-[#FEF3C7] text-[#92400E] px-2.5 py-0.5 rounded-full">
-                    {progress.stars} / 100 ⭐ Stars
-                  </span>
-                </div>
-                <p className="text-xs text-slate-600 mt-1">
-                  {certUnlocked
-                    ? 'MashaAllah! Aapke 100 Stars poore ho gaye hain. Apna Naam aur Complete Levels ke saath Certificate dekhein!'
-                    : '100 Stars poore hone par aapka Naam aur paar kiye hue Levels ke saath Certificate unlock ho jayega.'}
-                </p>
-                <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden mt-2.5 max-w-sm">
-                  <div
-                    className="h-full bg-[#D6AD55] transition-all duration-300"
-                    style={{ width: `${starPct}%` }}
-                  />
-                </div>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              disabled={!certUnlocked}
-              onClick={onOpenCertificate}
-              className={`px-5 py-3 rounded-2xl font-extrabold text-xs sm:text-sm shrink-0 transition ${
-                certUnlocked
-                  ? 'bg-[#145A42] hover:bg-[#103B2E] text-white shadow'
-                  : 'bg-slate-100 text-slate-400 cursor-not-allowed'
-              }`}
-            >
-              {certUnlocked ? 'View Certificate ➔' : 'Locked (100 ⭐)'}
-            </button>
-          </div>
-        );
-      })()}
-
-      {/* Mode Switcher */}
-      <div className="bg-white rounded-3xl border border-emeraldBrand/15 p-5 shadow-sm">
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="font-extrabold text-[#103B2E] text-base">Learning Interface Mode</h3>
-            <p className="text-xs text-slate-500">
-              Teeno modes mein ek hi verified Qurani Qaidah curriculum padhaya jata hai.
-            </p>
-          </div>
-          <button
-            onClick={() => setShowModePicker((s) => !s)}
-            className="inline-flex items-center gap-1.5 text-xs font-bold bg-[#E9F5EE] text-[#145A42] px-3.5 py-2 rounded-xl hover:bg-[#d7efe1]"
-          >
-            <SlidersHorizontal className="w-4 h-4" />
-            {showModePicker ? 'Hide Modes' : 'Change Mode'}
+            {certUnlocked ? 'Certificate ➔' : 'Locked (100 ⭐)'}
           </button>
         </div>
-
-        {showModePicker && (
-          <div className="mt-4">
-            <ModeSelector
-              currentMode={user.learningMode}
-              onSelectMode={(mode) => {
-                onChangeMode(mode);
-                setShowModePicker(false);
-              }}
-            />
-          </div>
-        )}
       </div>
 
-      {/* 50-Level Course Structure */}
-      <div className="bg-white rounded-3xl border border-emeraldBrand/15 p-6 shadow-sm">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+      {/* Takhti-wise Dropdown Levels */}
+      <div className="bg-white rounded-3xl border-2 border-emerald-200/70 p-4 sm:p-5 shadow-sm space-y-3">
+        <div className="flex items-center justify-between gap-2">
           <div>
-            <h3 className="text-xl font-extrabold text-[#103B2E]">{COURSE_METADATA.title}</h3>
-            <p className="text-xs text-slate-600 mt-0.5">
-              Foundation Levels 01–20 (Takhti 1–5) progressive unlock ke saath active hain. Levels 21–50 Coming Soon hain.
-            </p>
+            <h3 className="text-base sm:text-lg font-extrabold text-[#103B2E] flex items-center gap-2">
+              <BookOpen className="w-4 h-4 text-[#145A42]" /> Qurani Qaidah Levels (Takhti-wise)
+            </h3>
           </div>
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold bg-[#E9F5EE] text-[#145A42] px-3 py-1.5 rounded-full self-start">
-            20 / 50 Foundation Active
+          <span className="text-[11px] font-bold bg-[#E9F5EE] text-[#145A42] px-2.5 py-1 rounded-full">
+            21 Levels Active
           </span>
         </div>
 
-        <div className="space-y-6">
-          {TRACK_GROUPS.map((group) => {
+        <div className="space-y-2.5">
+          {TAKHTI_GROUPS.map((group) => {
+            const isOpen = openTakhti === group.id;
             const levelsInGroup = ALL_50_LEVELS.filter(
               (l) => l.levelNumber >= group.min && l.levelNumber <= group.max
             );
             return (
-              <div key={group.label}>
-                <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#145A42] mb-3">
-                  {group.label}
-                </h4>
-                <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2.5">
-                  {levelsInGroup.map((lvl) => {
-                    const isFoundation = lvl.levelNumber <= 20;
-                    const unlocked = isFoundation && isLevelUnlocked(progress, lvl.levelNumber);
-                    const passed =
-                      lvl.levelNumber === 1
-                        ? Boolean(progress.finalTestResult?.passed)
-                        : Boolean(progress.levelsProgress?.[lvl.id]?.finalTestResult?.passed);
-                    return (
-                      <button
-                        key={lvl.id}
-                        type="button"
-                        disabled={!unlocked}
-                        onClick={() => unlocked && onOpenLevel(lvl.levelNumber)}
-                        className={`rounded-2xl p-3.5 text-left border transition-all ${
-                          unlocked
-                            ? 'bg-[#E9F5EE] border-[#145A42] hover:shadow-md cursor-pointer ring-2 ring-[#D6AD55]/50'
-                            : 'bg-slate-50 border-slate-200 text-slate-400 cursor-not-allowed opacity-80'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between">
-                          <span
-                            className={`text-xs font-extrabold ${
-                              unlocked ? 'text-[#145A42]' : 'text-slate-400'
-                            }`}
-                          >
-                            LEVEL {String(lvl.levelNumber).padStart(2, '0')}
-                          </span>
-                          {unlocked ? (
-                            <ChevronRight className="w-4 h-4 text-[#145A42]" />
-                          ) : (
-                            <Lock className="w-3.5 h-3.5 text-slate-400" />
-                          )}
-                        </div>
-                        <div
-                          className={`text-xs font-bold mt-1.5 line-clamp-2 ${
-                            unlocked ? 'text-[#103B2E]' : 'text-slate-400'
+              <div
+                key={group.id}
+                className={`rounded-2xl border bg-gradient-to-r ${group.color} overflow-hidden`}
+              >
+                <button
+                  type="button"
+                  onClick={() => setOpenTakhti(isOpen ? '' : group.id)}
+                  className="w-full px-4 py-3 flex items-center justify-between text-left font-extrabold text-xs sm:text-sm text-[#103B2E]"
+                >
+                  <span>{group.label}</span>
+                  {isOpen ? (
+                    <ChevronDown className="w-4 h-4 text-[#145A42] shrink-0" />
+                  ) : (
+                    <ChevronRight className="w-4 h-4 text-[#145A42] shrink-0" />
+                  )}
+                </button>
+
+                {isOpen && (
+                  <div className="px-3 pb-3 grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {levelsInGroup.map((lvl) => {
+                      const isActiveScope = lvl.levelNumber <= 21;
+                      const unlocked = isActiveScope && isLevelUnlocked(progress, lvl.levelNumber);
+                      const passed =
+                        lvl.levelNumber === 1
+                          ? Boolean(progress.finalTestResult?.passed)
+                          : Boolean(progress.levelsProgress?.[lvl.id]?.finalTestResult?.passed);
+                      return (
+                        <button
+                          key={lvl.id}
+                          type="button"
+                          disabled={!unlocked}
+                          onClick={() => unlocked && onOpenLevel(lvl.levelNumber)}
+                          className={`rounded-xl p-3 text-left border-2 transition-all ${
+                            unlocked
+                              ? 'bg-white border-[#145A42]/60 hover:shadow-md cursor-pointer'
+                              : 'bg-white/60 border-slate-200 text-slate-400 cursor-not-allowed opacity-75'
                           }`}
                         >
-                          {isFoundation ? lvl.title : 'Locked • Coming Soon'}
-                        </div>
-                        <div className="text-[10px] mt-1 text-slate-500">
-                          {passed
-                            ? 'Completed ✅'
-                            : isFoundation
-                            ? `Takhti ${lvl.takhtiNumber} ${unlocked ? '• Unlocked' : '• Pass Prev'}`
-                            : `Takhti ${lvl.takhtiNumber}`}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
+                          <div className="flex items-center justify-between">
+                            <span
+                              className={`text-[11px] font-extrabold ${
+                                unlocked ? 'text-[#145A42]' : 'text-slate-400'
+                              }`}
+                            >
+                              LVL {String(lvl.levelNumber).padStart(2, '0')}
+                            </span>
+                            {unlocked ? (
+                              <ChevronRight className="w-3.5 h-3.5 text-[#145A42]" />
+                            ) : (
+                              <Lock className="w-3 h-3 text-slate-400" />
+                            )}
+                          </div>
+                          <div
+                            className={`text-xs font-bold mt-1 line-clamp-1 ${
+                              unlocked ? 'text-[#103B2E]' : 'text-slate-400'
+                            }`}
+                          >
+                            {isActiveScope ? lvl.title : 'Coming Soon'}
+                          </div>
+                          <div className="text-[10px] mt-0.5 text-slate-500">
+                            {passed
+                              ? 'Done ✅'
+                              : lvl.levelNumber === 21
+                              ? unlocked
+                                ? '200 ⭐ Unlocked'
+                                : '200 ⭐ Needed'
+                              : isActiveScope
+                              ? unlocked
+                                ? 'Unlocked'
+                                : 'Locked'
+                              : 'Soon'}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             );
           })}

@@ -3,6 +3,11 @@ import { ArrowLeft, ArrowRight, Info, Lock, RotateCcw, Trophy } from 'lucide-rea
 import { QaidahLetter } from '../types/qaidah';
 import { useQuestionEngine } from '../hooks/useQuestionEngine';
 import { CelebrationOverlay } from './CelebrationOverlay';
+import {
+  clearScreenResult,
+  loadScreenResult,
+  saveScreenResult,
+} from '../services/storageService';
 
 interface FinalTestProps {
   letters: QaidahLetter[];
@@ -37,7 +42,7 @@ export const FinalTest: React.FC<FinalTestProps> = ({
   const [completedStats, setCompletedStats] = useState<{
     correct: number;
     dateStr: string;
-  } | null>(null);
+  } | null>(() => loadScreenResult<{ correct: number; dateStr: string }>('final_test_01'));
 
   const questions: TestQuestion[] = useMemo(() => {
     const active = letters.filter((l) => l.active);
@@ -99,7 +104,9 @@ export const FinalTest: React.FC<FinalTestProps> = ({
     muted,
     onFinish: (correctCount) => {
       const dateStr = new Date().toLocaleDateString();
-      setCompletedStats({ correct: correctCount, dateStr });
+      const stats = { correct: correctCount, dateStr };
+      saveScreenResult('final_test_01', stats);
+      setCompletedStats(stats);
       onSubmitTest(`final_test_${seed}_${Date.now()}`, correctCount, questions.length);
     },
   });
@@ -107,6 +114,7 @@ export const FinalTest: React.FC<FinalTestProps> = ({
   const current = questions[engine.index];
 
   const handleRetry = () => {
+    clearScreenResult('final_test_01');
     setSeed((s) => s + 1);
     setCompletedStats(null);
     engine.resetEngine();
@@ -170,15 +178,22 @@ export const FinalTest: React.FC<FinalTestProps> = ({
           </div>
         </div>
 
-        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 flex items-center justify-center gap-2 text-xs font-bold text-slate-600">
-          <Lock className="w-4 h-4 text-slate-400" />
-          <span>Next Level Status: Level 02 – Locked (Level 01 Prototype Scope)</span>
+        <div className={`border rounded-2xl p-3 flex items-center justify-center gap-2 text-xs font-bold ${
+          passed
+            ? 'bg-[#E9F5EE] border-[#145A42]/30 text-[#145A42]'
+            : 'bg-slate-50 border-slate-200 text-slate-600'
+        }`}>
+          {!passed && <Lock className="w-4 h-4 text-slate-400" />}
+          <span>{passed ? 'Level 02 Unlocked! ✅' : '50%+ accuracy par Level 02 unlock ho jayega'}</span>
         </div>
 
         <div className="flex flex-col sm:flex-row gap-3">
           {passed && onNextLevel && (
             <button
-              onClick={onNextLevel}
+              onClick={() => {
+                clearScreenResult('final_test_01');
+                onNextLevel();
+              }}
               className="flex-1 inline-flex items-center justify-center gap-2 bg-[#145A42] hover:bg-[#103B2E] text-white font-bold py-3.5 rounded-xl shadow"
             >
               <span>Next Level (Level 02)</span>
@@ -194,7 +209,10 @@ export const FinalTest: React.FC<FinalTestProps> = ({
         </div>
 
         <button
-          onClick={onBack}
+          onClick={() => {
+            clearScreenResult('final_test_01');
+            onBack();
+          }}
           className="text-xs font-bold text-slate-500 hover:text-[#145A42] underline"
         >
           Level Menu
@@ -259,10 +277,11 @@ export const FinalTest: React.FC<FinalTestProps> = ({
 
             return (
               <button
-                key={opt.value}
+                key={`${engine.index}_${opt.value}`}
+                type="button"
                 disabled={engine.isTransitioning}
                 onClick={() => engine.submitAnswer(opt.value, opt.value === current.correctValue)}
-                className={`py-4 px-4 rounded-2xl border-2 font-bold transition ${
+                className={`py-4 px-4 rounded-2xl border-2 font-bold transition focus:outline-none ${
                   opt.isArabic ? 'font-arabic text-3xl' : 'text-base'
                 } ${style}`}
               >
