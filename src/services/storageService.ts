@@ -170,9 +170,9 @@ export function getStudentProgress(studentId: string): StudentProgress {
     const raw = localStorage.getItem(KEYS.PROGRESS_PREFIX + studentId);
     if (raw) {
       const parsed = JSON.parse(raw) as StudentProgress;
-      // Enforce 80% passing integrity even on cached localStorage records
+      // Enforce 50% passing integrity even on cached localStorage records
       if (parsed.finalTestResult) {
-        parsed.finalTestResult.passed = parsed.finalTestResult.scorePercentage >= 80;
+        parsed.finalTestResult.passed = parsed.finalTestResult.scorePercentage >= 50;
         if (!parsed.finalTestResult.passed && parsed.completionStatus === 'completed') {
           parsed.completionStatus = 'in_progress';
         }
@@ -181,7 +181,7 @@ export function getStudentProgress(studentId: string): StudentProgress {
         for (const key of Object.keys(parsed.levelsProgress)) {
           const entry = parsed.levelsProgress[key];
           if (entry?.finalTestResult) {
-            entry.finalTestResult.passed = entry.finalTestResult.scorePercentage >= 80;
+            entry.finalTestResult.passed = entry.finalTestResult.scorePercentage >= 50;
           }
         }
       }
@@ -267,7 +267,7 @@ export function recordFinalTestResult(
   progress.submittedSessionKeys = [...progress.submittedSessionKeys, sessionKey];
 
   const pct = Math.round((correctCount / totalCount) * 100);
-  const passed = pct >= 80;
+  const passed = pct >= 50;
   const bonusPoints = correctCount * 10;
 
   progress.totalPoints += bonusPoints;
@@ -455,7 +455,7 @@ export function recordGenericFinalTestResult(
   progress.submittedSessionKeys = [...progress.submittedSessionKeys, sessionKey];
 
   const pct = Math.round((correctCount / Math.max(1, totalCount)) * 100);
-  const passed = pct >= 80;
+  const passed = pct >= 50;
   progress.totalPoints += correctCount * 10;
 
   const map = { ...(progress.levelsProgress || {}) };

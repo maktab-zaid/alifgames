@@ -3,7 +3,7 @@
 -- Preserves all existing tables, records, and student progress.
 -- ============================================================================
 
--- 1. Enforce 80% passing rule at database level
+-- 1. Enforce 50% passing rule at database level
 ALTER TABLE public.qaidah_student_progress
   DROP CONSTRAINT IF EXISTS chk_qaidah_test_passed_score;
 
@@ -11,7 +11,7 @@ ALTER TABLE public.qaidah_student_progress
   ADD CONSTRAINT chk_qaidah_test_passed_score
   CHECK (
     test_passed = FALSE
-    OR (test_score IS NOT NULL AND test_score >= 80)
+    OR (test_score IS NOT NULL AND test_score >= 50)
   );
 
 -- 2. Restrict direct student writes on qaidah_student_progress
@@ -106,7 +106,7 @@ BEGIN
   END IF;
 
   v_score := ROUND((p_correct::NUMERIC / p_total::NUMERIC) * 100);
-  v_passed := v_score >= 80;
+  v_passed := v_score >= 50;
 
   INSERT INTO public.qaidah_student_progress (
     student_id, level_id, test_score, test_passed, completion_status

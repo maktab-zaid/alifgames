@@ -49,6 +49,7 @@ export const AudioPehchanoGame: React.FC<AudioPehchanoGameProps> = ({
 
   const engine = useQuestionEngine({
     totalQuestions: questions.length,
+    storageKey: 'audio_pehchano',
     volume,
     muted,
     onFinish: (correctCount, incorrectCount) => {

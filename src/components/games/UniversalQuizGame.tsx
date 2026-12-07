@@ -46,6 +46,7 @@ export const UniversalQuizGame: React.FC<UniversalQuizGameProps> = ({
 
   const engine = useQuestionEngine({
     totalQuestions: Math.max(1, questions.length),
+    storageKey: activity.id,
     volume,
     muted,
     onFinish: (correctCount, incorrectCount) => {

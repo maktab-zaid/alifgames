@@ -189,7 +189,7 @@ export const GenericLevelHub: React.FC<GenericLevelHubProps> = ({
                 }`}
               >
                 {isFinalUnlocked
-                  ? 'Congratulations! Final Test Unlocked. Agle level par jane ke liye 80% score karein.'
+                  ? 'Congratulations! Final Test Unlocked. Agle level par jane ke liye 50% score karein.'
                   : `Complete all ${level.activities.length} games in this level to unlock Final Assessment (${completedGamesCount}/${level.activities.length} done).`}
               </p>
               {entry.finalTestResult && (

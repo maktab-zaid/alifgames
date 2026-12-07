@@ -8,6 +8,7 @@ export interface QuestionAnswerRecord {
 
 interface UseQuestionEngineOptions {
   totalQuestions: number;
+  storageKey?: string;
   volume?: number;
   muted?: boolean;
   onFinish: (correctCount: number, incorrectCount: number) => void;
@@ -15,12 +16,43 @@ interface UseQuestionEngineOptions {
 
 export function useQuestionEngine({
   totalQuestions,
+  storageKey,
   volume = 0.85,
   muted = false,
   onFinish,
 }: UseQuestionEngineOptions) {
-  const [index, setIndex] = useState(0);
-  const [answers, setAnswers] = useState<Record<number, QuestionAnswerRecord>>({});
+  const sessionKey = storageKey ? `qq_qstate_${storageKey}` : null;
+
+  const [index, setIndex] = useState<number>(() => {
+    if (!sessionKey) return 0;
+    try {
+      const raw = sessionStorage.getItem(sessionKey);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { index?: number };
+        if (typeof parsed.index === 'number' && parsed.index >= 0 && parsed.index < totalQuestions) {
+          return parsed.index;
+        }
+      }
+    } catch {
+      // ignore
+    }
+    return 0;
+  });
+
+  const [answers, setAnswers] = useState<Record<number, QuestionAnswerRecord>>(() => {
+    if (!sessionKey) return {};
+    try {
+      const raw = sessionStorage.getItem(sessionKey);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { answers?: Record<number, QuestionAnswerRecord> };
+        if (parsed.answers) return parsed.answers;
+      }
+    } catch {
+      // ignore
+    }
+    return {};
+  });
+
   const [autoNextEnabled, setAutoNextEnabled] = useState(true);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [feedback, setFeedback] = useState<{
@@ -31,6 +63,15 @@ export function useQuestionEngine({
   const [celebrationKey, setCelebrationKey] = useState(0);
 
   const timerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!sessionKey) return;
+    try {
+      sessionStorage.setItem(sessionKey, JSON.stringify({ index, answers }));
+    } catch {
+      // ignore
+    }
+  }, [sessionKey, index, answers]);
 
   const clearPendingTimer = useCallback(() => {
     if (timerRef.current !== null) {
@@ -52,13 +93,20 @@ export function useQuestionEngine({
       if (index < totalQuestions - 1) {
         setIndex((i) => i + 1);
       } else {
+        if (sessionKey) {
+          try {
+            sessionStorage.removeItem(sessionKey);
+          } catch {
+            // ignore
+          }
+        }
         const vals = Object.values(latestAnswers);
         const correct = vals.filter((a) => a.isCorrect).length;
         const incorrect = totalQuestions - correct;
         onFinish(correct, incorrect);
       }
     },
-    [clearPendingTimer, index, onFinish, totalQuestions]
+    [clearPendingTimer, index, onFinish, sessionKey, totalQuestions]
   );
 
   const submitAnswer = useCallback(
@@ -78,7 +126,7 @@ export function useQuestionEngine({
         playCelebrationChime(volume, muted);
         setFeedback({
           isCorrect: true,
-          message: 'MashaAllah! Bahut Khoob! Bilkul Sahi.',
+          message: 'Bilkul Sahi! ⭐',
           selectedValue,
         });
       } else {
@@ -91,7 +139,7 @@ export function useQuestionEngine({
       }
 
       if (autoNextEnabled) {
-        const delayMs = isCorrect ? 1000 : 1500;
+        const delayMs = isCorrect ? 900 : 1400;
         timerRef.current = window.setTimeout(() => {
           advanceOrFinish(nextAnswers);
         }, delayMs);
@@ -116,12 +164,19 @@ export function useQuestionEngine({
 
   const resetEngine = useCallback(() => {
     clearPendingTimer();
+    if (sessionKey) {
+      try {
+        sessionStorage.removeItem(sessionKey);
+      } catch {
+        // ignore
+      }
+    }
     setIndex(0);
     setAnswers({});
     setIsTransitioning(false);
     setFeedback(null);
     setCelebrationKey(0);
-  }, [clearPendingTimer]);
+  }, [clearPendingTimer, sessionKey]);
 
   const currentPreviousRecord = answers[index] || null;
   const correctSoFar = Object.values(answers).filter((a) => a.isCorrect).length;

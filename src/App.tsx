@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { LogOut, ShieldCheck, SlidersHorizontal, BookOpen, Volume2, VolumeX } from 'lucide-react';
+import { LogOut, ShieldCheck, SlidersHorizontal, BookOpen, Volume2, VolumeX, Maximize2 } from 'lucide-react';
 import {
   AccessibilitySettings,
   GameResultPayload,
@@ -66,13 +66,30 @@ type ScreenState =
   | { name: 'generic_final_test'; levelNumber: number }
   | { name: 'admin' };
 
+const ACTIVE_SCREEN_KEY = 'qq_active_screen';
+
+function loadSavedScreen(existingUser: UserProfile | null): ScreenState {
+  if (!existingUser) return { name: 'welcome' };
+  try {
+    const raw = sessionStorage.getItem(ACTIVE_SCREEN_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as ScreenState;
+      if (parsed.name === 'admin' && existingUser.role !== 'admin') {
+        return { name: 'dashboard' };
+      }
+      if (parsed.name !== 'welcome' && parsed.name !== 'auth') {
+        return parsed;
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return existingUser.role === 'admin' ? { name: 'admin' } : { name: 'dashboard' };
+}
+
 export function App() {
   const [user, setUser] = useState<UserProfile | null>(() => getCurrentUser());
-  const [screen, setScreen] = useState<ScreenState>(() => {
-    const existing = getCurrentUser();
-    if (!existing) return { name: 'welcome' };
-    return existing.role === 'admin' ? { name: 'admin' } : { name: 'dashboard' };
-  });
+  const [screen, setScreen] = useState<ScreenState>(() => loadSavedScreen(getCurrentUser()));
 
   const [letters, setLetters] = useState<QaidahLetter[]>(() => getLevel01Letters());
   const [lessons, setLessons] = useState<QaidahLesson[]>(() => getLevel01Lessons());
@@ -84,6 +101,19 @@ export function App() {
   const [showA11y, setShowA11y] = useState(false);
   const [routeGuardMsg, setRouteGuardMsg] = useState('');
   const [authErrorMsg, setAuthErrorMsg] = useState('');
+
+  // Persist active screen across browser refreshes (unless welcome/auth)
+  useEffect(() => {
+    try {
+      if (user && screen.name !== 'welcome' && screen.name !== 'auth') {
+        sessionStorage.setItem(ACTIVE_SCREEN_KEY, JSON.stringify(screen));
+      } else if (!user) {
+        sessionStorage.removeItem(ACTIVE_SCREEN_KEY);
+      }
+    } catch {
+      // ignore
+    }
+  }, [screen, user]);
 
   // Bootstrap: load Cloudflare R2/D1 audio registry + server-side Google OAuth session
   useEffect(() => {
@@ -98,11 +128,12 @@ export function App() {
     fetchServerAuthSession().then((res) => {
       if (res.authenticated && res.user) {
         setUser(res.user);
-        if (res.user.role === 'admin') {
-          setScreen({ name: 'admin' });
-        } else {
+        setScreen((prev) => {
+          if (prev.name !== 'welcome' && prev.name !== 'auth') return prev;
+          return res.user!.role === 'admin' ? { name: 'admin' } : { name: 'dashboard' };
+        });
+        if (res.user.role === 'student') {
           setProgress(getStudentProgress(res.user.id));
-          setScreen({ name: 'dashboard' });
         }
       }
     });
@@ -119,7 +150,7 @@ export function App() {
     ) {
       if (!user || !isLevelUnlocked(progress, next.levelNumber)) {
         setRouteGuardMsg(
-          `Access Denied: Level ${String(next.levelNumber).padStart(2, '0')} is locked. Pass the previous level's Final Test with 80%+ to unlock.`
+          `Access Denied: Level ${String(next.levelNumber).padStart(2, '0')} is locked. Pass the previous level's Final Test with 50%+ to unlock.`
         );
         setScreen(user ? { name: 'dashboard' } : { name: 'welcome' });
         return;
@@ -173,6 +204,11 @@ export function App() {
   };
 
   const handleLogout = async () => {
+    try {
+      sessionStorage.removeItem(ACTIVE_SCREEN_KEY);
+    } catch {
+      // ignore
+    }
     await logoutServerAndLocal();
     setUser(null);
     setScreen({ name: 'welcome' });
@@ -198,14 +234,33 @@ export function App() {
     setProgress(recordFinalTestResult(user.id, sessionKey, correct, total));
   };
 
+  const isGameFullscreen =
+    screen.name === 'game' ||
+    screen.name === 'final_test' ||
+    screen.name === 'generic_game' ||
+    screen.name === 'generic_final_test';
+
+  const toggleBrowserFullscreen = () => {
+    try {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    } catch {
+      // ignore
+    }
+  };
+
   return (
     <div
       className={`min-h-screen islamic-pattern-bg flex flex-col ${
         a11y.highContrast ? 'high-contrast' : ''
       } ${a11y.reducedMotion ? 'reduced-motion' : ''}`}
     >
-      {/* Top Navbar */}
-      <header className="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-emeraldBrand/10">
+      {/* Top Navbar (hidden in Full-Screen Game Mode) */}
+      {!isGameFullscreen && (
+        <header className="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-emeraldBrand/10">
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
           <button
             type="button"
@@ -294,10 +349,30 @@ export function App() {
             <AccessibilityBar settings={a11y} onChange={setA11y} />
           </div>
         )}
-      </header>
+        </header>
+      )}
 
       {/* Main Content */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+      <main
+        className={
+          isGameFullscreen
+            ? 'flex-1 w-full min-h-screen px-3 sm:px-6 py-4 flex flex-col justify-center relative'
+            : 'flex-1 max-w-6xl w-full mx-auto px-4 py-6'
+        }
+      >
+        {isGameFullscreen && (
+          <div className="max-w-3xl w-full mx-auto flex justify-end mb-2">
+            <button
+              type="button"
+              onClick={toggleBrowserFullscreen}
+              className="inline-flex items-center gap-1.5 text-[11px] font-bold bg-white/90 border border-slate-200 text-[#103B2E] px-2.5 py-1.5 rounded-xl shadow-sm"
+              title="Toggle Full Screen"
+            >
+              <Maximize2 className="w-3.5 h-3.5 text-[#145A42]" />
+              <span>Full Screen</span>
+            </button>
+          </div>
+        )}
         {routeGuardMsg && (
           <div className="mb-4 bg-amber-50 border border-amber-300 text-amber-900 text-xs sm:text-sm font-bold px-4 py-3 rounded-2xl">
             {routeGuardMsg}
@@ -529,7 +604,7 @@ export function App() {
         )}
       </main>
 
-      <FooterCredit />
+      {!isGameFullscreen && <FooterCredit />}
     </div>
   );
 }

@@ -55,6 +55,7 @@ export const MissingHarfGame: React.FC<MissingHarfGameProps> = ({
 
   const engine = useQuestionEngine({
     totalQuestions: questions.length,
+    storageKey: 'missing_harf',
     volume,
     muted,
     onFinish: (correctCount, incorrectCount) => {

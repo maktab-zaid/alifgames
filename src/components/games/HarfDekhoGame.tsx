@@ -44,6 +44,7 @@ export const HarfDekhoGame: React.FC<HarfDekhoGameProps> = ({
 
   const engine = useQuestionEngine({
     totalQuestions: questions.length,
+    storageKey: 'harf_dekho',
     volume,
     muted,
     onFinish: (correctCount, incorrectCount) => {

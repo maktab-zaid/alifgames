@@ -64,7 +64,7 @@ export const ALL_50_LEVELS: LevelSummary[] = Array.from({ length: 50 }, (_, idx)
       takhtiNumber,
       takhtiRangeLabel: rangeLabel,
       status: 'active',
-      passingPercentage: 80,
+      passingPercentage: 50,
     };
   }
   return {
@@ -74,6 +74,6 @@ export const ALL_50_LEVELS: LevelSummary[] = Array.from({ length: 50 }, (_, idx)
     takhtiNumber,
     takhtiRangeLabel: rangeLabel,
     status: 'locked',
-    passingPercentage: 80,
+    passingPercentage: 50,
   };
 });

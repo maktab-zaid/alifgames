@@ -92,6 +92,7 @@ export const FinalTest: React.FC<FinalTestProps> = ({
 
   const engine = useQuestionEngine({
     totalQuestions: questions.length,
+    storageKey: 'final_test_l01',
     volume,
     muted,
     onFinish: (correctCount) => {
@@ -111,8 +112,8 @@ export const FinalTest: React.FC<FinalTestProps> = ({
 
   if (completedStats) {
     const accuracy = Math.round((completedStats.correct / questions.length) * 100);
-    const passed = accuracy >= 80;
-    const stars = passed ? 5 : accuracy >= 60 ? 2 : 0;
+    const passed = accuracy >= 50;
+    const stars = passed ? 5 : 0;
 
     return (
       <div className="max-w-xl mx-auto bg-white rounded-3xl border-2 border-[#D6AD55] shadow-xl p-6 md:p-8 text-center animate-pop space-y-5">
@@ -152,7 +153,7 @@ export const FinalTest: React.FC<FinalTestProps> = ({
             </div>
           </div>
           <div className="bg-[#F7F9F6] rounded-2xl p-3.5 border border-slate-200">
-            <div className="text-xs text-slate-500">Accuracy (80% Passing)</div>
+            <div className="text-xs text-slate-500">Accuracy (50% Passing)</div>
             <div className="text-xl font-extrabold text-[#145A42]">{accuracy}%</div>
           </div>
           <div className="bg-[#F7F9F6] rounded-2xl p-3.5 border border-slate-200">

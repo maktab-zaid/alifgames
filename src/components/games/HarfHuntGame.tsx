@@ -63,6 +63,7 @@ export const HarfHuntGame: React.FC<HarfHuntGameProps> = ({
 
   const engine = useQuestionEngine({
     totalQuestions: TOTAL_ROUNDS,
+    storageKey: 'harf_hunt',
     volume,
     muted,
     onFinish: finishWithStats,
