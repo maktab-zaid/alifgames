@@ -4,6 +4,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
   if (!env.DB) {
     return Response.json({
       configured: false,
+      storageMode: 'none',
       items: [],
       message: 'Cloudflare D1 binding (DB) is not configured yet.',
     });
@@ -16,12 +17,14 @@ export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
 
     return Response.json({
       configured: true,
+      storageMode: env.AUDIO_BUCKET ? 'r2' : 'd1',
       items: results || [],
     });
   } catch (err) {
     return Response.json(
       {
         configured: true,
+        storageMode: env.AUDIO_BUCKET ? 'r2' : 'd1',
         items: [],
         error: err instanceof Error ? err.message : 'Failed to query D1',
       },

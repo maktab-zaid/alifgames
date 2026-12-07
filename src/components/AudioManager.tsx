@@ -60,12 +60,12 @@ export const AudioManager: React.FC<AudioManagerProps> = ({ user }) => {
       <div className="bg-white rounded-3xl border border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h3 className="font-extrabold text-[#103B2E] text-base">
-            Cloudflare R2 + D1 Audio Manager
+            Cloudflare D1 Audio Manager (0₹ Free Storage)
           </h3>
           <p className="text-xs text-slate-600 mt-0.5">
             {cloudConfigured
-              ? 'Connected to Cloudflare R2 + D1 ✅ — Recorded & uploaded audio is served globally to all students.'
-              : 'Cloudflare R2/D1 bindings not yet attached on this environment — local IndexedDB fallback active until R2 + D1 are bound.'}
+              ? 'Connected to Cloudflare D1 ✅ — Recorded & uploaded audio is saved in D1 and served globally to all students.'
+              : 'Cloudflare D1 binding not yet attached on this environment — local IndexedDB fallback active.'}
           </p>
         </div>
 

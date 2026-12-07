@@ -1,4 +1,4 @@
--- Cloudflare D1 Schema for Qaidah Perfect Audio Storage
+-- Cloudflare D1 Schema for Qaidah Perfect Audio Storage (Zero-Cost D1 Mode)
 CREATE TABLE IF NOT EXISTS audio_assets (
   item_key TEXT PRIMARY KEY,
   category TEXT NOT NULL CHECK (category IN ('letter', 'lesson', 'word')),
@@ -10,6 +10,12 @@ CREATE TABLE IF NOT EXISTS audio_assets (
   file_ext TEXT NOT NULL,
   file_size INTEGER NOT NULL DEFAULT 0,
   uploaded_by TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS audio_blobs (
+  item_key TEXT PRIMARY KEY,
+  audio_base64 TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
 
