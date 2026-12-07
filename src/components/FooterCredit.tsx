@@ -24,12 +24,12 @@ export const FooterCredit: React.FC = () => {
 
           <div className="flex flex-wrap items-center justify-center gap-2">
             {/* Compact Centered Developer Credit Pill with Full-Face+Hair Circular Photo */}
-            <div className="inline-flex items-center gap-2 bg-[#F7F9F6] border border-[#D6AD55]/45 rounded-full py-1 px-3 shadow-sm">
-              <div className="w-8 h-8 rounded-full overflow-hidden border border-[#D6AD55] bg-white shrink-0">
+            <div className="inline-flex items-center gap-2.5 bg-[#F7F9F6] border border-[#D6AD55]/45 rounded-full py-1 px-3 shadow-sm">
+              <div className="w-11 h-11 rounded-full overflow-hidden border-2 border-[#D6AD55] bg-white shrink-0 flex items-center justify-center">
                 <img
                   src="/images/developer-arbaz.jpg"
                   alt="Qureshi Mohammad Arbaz"
-                  className="w-full h-full object-cover object-[50%_15%]"
+                  className="w-full h-full object-contain object-top"
                 />
               </div>
 
