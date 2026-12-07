@@ -1,6 +1,7 @@
-import React from 'react';
-import { ArrowLeft, Award, Printer, Star, Trophy } from 'lucide-react';
+import React, { useState } from 'react';
+import { ArrowLeft, Award, Heart, Printer, Star, Trophy } from 'lucide-react';
 import { StudentProgress, UserProfile } from '../types/qaidah';
+import { SupportModal } from './SupportModal';
 
 interface CertificateViewProps {
   user: UserProfile;
@@ -13,6 +14,7 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
   progress,
   onBack,
 }) => {
+  const [supportOpen, setSupportOpen] = useState(false);
   const completedLevelNumbers: number[] = [];
   if (progress.finalTestResult?.passed) completedLevelNumbers.push(1);
   for (let n = 2; n <= 20; n++) {
@@ -112,6 +114,28 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
           </p>
         </div>
       </div>
+
+      {/* Gentle Optional Parent Support Card (hidden on print) */}
+      <div className="print:hidden bg-gradient-to-r from-rose-50 to-amber-50/70 border border-rose-200 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="text-center sm:text-left">
+          <div className="text-xs font-extrabold text-[#103B2E]">
+            MashaAllah! Kya aapke bacche ko Qaidah Perfect pasand aaya?
+          </div>
+          <p className="text-[11px] text-slate-600 mt-0.5">
+            Yeh app 100% Free hai. Agar aap is project ko aage badhane mein madad karna chahein toh optional Hadiyah / UPI support kar sakte hain.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setSupportOpen(true)}
+          className="inline-flex items-center gap-1.5 bg-[#145A42] hover:bg-[#103B2E] text-white text-xs font-extrabold px-4 py-2.5 rounded-xl shrink-0 shadow-sm"
+        >
+          <Heart className="w-3.5 h-3.5 fill-current text-rose-300" />
+          <span>Support via UPI</span>
+        </button>
+      </div>
+
+      <SupportModal open={supportOpen} onClose={() => setSupportOpen(false)} />
     </div>
   );
 };
