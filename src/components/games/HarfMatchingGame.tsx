@@ -136,27 +136,31 @@ export const HarfMatchingGame: React.FC<HarfMatchingGameProps> = ({
   }
 
   return (
-    <div className="max-w-3xl mx-auto space-y-5">
+    <div className="max-w-3xl mx-auto space-y-3">
       <CelebrationOverlay triggerKey={celebrationKey} reducedMotion={reducedMotion} />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 pr-10">
         <button
-          onClick={onBack}
+          onClick={() => {
+            clearScreenResult('harf_matching');
+            onBack();
+          }}
           className="inline-flex items-center gap-1.5 text-sm font-bold text-[#145A42] hover:underline"
         >
           <ArrowLeft className="w-4 h-4" /> Back to Level
         </button>
 
-        <div className="flex items-center gap-2 text-xs">
+        <div className="flex items-center gap-1.5 text-xs bg-white/90 border border-slate-200 rounded-xl px-2 py-1">
           <span className="font-bold text-slate-600">Pairs:</span>
           {[5, 6, 8, 10].map((cnt) => (
             <button
               key={cnt}
+              type="button"
               onClick={() => handleRetry(cnt)}
-              className={`px-2.5 py-1 rounded-lg font-bold border ${
+              className={`px-2.5 py-0.5 rounded-lg font-bold border transition ${
                 pairCount === cnt
                   ? 'bg-[#145A42] text-white border-[#145A42]'
-                  : 'bg-white text-slate-600 border-slate-200'
+                  : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-[#145A42]'
               }`}
             >
               {cnt}
@@ -165,24 +169,20 @@ export const HarfMatchingGame: React.FC<HarfMatchingGameProps> = ({
         </div>
       </div>
 
-      <div className="bg-white rounded-3xl border border-emeraldBrand/15 p-6 md:p-8 shadow-sm space-y-5">
+      <div className="bg-white rounded-3xl border border-emeraldBrand/15 p-4 sm:p-6 shadow-sm space-y-3">
         <div className="text-center">
-          <span className="text-xs font-extrabold uppercase tracking-wider text-[#D6AD55]">
-            GAME 03 – HARF MATCHING
+          <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#D6AD55]">
+            GAME 03 – HARF MATCHING ({matchedIds.length}/{roundLetters.length})
           </span>
-          <h2 className="text-xl font-extrabold text-[#103B2E] mt-1">
+          <h2 className="text-base sm:text-lg font-extrabold text-[#103B2E]">
             Arabic Harf ko Roman Urdu Naam se Milayein
           </h2>
-          <p className="text-xs text-slate-500 mt-1">
-            Desktop par Drag & Drop karein ya Mobile par dono par Tap karein ({matchedIds.length}/
-            {roundLetters.length} matched)
-          </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-4 sm:gap-8">
-          <div className="space-y-2.5">
-            <div className="text-xs font-extrabold text-center text-[#145A42] uppercase">
-              Column A (Arabic)
+        <div className="grid grid-cols-2 gap-3 sm:gap-6 items-start">
+          <div className="space-y-2">
+            <div className="h-5 flex items-center justify-center text-[11px] font-extrabold text-[#145A42] uppercase whitespace-nowrap">
+              Arabic
             </div>
             {leftColumn.map((item) => {
               const isMatched = matchedIds.includes(item.id);
@@ -212,9 +212,9 @@ export const HarfMatchingGame: React.FC<HarfMatchingGameProps> = ({
             })}
           </div>
 
-          <div className="space-y-2.5">
-            <div className="text-xs font-extrabold text-center text-[#145A42] uppercase">
-              Column B (Roman Urdu)
+          <div className="space-y-2">
+            <div className="h-5 flex items-center justify-center text-[11px] font-extrabold text-[#145A42] uppercase whitespace-nowrap">
+              Naam
             </div>
             {rightColumn.map((item) => {
               const isMatched = matchedIds.includes(item.id);

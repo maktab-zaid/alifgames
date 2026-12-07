@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, CheckCircle2, Info, RotateCcw, Volume2 } from 'lucide-react';
-import { GameResultPayload, LevelActivity } from '../../types/qaidah';
+import { GameResultPayload, LearningMode, LevelActivity } from '../../types/qaidah';
 import { useQuestionEngine } from '../../hooks/useQuestionEngine';
 import { CelebrationOverlay } from '../CelebrationOverlay';
 import { calculateStars, GameResultScreen } from './GameResultScreen';
@@ -14,6 +14,7 @@ import {
 interface UniversalQuizGameProps {
   levelTitle: string;
   activity: LevelActivity;
+  learningMode?: LearningMode;
   volume: number;
   muted: boolean;
   reducedMotion: boolean;
@@ -26,6 +27,7 @@ interface UniversalQuizGameProps {
 export const UniversalQuizGame: React.FC<UniversalQuizGameProps> = ({
   levelTitle,
   activity,
+  learningMode = 'kids',
   volume,
   muted,
   reducedMotion,
@@ -61,6 +63,7 @@ export const UniversalQuizGame: React.FC<UniversalQuizGameProps> = ({
     storageKey: activity.id,
     volume,
     muted,
+    learningMode,
     onFinish: (correctCount, incorrectCount) => {
       stopSpeech();
       const total = questions.length;
@@ -176,16 +179,19 @@ export const UniversalQuizGame: React.FC<UniversalQuizGameProps> = ({
           <ArrowLeft className="w-4 h-4" /> Back to Level
         </button>
 
-        <div className="bg-white rounded-3xl border border-emeraldBrand/15 p-6 md:p-8 shadow-sm space-y-5">
+        <div className="bg-white rounded-3xl border border-emeraldBrand/15 p-4 sm:p-6 shadow-sm space-y-4">
           <div className="text-center">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-[#D6AD55]">
-              {activity.title}
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#D6AD55]">
+              {activity.title} ({matchedIds.length}/{pairs.length})
             </span>
-            <h2 className="text-xl font-extrabold text-[#103B2E] mt-1">{activity.instructions}</h2>
+            <h2 className="text-base sm:text-lg font-extrabold text-[#103B2E] mt-0.5">{activity.instructions}</h2>
           </div>
 
-          <div className="grid grid-cols-2 gap-4 sm:gap-8">
-            <div className="space-y-2.5">
+          <div className="grid grid-cols-2 gap-3 sm:gap-6 items-start">
+            <div className="space-y-2">
+              <div className="h-5 flex items-center justify-center text-[11px] font-extrabold text-[#145A42] uppercase whitespace-nowrap">
+                Arabic
+              </div>
               {leftPairs.map((p) => {
                 const done = matchedIds.includes(p.id);
                 const sel = selectedLeft === p.id;
@@ -200,7 +206,7 @@ export const UniversalQuizGame: React.FC<UniversalQuizGameProps> = ({
                     }}
                     onClick={() => !done && setSelectedLeft(p.id)}
                     disabled={done}
-                    className={`w-full py-3.5 px-4 rounded-2xl border-2 font-arabic text-3xl flex items-center justify-center transition touch-manipulation ${
+                    className={`w-full h-14 sm:h-16 px-3 rounded-2xl border-2 font-arabic text-2xl sm:text-3xl flex items-center justify-center transition touch-manipulation focus:outline-none ${
                       done
                         ? 'bg-[#E9F5EE] border-[#145A42]/40 text-[#145A42] opacity-70'
                         : sel
@@ -214,7 +220,10 @@ export const UniversalQuizGame: React.FC<UniversalQuizGameProps> = ({
               })}
             </div>
 
-            <div className="space-y-2.5">
+            <div className="space-y-2">
+              <div className="h-5 flex items-center justify-center text-[11px] font-extrabold text-[#145A42] uppercase whitespace-nowrap">
+                Jawab
+              </div>
               {rightPairs.map((p) => {
                 const done = matchedIds.includes(p.id);
                 return (
@@ -229,14 +238,14 @@ export const UniversalQuizGame: React.FC<UniversalQuizGameProps> = ({
                     }}
                     onClick={() => selectedLeft && handleMatchAttempt(selectedLeft, p.id)}
                     disabled={done}
-                    className={`w-full py-4 px-4 rounded-2xl border-2 font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition touch-manipulation ${
+                    className={`w-full h-14 sm:h-16 px-3 rounded-2xl border-2 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition touch-manipulation focus:outline-none ${
                       done
                         ? 'bg-[#E9F5EE] border-[#145A42]/40 text-[#145A42]'
                         : 'bg-white border-slate-200 hover:border-[#D6AD55] text-[#103B2E]'
                     }`}
                   >
-                    {done && <CheckCircle2 className="w-4 h-4 text-[#145A42]" />}
-                    <span>{p.roman}</span>
+                    {done && <CheckCircle2 className="w-4 h-4 text-[#145A42] shrink-0" />}
+                    <span className="line-clamp-2 text-center leading-tight">{p.roman}</span>
                   </button>
                 );
               })}

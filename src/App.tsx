@@ -247,22 +247,37 @@ export function App() {
     setProgress(recordFinalTestResult(user.id, sessionKey, correct, total));
   };
 
+  const [appFullscreen, setAppFullscreen] = useState<boolean>(() => {
+    try {
+      return sessionStorage.getItem('qq_app_fullscreen') === '1';
+    } catch {
+      return false;
+    }
+  });
+
   const isGameFullscreen =
     screen.name === 'game' ||
     screen.name === 'final_test' ||
     screen.name === 'generic_game' ||
     screen.name === 'generic_final_test';
 
-  const toggleBrowserFullscreen = () => {
-    try {
-      if (!document.fullscreenElement) {
-        document.documentElement.requestFullscreen?.().catch(() => {});
-      } else {
-        document.exitFullscreen?.().catch(() => {});
+  const isImmersive = appFullscreen || isGameFullscreen;
+
+  const toggleAppFullscreen = () => {
+    setAppFullscreen((prev) => {
+      const next = !prev;
+      try {
+        sessionStorage.setItem('qq_app_fullscreen', next ? '1' : '0');
+        if (next && !document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.().catch(() => {});
+        } else if (!next && document.fullscreenElement) {
+          document.exitFullscreen?.().catch(() => {});
+        }
+      } catch {
+        // ignore
       }
-    } catch {
-      // ignore
-    }
+      return next;
+    });
   };
 
   return (
@@ -271,8 +286,8 @@ export function App() {
         a11y.highContrast ? 'high-contrast' : ''
       } ${a11y.reducedMotion ? 'reduced-motion' : ''}`}
     >
-      {/* Top Navbar (hidden in Full-Screen Game Mode) */}
-      {!isGameFullscreen && (
+      {/* Top Navbar (hidden when App Full Screen or Game Mode is active) */}
+      {!isImmersive && (
         <header className="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-emeraldBrand/10">
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
           <button
@@ -298,6 +313,16 @@ export function App() {
           </button>
 
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleAppFullscreen}
+              className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-[#E9F5EE] hover:bg-[#d7efe1] text-[#145A42] border border-[#145A42]/20"
+              title="Full Screen"
+              aria-label="Full Screen"
+            >
+              <Maximize2 className="w-4 h-4" />
+            </button>
+
             <button
               type="button"
               onClick={() => setA11y((prev) => ({ ...prev, muted: !prev.muted }))}
@@ -368,20 +393,20 @@ export function App() {
       {/* Main Content */}
       <main
         className={
-          isGameFullscreen
+          isImmersive
             ? 'flex-1 w-full min-h-[100dvh] px-3 sm:px-6 py-2 sm:py-3 flex flex-col justify-center relative overflow-x-hidden'
             : 'flex-1 max-w-6xl w-full mx-auto px-4 py-4'
         }
       >
-        {isGameFullscreen && (
+        {isImmersive && (
           <button
             type="button"
-            onClick={toggleBrowserFullscreen}
-            className="fixed top-2.5 right-3 z-40 w-8 h-8 rounded-full bg-white/90 hover:bg-white border border-slate-200 text-[#103B2E] flex items-center justify-center shadow-sm transition"
-            title={isBrowserFullscreen ? 'Minimize Screen' : 'Full Screen'}
-            aria-label={isBrowserFullscreen ? 'Minimize Screen' : 'Full Screen'}
+            onClick={toggleAppFullscreen}
+            className="fixed top-2.5 right-3 z-40 w-8 h-8 rounded-full bg-white/95 hover:bg-white border border-slate-200 text-[#103B2E] flex items-center justify-center shadow-sm transition"
+            title={appFullscreen || isBrowserFullscreen ? 'Minimize Screen' : 'Full Screen'}
+            aria-label={appFullscreen || isBrowserFullscreen ? 'Minimize Screen' : 'Full Screen'}
           >
-            {isBrowserFullscreen ? (
+            {appFullscreen || isBrowserFullscreen ? (
               <Minimize2 className="w-4 h-4 text-[#145A42]" />
             ) : (
               <Maximize2 className="w-4 h-4 text-[#145A42]" />
@@ -557,6 +582,7 @@ export function App() {
           if (!lvl) return null;
           return (
             <GenericLevelHub
+              key={`gl_${lvl.id}`}
               level={lvl}
               progress={progress}
               learningMode={user.learningMode}
@@ -578,6 +604,7 @@ export function App() {
           const overrides = getAdminLevelRuleOverrides();
           return (
             <GenericLessonViewer
+              key={`gles_${lvl.id}`}
               level={lvl}
               ruleOverride={overrides[lvl.id]}
               volume={a11y.volume}
@@ -596,8 +623,10 @@ export function App() {
           const nextAct = lvl.activities[actIdx + 1];
           return (
             <UniversalQuizGame
+              key={`${lvl.id}_${act.id}`}
               levelTitle={`Level ${String(lvl.levelNumber).padStart(2, '0')}`}
               activity={act}
+              learningMode={user.learningMode}
               volume={a11y.volume}
               muted={a11y.muted}
               reducedMotion={a11y.reducedMotion}
@@ -632,6 +661,7 @@ export function App() {
           if (!lvl) return null;
           return (
             <GenericFinalTest
+              key={`gft_${lvl.id}`}
               level={lvl}
               studentName={user.fullName}
               volume={a11y.volume}
@@ -669,7 +699,7 @@ export function App() {
         )}
       </main>
 
-      {!isGameFullscreen && <FooterCredit />}
+      {!isImmersive && <FooterCredit />}
     </div>
   );
 }

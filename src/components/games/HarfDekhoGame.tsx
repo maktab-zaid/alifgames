@@ -58,6 +58,7 @@ export const HarfDekhoGame: React.FC<HarfDekhoGameProps> = ({
     storageKey: 'harf_dekho',
     volume,
     muted,
+    learningMode,
     onFinish: (correctCount, incorrectCount) => {
       const accuracy = Math.round((correctCount / questions.length) * 100);
       const payload: GameResultPayload = {

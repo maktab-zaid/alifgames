@@ -11,6 +11,7 @@ interface UseQuestionEngineOptions {
   storageKey?: string;
   volume?: number;
   muted?: boolean;
+  learningMode?: 'kids' | 'standard' | 'advanced';
   onFinish: (correctCount: number, incorrectCount: number) => void;
 }
 
@@ -19,6 +20,7 @@ export function useQuestionEngine({
   storageKey,
   volume = 0.85,
   muted = false,
+  learningMode = 'kids',
   onFinish,
 }: UseQuestionEngineOptions) {
   const sessionKey = storageKey ? `qq_qstate_${storageKey}` : null;
@@ -145,7 +147,9 @@ export function useQuestionEngine({
       }
 
       if (autoNextEnabled) {
-        const delayMs = isCorrect ? 900 : 1400;
+        const paceOffset =
+          learningMode === 'kids' ? 350 : learningMode === 'advanced' ? -250 : 0;
+        const delayMs = Math.max(450, (isCorrect ? 900 : 1400) + paceOffset);
         timerRef.current = window.setTimeout(() => {
           advanceOrFinish(nextAnswers);
         }, delayMs);
@@ -153,7 +157,7 @@ export function useQuestionEngine({
         setIsTransitioning(false);
       }
     },
-    [advanceOrFinish, answers, autoNextEnabled, clearPendingTimer, index, isTransitioning, muted, volume]
+    [advanceOrFinish, answers, autoNextEnabled, clearPendingTimer, index, isTransitioning, learningMode, muted, volume]
   );
 
   const goPrevious = useCallback(() => {
