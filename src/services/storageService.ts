@@ -369,7 +369,7 @@ export function saveLevel01Questions(requester: UserProfile | null, questions: Q
 
 export function isLevelUnlocked(progress: StudentProgress, levelNumber: number): boolean {
   if (levelNumber <= 1) return true;
-  if (levelNumber === 21) return progress.stars >= 200;
+  if (levelNumber === 21) return progress.stars >= 500;
   if (levelNumber > 21) return false;
   if (levelNumber === 2) {
     return Boolean(progress.finalTestResult?.passed);

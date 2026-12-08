@@ -3,15 +3,15 @@ import { LevelCurriculum } from '../types/qaidah';
 export const LEVEL_21_MASTERY: LevelCurriculum = {
   id: 'level-21',
   levelNumber: 21,
-  title: 'Grand Qaidah Mastery (200 ⭐)',
+  title: 'Grand Qaidah Mastery (500 ⭐)',
   takhtiNumber: 5,
   topic: 'Takhti 1–5 Mega Revision',
   objectives: [
-    '200 Stars poora karne par khulne wala Khaas Mastery Level.',
+    '500 Stars poora karne par khulne wala Khaas Mastery Level.',
     'Huruf-e-Tahajji, Murakkabat, Harakaat, Tanween, Maddah, Leen, Sukoon aur Tashdeed ka aasan mega revision.',
   ],
   ruleText:
-    'MashaAllah! Aapne 200 Stars haasil kar liye hain. Is Level 21 mein Takhti 1 se Takhti 5 tak ke sabhi aham qawaid ka mazedaar mega revision hai.',
+    'MashaAllah! Aapne 500 Stars haasil kar liye hain. Is Level 21 mein Takhti 1 se Takhti 5 tak ke sabhi aham qawaid ka mazedaar mega revision hai.',
   examples: [
     {
       id: 'l21_ex1',

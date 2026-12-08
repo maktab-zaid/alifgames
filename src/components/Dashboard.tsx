@@ -29,7 +29,7 @@ const TAKHTI_GROUPS = [
   { id: 't3', label: 'Takhti 3 • Harakaat: Zabar, Zer, Pesh (Level 09–12)', min: 9, max: 12, color: 'from-amber-50 to-orange-50 border-amber-200' },
   { id: 't4', label: 'Takhti 4 • Tanween & Maddah (Level 13–16)', min: 13, max: 16, color: 'from-pink-50 to-rose-50 border-pink-200' },
   { id: 't5', label: 'Takhti 5 • Leen, Sukoon & Tashdeed (Level 17–20)', min: 17, max: 20, color: 'from-violet-50 to-purple-50 border-violet-200' },
-  { id: 't6', label: 'Takhti 6 • Level 21 Mastery (200 ⭐) & Coming Soon', min: 21, max: 50, color: 'from-yellow-50 to-amber-50 border-amber-300' },
+  { id: 't6', label: 'Takhti 6 • Level 21 Mastery (500 ⭐) & Coming Soon', min: 21, max: 50, color: 'from-yellow-50 to-amber-50 border-amber-300' },
 ];
 
 const MODE_OPTIONS: Array<{
@@ -60,7 +60,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const progressPercent = Math.round((completedFoundationCount / 20) * 100);
   const certUnlocked = progress.stars >= 200;
   const starPct = Math.min(100, Math.round((progress.stars / 200) * 100));
-  const lvl21Unlocked = progress.stars >= 200;
+  const lvl21Unlocked = progress.stars >= 500;
   const activeModeObj = MODE_OPTIONS.find((m) => m.id === user.learningMode) || MODE_OPTIONS[0];
 
   return (
@@ -175,7 +175,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 {progress.stars} / 200 ⭐
               </span>
               <span className="text-[10px] text-slate-500 hidden sm:inline">
-                • {lvl21Unlocked ? 'Certificate & Level 21 Unlocked!' : `200 ⭐ par Certificate & Level 21 Unlock`}
+                • {lvl21Unlocked ? 'Level 21 (500 ⭐) Unlocked!' : `500 ⭐ → Level 21 Mastery`}
               </span>
             </div>
             <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden mt-1 max-w-xs">
@@ -285,8 +285,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
                               ? 'Done ✅'
                               : lvl.levelNumber === 21
                               ? unlocked
-                                ? '200 ⭐ Unlocked'
-                                : '200 ⭐ Needed'
+                                ? '500 ⭐ Unlocked'
+                                : '500 ⭐ Needed'
                               : isActiveScope
                               ? unlocked
                                 ? 'Unlocked'

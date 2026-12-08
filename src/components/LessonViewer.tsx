@@ -3,8 +3,10 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  Eraser,
   Mic,
   Pause,
+  Pencil,
   Play,
   RotateCcw,
   Square,
@@ -63,12 +65,23 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
   const autoAdvanceRef = useRef<number | null>(null);
   const [speakState, setSpeakState] = useState<'idle' | 'listening' | 'matching' | 'done'>('idle');
   const [speakFeedback, setSpeakFeedback] = useState<string>('');
+  const [speakTries, setSpeakTries] = useState<number>(0);
+  const [speakCountdown, setSpeakCountdown] = useState<number>(0);
+  const [autoRecordAfterListen, setAutoRecordAfterListen] = useState<boolean>(false);
   const micStreamRef = useRef<MediaStream | null>(null);
   const micTimerRef = useRef<number | null>(null);
+  const recognitionRef = useRef<any>(null);
+  const transcriptRef = useRef<string>('');
 
-  // Stage 1: Continuous Auto-Loop + Per-Letter Repeat Counter (1x to 100x + manual)
+  // Stage 1: Continuous Auto-Loop + 6-per-page pagination + Writing Pad
   const [isLoopingAll, setIsLoopingAll] = useState(true);
   const [loopIdx, setLoopIdx] = useState(0);
+  const [stage1Page, setStage1Page] = useState(0);
+  const [showAllLetters, setShowAllLetters] = useState(false);
+  const [stage1Mode, setStage1Mode] = useState<'read' | 'write'>('read');
+  const [writeIndex, setWriteIndex] = useState(0);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const isDrawingRef = useRef(false);
   const [repeatCount, setRepeatCount] = useState<number>(1);
   const [repeatRemaining, setRepeatRemaining] = useState<number>(0);
   const loopTimerRef = useRef<number | null>(null);
@@ -76,7 +89,21 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
   const currentLesson = lessons.find((l) => l.stageNumber === stage);
   const currentLetter = activeLetters[letterIndex] || activeLetters[0];
 
-  // Stop speech only on unmount
+  // Sync 6-letter page with auto-loop index when not showing all
+  useEffect(() => {
+    if (stage === 1 && isLoopingAll && !showAllLetters) {
+      setStage1Page(Math.floor(loopIdx / 6));
+    }
+  }, [stage, isLoopingAll, loopIdx, showAllLetters]);
+
+  // Reset Stage 2 speech tries when letter changes
+  useEffect(() => {
+    setSpeakTries(0);
+    setSpeakFeedback('');
+    setSpeakState('idle');
+  }, [letterIndex]);
+
+  // Stop speech & mic on unmount
   useEffect(() => {
     return () => {
       stopSpeech();
@@ -84,6 +111,11 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
       if (micTimerRef.current) window.clearTimeout(micTimerRef.current);
       if (loopTimerRef.current) window.clearTimeout(loopTimerRef.current);
       micStreamRef.current?.getTracks().forEach((t) => t.stop());
+      try {
+        recognitionRef.current?.stop?.();
+      } catch {
+        // ignore
+      }
     };
   }, []);
 
@@ -160,45 +192,133 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
     };
   }, [stage, repeatRemaining, activeGridLetterId, muted, volume, activeLetters]);
 
-  const stopMicAndAdvance = (hasAudioSignal: boolean) => {
+  const doesSpeechMatchLetter = (transcript: string, letter: QaidahLetter | undefined): boolean => {
+    if (!letter) return true;
+    const norm = transcript.trim().toLowerCase();
+    if (!norm) return false;
+    // Match Arabic character or its normalized Arabic/Roman name
+    const roman = letter.romanName.toLowerCase();
+    const firstPart = roman.split(/[\s/(-]+/)[0];
+    if (norm.includes(letter.arabicCharacter)) return true;
+    if (norm.includes(roman) || (firstPart.length >= 2 && norm.includes(firstPart))) return true;
+    const ARABIC_NAMES: Record<string, string[]> = {
+      alif: ['ألف', 'الف', 'ا'],
+      baa: ['باء', 'با', 'ب'],
+      taa: ['تاء', 'تا', 'ت'],
+      saa: ['ثاء', 'ثا', 'ث', 'thaa'],
+      jeem: ['جيم', 'ج'],
+      haa: ['حاء', 'حا', 'ح'],
+      khaa: ['خاء', 'خا', 'خ'],
+      daal: ['دال', 'د'],
+      zaal: ['ذال', 'ذ', 'dhaal'],
+      raa: ['راء', 'را', 'ر'],
+      zaa: ['زاي', 'زا', 'ز', 'zaay'],
+      seen: ['سين', 'س'],
+      sheen: ['شين', 'ش'],
+      saad: ['صاد', 'ص'],
+      daad: ['ضاد', 'ض'],
+      toa: ['طاء', 'طا', 'ط'],
+      zoa: ['ظاء', 'ظا', 'ظ'],
+      ain: ['عين', 'ع'],
+      ghain: ['غين', 'غ'],
+      faa: ['فاء', 'فا', 'ف'],
+      qaaf: ['قاف', 'ق'],
+      kaaf: ['كاف', 'ك'],
+      laam: ['لام', 'ل'],
+      meem: ['ميم', 'م'],
+      noon: ['نون', 'ن'],
+      waaw: ['واو', 'و'],
+      he: ['هاء', 'ها', 'ه'],
+      hamza: ['همزة', 'ء'],
+      yaa: ['ياء', 'يا', 'ي'],
+    };
+    const aliases = ARABIC_NAMES[letter.id] || [];
+    return aliases.some((a) => norm.includes(a));
+  };
+
+  const stopMicAndEvaluate = (gotMicSignal: boolean) => {
     if (micTimerRef.current) {
       window.clearTimeout(micTimerRef.current);
       micTimerRef.current = null;
     }
     micStreamRef.current?.getTracks().forEach((t) => t.stop());
     micStreamRef.current = null;
+    try {
+      recognitionRef.current?.stop?.();
+    } catch {
+      // ignore
+    }
+
+    const spoken = transcriptRef.current.trim();
+    const SpeechRec =
+      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
 
     setSpeakState('matching');
     micTimerRef.current = window.setTimeout(() => {
-      setSpeakState('done');
-      setSpeakFeedback(
-        hasAudioSignal
-          ? `MashaAllah! "${currentLetter?.romanName}" bilkul sahi koshish ✅`
-          : `Accha koshish! "${currentLetter?.romanName}" — aage badhte hain 👍`
-      );
-      micTimerRef.current = window.setTimeout(() => {
+      const matched = SpeechRec
+        ? spoken.length > 0 && doesSpeechMatchLetter(spoken, currentLetter)
+        : gotMicSignal;
+
+      if (matched) {
+        setSpeakState('done');
+        setSpeakFeedback(`MashaAllah! "${currentLetter?.romanName}" bilkul sahi ✅`);
+        micTimerRef.current = window.setTimeout(() => {
+          setSpeakState('idle');
+          setSpeakFeedback('');
+          if (letterIndex < activeLetters.length - 1) {
+            setLetterIndex((i) => i + 1);
+          } else {
+            stopSpeech();
+            onCompleteStage(2);
+            onChangeStage(3);
+          }
+        }, 900);
+        return;
+      }
+
+      // Mismatch or nothing clear spoken -> 3-try retry flow
+      const nextTry = speakTries + 1;
+      setSpeakTries(nextTry);
+      playTeachingAudioByKey('voice_wrong_gentle', { volume, muted });
+
+      if (nextTry < 3) {
         setSpeakState('idle');
-        setSpeakFeedback('');
-        if (letterIndex < activeLetters.length - 1) {
-          setLetterIndex((i) => i + 1);
-        } else {
-          stopSpeech();
-          onCompleteStage(2);
-          onChangeStage(3);
-        }
-      }, 950);
-    }, 650);
+        setSpeakFeedback(
+          spoken
+            ? `Galat! Aapne "${spoken}" bola. "${currentLetter?.romanName}" bolein (${nextTry}/3)`
+            : `Aawaz saaf nahi aayi — "${currentLetter?.romanName}" dobara bolein (${nextTry}/3)`
+        );
+      } else {
+        setSpeakState('done');
+        setSpeakFeedback(
+          `Koi baat nahi! Yeh "${currentLetter?.romanName}" hai — aage badhte hain 👍`
+        );
+        micTimerRef.current = window.setTimeout(() => {
+          setSpeakState('idle');
+          setSpeakFeedback('');
+          if (letterIndex < activeLetters.length - 1) {
+            setLetterIndex((i) => i + 1);
+          } else {
+            stopSpeech();
+            onCompleteStage(2);
+            onChangeStage(3);
+          }
+        }, 1200);
+      }
+    }, 550);
   };
 
   const handleStartSpeaking = async () => {
     if (speakState === 'listening') {
-      stopMicAndAdvance(true);
+      stopMicAndEvaluate(true);
       return;
     }
     if (speakState !== 'idle') return;
     stopSpeech();
+    transcriptRef.current = '';
     setSpeakFeedback('');
     setSpeakState('listening');
+    setSpeakCountdown(3);
 
     let gotMic = false;
     try {
@@ -211,27 +331,59 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
       gotMic = false;
     }
 
+    const SpeechRec =
+      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (SpeechRec) {
+      try {
+        const rec = new SpeechRec();
+        rec.lang = 'ar-SA';
+        rec.interimResults = true;
+        rec.maxAlternatives = 3;
+        rec.onresult = (event: any) => {
+          let text = '';
+          for (let i = 0; i < event.results.length; i++) {
+            text += ' ' + (event.results[i][0]?.transcript || '');
+          }
+          transcriptRef.current = text.trim();
+        };
+        rec.onerror = () => {};
+        rec.start();
+        recognitionRef.current = rec;
+      } catch {
+        // ignore
+      }
+    }
+
+    const cd1 = window.setTimeout(() => setSpeakCountdown(2), 1000);
+    const cd2 = window.setTimeout(() => setSpeakCountdown(1), 2000);
     micTimerRef.current = window.setTimeout(() => {
-      stopMicAndAdvance(gotMic);
-    }, 2000);
+      window.clearTimeout(cd1);
+      window.clearTimeout(cd2);
+      setSpeakCountdown(0);
+      stopMicAndEvaluate(gotMic);
+    }, 3200);
   };
 
-  // STAGE 1: Play Admin-recorded Lesson 01 Intro if uploaded
-  useEffect(() => {
-    if (stage === 1 && currentLesson && !muted) {
-      setIsPaused(false);
-      playTeachingAudioByKey('lesson_01_intro', { volume, muted });
-    }
-  }, [stage, currentLesson, muted, volume]);
-
-  // STAGE 2: Automatically play Admin-recorded audio for the letter if uploaded
+  // STAGE 2: Automatically play Admin-recorded audio for the letter (and optionally auto-start 3s mic)
   useEffect(() => {
     if (stage === 2 && currentLetter) {
       let cancelled = false;
       setVoiceSourceLabel('loading');
-      speakLetterTeachingAudio(currentLetter, { volume, muted, userInitiated: false }).then((res) => {
+      speakLetterTeachingAudio(currentLetter, {
+        volume,
+        muted,
+        userInitiated: false,
+        onEnded: () => {
+          if (!cancelled && autoRecordAfterListen) {
+            handleStartSpeaking();
+          }
+        },
+      }).then((res) => {
         if (!cancelled) {
           setVoiceSourceLabel(res.source);
+          if (res.source !== 'recorded_audio' && autoRecordAfterListen) {
+            handleStartSpeaking();
+          }
         }
       });
 
@@ -247,7 +399,7 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
         if (autoAdvanceRef.current) window.clearTimeout(autoAdvanceRef.current);
       };
     }
-  }, [stage, currentLetter, letterIndex, volume, muted, autoAdvanceLetters, activeLetters.length]);
+  }, [stage, currentLetter, letterIndex, volume, muted, autoAdvanceLetters, autoRecordAfterListen, activeLetters.length]);
 
   // STAGE 3: Quick Revision with Auto Next & Auto Voice
   const revisionPool = useMemo(() => {
@@ -388,71 +540,279 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
 
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <p className="text-xs font-bold text-slate-500">
-                Hurufe Tahajji (Auto-Play chalu hai — kisi bhi harf par tap karke Repeat set karein):
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setRepeatRemaining(0);
-                  if (isLoopingAll) {
-                    stopSpeech();
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setStage1Mode('read')}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border transition ${
+                    stage1Mode === 'read'
+                      ? 'bg-[#145A42] text-white border-[#145A42]'
+                      : 'bg-white text-[#103B2E] border-slate-200'
+                  }`}
+                >
+                  📖 Padhein (6/Page)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
                     setIsLoopingAll(false);
-                  } else {
-                    setIsLoopingAll(true);
-                  }
-                }}
-                className={`inline-flex items-center gap-1.5 text-xs font-extrabold px-3.5 py-1.5 rounded-xl border transition ${
-                  isLoopingAll
-                    ? 'bg-rose-50 text-rose-700 border-rose-200'
-                    : 'bg-[#145A42] text-white border-[#145A42]'
-                }`}
-              >
-                {isLoopingAll ? (
-                  <>
-                    <Pause className="w-3.5 h-3.5" /> Stop Auto-Play
-                  </>
-                ) : (
-                  <>
-                    <Play className="w-3.5 h-3.5 fill-current" /> Auto-Play All (ا → ي)
-                  </>
-                )}
-              </button>
-            </div>
+                    setRepeatRemaining(0);
+                    stopSpeech();
+                    setStage1Mode('write');
+                  }}
+                  className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-extrabold border transition ${
+                    stage1Mode === 'write'
+                      ? 'bg-[#D6AD55] text-[#103B2E] border-[#D6AD55]'
+                      : 'bg-white text-[#103B2E] border-slate-200'
+                  }`}
+                >
+                  <Pencil className="w-3.5 h-3.5" /> Likhein (Writing Pad)
+                </button>
+              </div>
 
-            <div
-              dir="rtl"
-              className="grid grid-cols-4 sm:grid-cols-7 gap-2.5 bg-[#F7F9F6] p-4 rounded-2xl border border-slate-200"
-            >
-              {activeLetters.map((letter, idx) => {
-                const highlighted = activeGridLetterId === letter.id;
-                return (
+              {stage1Mode === 'read' && (
+                <div className="flex flex-wrap items-center gap-1.5">
                   <button
-                    key={letter.id}
+                    type="button"
+                    onClick={() => setShowAllLetters((v) => !v)}
+                    className="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-[#103B2E]"
+                  >
+                    {showAllLetters ? '6/Page View' : `Show All (${activeLetters.length})`}
+                  </button>
+                  <button
                     type="button"
                     onClick={() => {
-                      setIsLoopingAll(false);
                       setRepeatRemaining(0);
-                      setLoopIdx(idx);
-                      setActiveGridLetterId(letter.id);
-                      speakLetterTeachingAudio(letter, { volume, muted, userInitiated: true });
+                      if (isLoopingAll) {
+                        stopSpeech();
+                        setIsLoopingAll(false);
+                      } else {
+                        setLoopIdx(0);
+                        setStage1Page(0);
+                        setIsLoopingAll(true);
+                      }
                     }}
-                    className={`rounded-xl py-3 px-2 flex flex-col items-center justify-center border transition ${
-                      highlighted
-                        ? 'bg-[#E9F5EE] border-[#145A42] ring-2 ring-[#D6AD55]'
-                        : 'bg-white hover:bg-[#E9F5EE] border-slate-200 hover:border-[#145A42]'
+                    className={`inline-flex items-center gap-1.5 text-xs font-extrabold px-3.5 py-1.5 rounded-xl border transition ${
+                      isLoopingAll
+                        ? 'bg-rose-50 text-rose-700 border-rose-200'
+                        : 'bg-[#145A42] text-white border-[#145A42]'
                     }`}
                   >
-                    <span className="font-arabic text-3xl text-[#103B2E]">
-                      {letter.arabicCharacter}
-                    </span>
-                    <span className="text-[11px] font-bold text-[#145A42] mt-1">
-                      {letter.romanName}
-                    </span>
+                    {isLoopingAll ? (
+                      <>
+                        <Pause className="w-3.5 h-3.5" /> Stop Auto-Play
+                      </>
+                    ) : (
+                      <>
+                        <Play className="w-3.5 h-3.5 fill-current" /> Auto-Play (ا → ي)
+                      </>
+                    )}
                   </button>
-                );
-              })}
+                </div>
+              )}
             </div>
+
+            {stage1Mode === 'write' ? (() => {
+              const writeLetter = activeLetters[writeIndex] || activeLetters[0];
+              const clearCanvas = () => {
+                const c = canvasRef.current;
+                if (!c) return;
+                const ctx = c.getContext('2d');
+                if (ctx) ctx.clearRect(0, 0, c.width, c.height);
+              };
+              const getPos = (e: React.PointerEvent<HTMLCanvasElement>) => {
+                const c = canvasRef.current!;
+                const rect = c.getBoundingClientRect();
+                return {
+                  x: ((e.clientX - rect.left) / rect.width) * c.width,
+                  y: ((e.clientY - rect.top) / rect.height) * c.height,
+                };
+              };
+              return (
+                <div className="bg-[#F7F9F6] border-2 border-[#D6AD55]/50 rounded-2xl p-4 space-y-3 text-center">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-extrabold text-[#145A42]">
+                      Harf {writeIndex + 1} / {activeLetters.length}: "{writeLetter.romanName}" Likhein
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => speakLetterTeachingAudio(writeLetter, { volume, muted, userInitiated: true })}
+                      className="inline-flex items-center gap-1 text-xs font-bold bg-[#E9F5EE] text-[#145A42] px-3 py-1 rounded-lg"
+                    >
+                      <Volume2 className="w-3.5 h-3.5" /> Suno
+                    </button>
+                  </div>
+
+                  <div className="relative mx-auto w-full max-w-sm h-52 bg-white rounded-2xl border-2 border-dashed border-[#145A42]/40 overflow-hidden select-none">
+                    <div
+                      dir="rtl"
+                      className="absolute inset-0 flex items-center justify-center font-arabic text-[8rem] text-slate-200 pointer-events-none leading-none"
+                    >
+                      {writeLetter.arabicCharacter}
+                    </div>
+                    <canvas
+                      ref={canvasRef}
+                      width={360}
+                      height={208}
+                      style={{ touchAction: 'none' }}
+                      className="relative z-10 w-full h-full cursor-crosshair"
+                      onPointerDown={(e) => {
+                        const c = canvasRef.current;
+                        if (!c) return;
+                        const ctx = c.getContext('2d');
+                        if (!ctx) return;
+                        isDrawingRef.current = true;
+                        const pos = getPos(e);
+                        ctx.beginPath();
+                        ctx.moveTo(pos.x, pos.y);
+                        ctx.lineWidth = 8;
+                        ctx.lineCap = 'round';
+                        ctx.strokeStyle = '#145A42';
+                      }}
+                      onPointerMove={(e) => {
+                        if (!isDrawingRef.current || !canvasRef.current) return;
+                        const ctx = canvasRef.current.getContext('2d');
+                        if (!ctx) return;
+                        const pos = getPos(e);
+                        ctx.lineTo(pos.x, pos.y);
+                        ctx.stroke();
+                      }}
+                      onPointerUp={() => {
+                        isDrawingRef.current = false;
+                      }}
+                      onPointerLeave={() => {
+                        isDrawingRef.current = false;
+                      }}
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <button
+                      type="button"
+                      onClick={clearCanvas}
+                      className="inline-flex items-center gap-1 text-xs font-bold bg-white border border-slate-200 px-3.5 py-2 rounded-xl text-slate-700"
+                    >
+                      <Eraser className="w-3.5 h-3.5" /> Clear
+                    </button>
+                    <button
+                      type="button"
+                      disabled={writeIndex === 0}
+                      onClick={() => {
+                        clearCanvas();
+                        setWriteIndex((i) => Math.max(0, i - 1));
+                      }}
+                      className="px-3.5 py-2 rounded-xl text-xs font-bold bg-white border border-slate-200 disabled:opacity-40"
+                    >
+                      ◀ Pichhla
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        clearCanvas();
+                        if (writeIndex < activeLetters.length - 1) {
+                          const nextI = writeIndex + 1;
+                          setWriteIndex(nextI);
+                          speakLetterTeachingAudio(activeLetters[nextI], { volume, muted });
+                        } else {
+                          setStage1Mode('read');
+                          setShowAllLetters(true);
+                        }
+                      }}
+                      className="px-4 py-2 rounded-xl text-xs font-extrabold bg-[#145A42] text-white shadow"
+                    >
+                      {writeIndex < activeLetters.length - 1 ? 'Done & Next Harf ➔' : 'Finish Writing ✅'}
+                    </button>
+                  </div>
+                </div>
+              );
+            })() : (() => {
+              const totalPages = Math.ceil(activeLetters.length / 6);
+              const visibleLetters = showAllLetters
+                ? activeLetters
+                : activeLetters.slice(stage1Page * 6, stage1Page * 6 + 6);
+              return (
+                <>
+                  <div
+                    dir="rtl"
+                    className={`grid gap-2.5 bg-[#F7F9F6] p-4 rounded-2xl border border-slate-200 ${
+                      showAllLetters ? 'grid-cols-4 sm:grid-cols-7' : 'grid-cols-3 sm:grid-cols-6'
+                    }`}
+                  >
+                    {visibleLetters.map((letter) => {
+                      const idx = activeLetters.findIndex((l) => l.id === letter.id);
+                      const highlighted = activeGridLetterId === letter.id;
+                      return (
+                        <button
+                          key={letter.id}
+                          type="button"
+                          onClick={() => {
+                            setIsLoopingAll(false);
+                            setRepeatRemaining(0);
+                            setLoopIdx(idx);
+                            setActiveGridLetterId(letter.id);
+                            speakLetterTeachingAudio(letter, { volume, muted, userInitiated: true });
+                          }}
+                          className={`rounded-xl py-3 px-2 flex flex-col items-center justify-center border transition ${
+                            highlighted
+                              ? 'bg-[#E9F5EE] border-[#145A42] ring-2 ring-[#D6AD55]'
+                              : 'bg-white hover:bg-[#E9F5EE] border-slate-200 hover:border-[#145A42]'
+                          }`}
+                        >
+                          <span className="font-arabic text-3xl text-[#103B2E]">
+                            {letter.arabicCharacter}
+                          </span>
+                          <span className="text-[11px] font-bold text-[#145A42] mt-1">
+                            {letter.romanName}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {!showAllLetters && (
+                    <div className="flex items-center justify-between mt-2.5">
+                      <button
+                        type="button"
+                        disabled={stage1Page === 0}
+                        onClick={() => setStage1Page((p) => Math.max(0, p - 1))}
+                        className="text-xs font-bold bg-white border border-slate-200 px-3 py-1.5 rounded-xl disabled:opacity-40"
+                      >
+                        ◀ Page {stage1Page + 1} / {totalPages}
+                      </button>
+                      <div className="flex gap-1">
+                        {Array.from({ length: totalPages }).map((_, pIdx) => (
+                          <button
+                            key={pIdx}
+                            type="button"
+                            onClick={() => setStage1Page(pIdx)}
+                            className={`w-6 h-6 rounded-full text-[11px] font-extrabold ${
+                              stage1Page === pIdx
+                                ? 'bg-[#145A42] text-white'
+                                : 'bg-slate-100 text-slate-600'
+                            }`}
+                          >
+                            {pIdx + 1}
+                          </button>
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (stage1Page < totalPages - 1) {
+                            setStage1Page((p) => p + 1);
+                          } else {
+                            setShowAllLetters(true);
+                          }
+                        }}
+                        className="text-xs font-extrabold bg-[#E9F5EE] text-[#145A42] px-3 py-1.5 rounded-xl"
+                      >
+                        {stage1Page < totalPages - 1 ? 'Next 6 ▶' : 'Poora Dekhein (28) ✓'}
+                      </button>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
 
             {/* Per-Letter Repeat Controls (1x to 100x + Manual Input) */}
             {activeGridLetterId && (() => {
@@ -615,8 +975,14 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
                     volume,
                     muted,
                     userInitiated: true,
+                    onEnded: () => {
+                      if (autoRecordAfterListen) handleStartSpeaking();
+                    },
                   });
                   setVoiceSourceLabel(res.source);
+                  if (res.source !== 'recorded_audio' && autoRecordAfterListen) {
+                    handleStartSpeaking();
+                  }
                 }}
                 className="inline-flex items-center gap-2 bg-[#145A42] hover:bg-[#103B2E] text-white font-bold px-5 py-3 rounded-xl text-sm shadow"
               >
@@ -637,20 +1003,38 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
               >
                 {speakState === 'listening' ? (
                   <>
-                    <Square className="w-4 h-4 fill-current" /> Sun rahe hain... (Stop)
+                    <Square className="w-4 h-4 fill-current" /> Boliye ({speakCountdown || 3}s)...
                   </>
                 ) : speakState === 'matching' ? (
                   <span>Awaaz Match ho rahi hai...</span>
                 ) : (
                   <>
-                    <Mic className="w-4 h-4" /> Bolo (Record &amp; Next)
+                    <Mic className="w-4 h-4" /> Bolo (3s Auto-Match)
                   </>
                 )}
               </button>
             </div>
 
+            <div className="mt-3 flex justify-center">
+              <label className="inline-flex items-center gap-1.5 text-xs font-bold text-[#145A42] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={autoRecordAfterListen}
+                  onChange={(e) => setAutoRecordAfterListen(e.target.checked)}
+                  className="accent-[#145A42]"
+                />
+                Suno ke baad Auto-Record chalu karein (3s)
+              </label>
+            </div>
+
             {speakFeedback && (
-              <div className="mt-3 inline-block bg-emerald-100 text-[#103B2E] border border-emerald-300 text-xs font-extrabold px-4 py-2 rounded-full">
+              <div
+                className={`mt-3 inline-block border text-xs font-extrabold px-4 py-2 rounded-full ${
+                  speakState === 'done'
+                    ? 'bg-emerald-100 text-[#103B2E] border-emerald-300'
+                    : 'bg-amber-100 text-amber-900 border-amber-300'
+                }`}
+              >
                 {speakFeedback}
               </div>
             )}

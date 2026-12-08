@@ -21,6 +21,42 @@ let cloudAudioCache: Record<string, CloudAudioRecord> = {};
 let cloudConfigured = false;
 let currentAudioElement: HTMLAudioElement | null = null;
 const AUDIO_ALIAS_KEY = 'qq_audio_aliases_v1';
+const CUSTOM_PAGE_AUDIO_KEY = 'qq_custom_page_audio_v1';
+
+export type TargetAudioScreen =
+  | 'welcome'
+  | 'dashboard'
+  | 'level01'
+  | 'lesson'
+  | 'game'
+  | 'final_test'
+  | 'certificate';
+
+export interface CustomPageAudioRule {
+  id: string;
+  itemKey: string;
+  title: string;
+  spokenText: string;
+  targetScreen: TargetAudioScreen;
+}
+
+export function getCustomPageAudioRules(): CustomPageAudioRule[] {
+  try {
+    const raw = localStorage.getItem(CUSTOM_PAGE_AUDIO_KEY);
+    return raw ? (JSON.parse(raw) as CustomPageAudioRule[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveCustomPageAudioRules(rules: CustomPageAudioRule[]): CustomPageAudioRule[] {
+  try {
+    localStorage.setItem(CUSTOM_PAGE_AUDIO_KEY, JSON.stringify(rules));
+  } catch {
+    // ignore
+  }
+  return rules;
+}
 
 export function getAudioAliasMap(): Record<string, string> {
   try {

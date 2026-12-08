@@ -22,11 +22,15 @@ import {
 import { UserProfile } from '../types/qaidah';
 import {
   CloudAudioRecord,
+  CustomPageAudioRule,
   deleteAudioFromCloudOrLocal,
   fetchCloudAudioRegistry,
   getAudioAliasMap,
+  getCustomPageAudioRules,
   getUploadedAudioUrl,
+  saveCustomPageAudioRules,
   setAudioAlias,
+  TargetAudioScreen,
   uploadAudioToCloudOrLocal,
 } from '../services/audioService';
 
@@ -35,8 +39,12 @@ interface AudioManagerProps {
 }
 
 export const AudioManager: React.FC<AudioManagerProps> = ({ user }) => {
-  const [section, setSection] = useState<'letter' | 'lesson' | 'word' | 'instruction' | 'question'>('letter');
+  const [section, setSection] = useState<'letter' | 'lesson' | 'word' | 'instruction' | 'question' | 'custom'>('letter');
   const [searchQuery, setSearchQuery] = useState('');
+  const [customRules, setCustomRules] = useState<CustomPageAudioRule[]>(() => getCustomPageAudioRules());
+  const [newRuleTitle, setNewRuleTitle] = useState('');
+  const [newRuleText, setNewRuleText] = useState('');
+  const [newRuleScreen, setNewRuleScreen] = useState<TargetAudioScreen>('welcome');
   const [cloudItems, setCloudItems] = useState<Record<string, CloudAudioRecord>>({});
   const [localPresence, setLocalPresence] = useState<Record<string, boolean>>({});
   const [aliasMap, setAliasMap] = useState<Record<string, string>>(() => getAudioAliasMap());
@@ -67,6 +75,15 @@ export const AudioManager: React.FC<AudioManagerProps> = ({ user }) => {
     refreshRegistry();
   }, []);
 
+  const customCatalogItems: AudioCatalogItem[] = customRules.map((r) => ({
+    itemKey: r.itemKey,
+    category: 'instruction',
+    levelNumber: 0,
+    arabicText: '📢',
+    title: `${r.title} (${r.spokenText})`,
+    subtitle: `Page: ${r.targetScreen}`,
+  }));
+
   const baseItems =
     section === 'letter'
       ? LETTER_AUDIO_ITEMS
@@ -76,7 +93,9 @@ export const AudioManager: React.FC<AudioManagerProps> = ({ user }) => {
       ? WORD_AUDIO_ITEMS
       : section === 'instruction'
       ? INSTRUCTION_AUDIO_ITEMS
-      : QUESTION_AUDIO_ITEMS;
+      : section === 'question'
+      ? QUESTION_AUDIO_ITEMS
+      : customCatalogItems;
 
   const qLower = searchQuery.trim().toLowerCase();
   const items = qLower
@@ -131,6 +150,7 @@ export const AudioManager: React.FC<AudioManagerProps> = ({ user }) => {
             { id: 'word', label: `Words & Reading (${WORD_AUDIO_ITEMS.length})` },
             { id: 'instruction', label: `Instructions & Voices (${INSTRUCTION_AUDIO_ITEMS.length})` },
             { id: 'question', label: `Questions L02–L21 (${QUESTION_AUDIO_ITEMS.length})` },
+            { id: 'custom', label: `Custom Page Voices (${customRules.length})` },
           ].map((t) => (
             <button
               key={t.id}
@@ -154,6 +174,67 @@ export const AudioManager: React.FC<AudioManagerProps> = ({ user }) => {
           className="text-xs border border-slate-200 rounded-xl px-3 py-2 bg-white w-full sm:w-56 focus:outline-none focus:border-[#145A42]"
         />
       </div>
+
+      {section === 'custom' && (
+        <div className="bg-white rounded-2xl border border-[#D6AD55]/60 p-4 space-y-3 shadow-sm">
+          <div className="text-xs font-extrabold text-[#103B2E]">
+            Naya Custom Page Voice Banayein (Jis Page Par Chahein Apni Aawaz Lagayein)
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <input
+              type="text"
+              value={newRuleTitle}
+              onChange={(e) => setNewRuleTitle(e.target.value)}
+              placeholder="Title (e.g. Fullscreen Help)"
+              className="text-xs border border-slate-200 rounded-xl px-3 py-2"
+            />
+            <input
+              type="text"
+              value={newRuleText}
+              onChange={(e) => setNewRuleText(e.target.value)}
+              placeholder="Kya bolwana hai (text note)"
+              className="text-xs border border-slate-200 rounded-xl px-3 py-2"
+            />
+            <select
+              value={newRuleScreen}
+              onChange={(e) => setNewRuleScreen(e.target.value as TargetAudioScreen)}
+              className="text-xs border border-slate-200 rounded-xl px-3 py-2 bg-white"
+            >
+              <option value="welcome">Welcome / Home Screen</option>
+              <option value="dashboard">Student Dashboard</option>
+              <option value="level01">Level 01 Hub</option>
+              <option value="lesson">Lesson Screen</option>
+              <option value="game">Games Screen</option>
+              <option value="final_test">Final Test Screen</option>
+              <option value="certificate">Certificate Screen</option>
+            </select>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              if (!newRuleTitle.trim()) return;
+              const id = `cp_${Date.now()}`;
+              const next: CustomPageAudioRule[] = [
+                ...customRules,
+                {
+                  id,
+                  itemKey: `custom_page_${id}`,
+                  title: newRuleTitle.trim(),
+                  spokenText: newRuleText.trim() || newRuleTitle.trim(),
+                  targetScreen: newRuleScreen,
+                },
+              ];
+              setCustomRules(saveCustomPageAudioRules(next));
+              setNewRuleTitle('');
+              setNewRuleText('');
+              setStatusMsg(`Added Custom Voice slot for "${newRuleScreen}" ✅ Ab neeche Record/Upload karein.`);
+            }}
+            className="px-4 py-2 rounded-xl bg-[#145A42] hover:bg-[#103B2E] text-white text-xs font-extrabold"
+          >
+            + Add Custom Voice Slot
+          </button>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {items.map((item) => (

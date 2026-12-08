@@ -77,6 +77,8 @@ export const INSTRUCTION_AUDIO_ITEMS: AudioCatalogItem[] = [
   { itemKey: 'voice_alhamdulillah_next_game', category: 'instruction', levelNumber: 0, arabicText: '👆', title: 'Alhamdulillah! Stage Complete – Next Game par Click Karein', subtitle: 'All Games Result Screen' },
   { itemKey: 'voice_alhamdulillah_next_level', category: 'instruction', levelNumber: 0, arabicText: '🌟', title: 'MashaAllah! Level Complete – Next Level par Click Karein', subtitle: 'Final Test Result Screen' },
   { itemKey: 'voice_wrong_gentle', category: 'instruction', levelNumber: 0, arabicText: '💡', title: 'Koi Baat Nahi – Dobara Seekhenge', subtitle: 'Wrong Answer Gentle Voice' },
+  { itemKey: 'voice_welcome_fullscreen', category: 'instruction', levelNumber: 0, arabicText: '📱', title: 'Welcome Voice – Is Website ko Full Screen Mein Chalayein', subtitle: 'Website Open / Welcome Screen' },
+  { itemKey: 'voice_idle_reminder', category: 'instruction', levelNumber: 0, arabicText: '⏰', title: '1-Minute Idle Reminder – Pyaare Bacche Apna Game Aage Badhayein', subtitle: 'After 60s Inactivity in Game' },
   ...LEVELS_02_TO_20.flatMap((lvl) =>
     lvl.activities.map((act) => ({
       itemKey: `inst_${act.id}`,

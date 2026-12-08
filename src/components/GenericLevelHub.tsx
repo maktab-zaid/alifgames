@@ -37,7 +37,8 @@ export const GenericLevelHub: React.FC<GenericLevelHubProps> = ({
   const completedGamesCount = level.activities.filter(
     (a) => Boolean(entry.gamesCompleted[a.id])
   ).length;
-  const isFinalUnlocked = completedGamesCount === level.activities.length;
+  const requiredForFinal = Math.ceil(level.activities.length * 0.7);
+  const isFinalUnlocked = completedGamesCount >= requiredForFinal;
 
   return (
     <div className="space-y-6">

@@ -31,7 +31,12 @@ import {
   saveAccessibilitySettings,
   updateUserLearningMode,
 } from './services/storageService';
-import { fetchCloudAudioRegistry } from './services/audioService';
+import {
+  fetchCloudAudioRegistry,
+  getCustomPageAudioRules,
+  TargetAudioScreen,
+} from './services/audioService';
+import { playTeachingAudioByKey } from './services/voiceService';
 import { getLevel02To20ByNumber } from './data/levelsRegistry';
 import { WelcomeScreen } from './components/WelcomeScreen';
 import { AuthScreen } from './components/AuthScreen';
@@ -103,6 +108,7 @@ export function App() {
   const [showA11y, setShowA11y] = useState(false);
   const [routeGuardMsg, setRouteGuardMsg] = useState('');
   const [authErrorMsg, setAuthErrorMsg] = useState('');
+  const [idleBanner, setIdleBanner] = useState('');
   const [isBrowserFullscreen, setIsBrowserFullscreen] = useState(
     () => typeof document !== 'undefined' && Boolean(document.fullscreenElement)
   );
@@ -114,6 +120,108 @@ export function App() {
     document.addEventListener('fullscreenchange', onFsChange);
     return () => document.removeEventListener('fullscreenchange', onFsChange);
   }, []);
+
+  // Welcome fullscreen voice once per session + Custom Page Voices on screen change
+  useEffect(() => {
+    try {
+      if (!sessionStorage.getItem('qq_welcome_fs_played')) {
+        sessionStorage.setItem('qq_welcome_fs_played', '1');
+        playTeachingAudioByKey('voice_welcome_fullscreen', {
+          volume: a11y.volume,
+          muted: a11y.muted,
+        });
+      }
+    } catch {
+      // ignore
+    }
+    const mappedScreen: TargetAudioScreen | null =
+      screen.name === 'welcome' ||
+      screen.name === 'dashboard' ||
+      screen.name === 'level01' ||
+      screen.name === 'lesson' ||
+      screen.name === 'final_test' ||
+      screen.name === 'certificate'
+        ? screen.name
+        : screen.name === 'game' || screen.name === 'generic_game'
+        ? 'game'
+        : screen.name === 'generic_lesson'
+        ? 'lesson'
+        : screen.name === 'generic_final_test'
+        ? 'final_test'
+        : null;
+    if (mappedScreen) {
+      const customRules = getCustomPageAudioRules().filter((r) => r.targetScreen === mappedScreen);
+      if (customRules.length > 0) {
+        playTeachingAudioByKey(customRules[0].itemKey, {
+          volume: a11y.volume,
+          muted: a11y.muted,
+        });
+      }
+    }
+  }, [screen.name]);
+
+  // 1-Minute (60s) Inactivity Reminder during lessons/games
+  useEffect(() => {
+    const inLearningScreen =
+      screen.name === 'lesson' ||
+      screen.name === 'game' ||
+      screen.name === 'final_test' ||
+      screen.name === 'generic_lesson' ||
+      screen.name === 'generic_game' ||
+      screen.name === 'generic_final_test';
+
+    setIdleBanner('');
+    if (!inLearningScreen) return;
+
+    let timerId: number;
+    const resetTimer = () => {
+      setIdleBanner('');
+      window.clearTimeout(timerId);
+      timerId = window.setTimeout(() => {
+        setIdleBanner('Pyaare bacche! Apna game aage badhayein aur baaki level complete karein 🌟');
+        playTeachingAudioByKey('voice_idle_reminder', {
+          volume: a11y.volume,
+          muted: a11y.muted,
+        });
+      }, 60_000);
+    };
+
+    resetTimer();
+    const events: Array<keyof WindowEventMap> = ['pointerdown', 'keydown', 'touchstart', 'click'];
+    events.forEach((ev) => window.addEventListener(ev, resetTimer, { passive: true }));
+
+    return () => {
+      window.clearTimeout(timerId);
+      events.forEach((ev) => window.removeEventListener(ev, resetTimer));
+    };
+  }, [screen.name, a11y.volume, a11y.muted]);
+
+  const LEVEL01_GAME_ORDER: Array<{ id: GameType; label: string }> = [
+    { id: 'harf_dekho', label: 'Harf Dekho' },
+    { id: 'audio_pehchano', label: 'Audio Pehchano' },
+    { id: 'harf_matching', label: 'Harf Matching' },
+    { id: 'missing_harf', label: 'Missing Harf' },
+    { id: 'harf_hunt', label: 'Harf Hunt' },
+  ];
+
+  const getNextLevel01Target = (currentGameId: GameType): { label: string; target: ScreenState } => {
+    const startIdx = LEVEL01_GAME_ORDER.findIndex((g) => g.id === currentGameId);
+    const orderedCandidates = [
+      ...LEVEL01_GAME_ORDER.slice(startIdx + 1),
+      ...LEVEL01_GAME_ORDER.slice(0, startIdx),
+    ];
+    const nextIncomplete = orderedCandidates.find((g) => !progress.gamesCompleted[g.id]);
+    if (nextIncomplete) {
+      return {
+        label: `Next Game (${nextIncomplete.label})`,
+        target: { name: 'game', gameId: nextIncomplete.id },
+      };
+    }
+    return {
+      label: 'Start Final Challenge',
+      target: { name: 'final_test' },
+    };
+  };
 
   // Persist active screen across browser refreshes (unless welcome/auth)
   useEffect(() => {
@@ -444,6 +552,18 @@ export function App() {
             {routeGuardMsg}
           </div>
         )}
+        {idleBanner && (
+          <div className="mb-3 max-w-2xl mx-auto bg-gradient-to-r from-amber-100 to-yellow-50 border-2 border-[#D6AD55] text-[#103B2E] text-xs sm:text-sm font-extrabold px-4 py-2.5 rounded-2xl shadow flex items-center justify-between gap-2 animate-pop">
+            <span>{idleBanner}</span>
+            <button
+              type="button"
+              onClick={() => setIdleBanner('')}
+              className="text-xs bg-white px-2.5 py-1 rounded-lg border border-amber-300"
+            >
+              OK
+            </button>
+          </div>
+        )}
         {screen.name === 'welcome' && (
           <WelcomeScreen
             onStartLearning={() => setScreen({ name: 'auth', tab: 'register' })}
@@ -515,81 +635,86 @@ export function App() {
           />
         )}
 
-        {screen.name === 'game' && user && screen.gameId === 'harf_dekho' && (
-          <HarfDekhoGame
-            letters={letters}
-            learningMode={user.learningMode}
-            volume={a11y.volume}
-            muted={a11y.muted}
-            reducedMotion={a11y.reducedMotion}
-            nextLabel="Next Game (Audio Pehchano)"
-            onNext={() => guardedSetScreen({ name: 'game', gameId: 'audio_pehchano' })}
-            onComplete={handleGameComplete}
-            onBack={() => guardedSetScreen({ name: 'level01' })}
-          />
-        )}
+        {screen.name === 'game' && user && screen.gameId === 'harf_dekho' && (() => {
+          const nxt = getNextLevel01Target('harf_dekho');
+          return (
+            <HarfDekhoGame
+              letters={letters}
+              learningMode={user.learningMode}
+              volume={a11y.volume}
+              muted={a11y.muted}
+              reducedMotion={a11y.reducedMotion}
+              nextLabel={nxt.label}
+              onNext={() => guardedSetScreen(nxt.target)}
+              onComplete={handleGameComplete}
+              onBack={() => guardedSetScreen({ name: 'level01' })}
+            />
+          );
+        })()}
 
-        {screen.name === 'game' && user && screen.gameId === 'audio_pehchano' && (
-          <AudioPehchanoGame
-            letters={letters}
-            initialVolume={a11y.volume}
-            initialMuted={a11y.muted}
-            reducedMotion={a11y.reducedMotion}
-            nextLabel="Next Game (Harf Matching)"
-            onNext={() => guardedSetScreen({ name: 'game', gameId: 'harf_matching' })}
-            onComplete={handleGameComplete}
-            onBack={() => guardedSetScreen({ name: 'level01' })}
-          />
-        )}
+        {screen.name === 'game' && user && screen.gameId === 'audio_pehchano' && (() => {
+          const nxt = getNextLevel01Target('audio_pehchano');
+          return (
+            <AudioPehchanoGame
+              letters={letters}
+              initialVolume={a11y.volume}
+              initialMuted={a11y.muted}
+              reducedMotion={a11y.reducedMotion}
+              nextLabel={nxt.label}
+              onNext={() => guardedSetScreen(nxt.target)}
+              onComplete={handleGameComplete}
+              onBack={() => guardedSetScreen({ name: 'level01' })}
+            />
+          );
+        })()}
 
-        {screen.name === 'game' && user && screen.gameId === 'harf_matching' && (
-          <HarfMatchingGame
-            letters={letters}
-            volume={a11y.volume}
-            muted={a11y.muted}
-            reducedMotion={a11y.reducedMotion}
-            nextLabel="Next Game (Missing Harf)"
-            onNext={() => guardedSetScreen({ name: 'game', gameId: 'missing_harf' })}
-            onComplete={handleGameComplete}
-            onBack={() => guardedSetScreen({ name: 'level01' })}
-          />
-        )}
+        {screen.name === 'game' && user && screen.gameId === 'harf_matching' && (() => {
+          const nxt = getNextLevel01Target('harf_matching');
+          return (
+            <HarfMatchingGame
+              letters={letters}
+              volume={a11y.volume}
+              muted={a11y.muted}
+              reducedMotion={a11y.reducedMotion}
+              nextLabel={nxt.label}
+              onNext={() => guardedSetScreen(nxt.target)}
+              onComplete={handleGameComplete}
+              onBack={() => guardedSetScreen({ name: 'level01' })}
+            />
+          );
+        })()}
 
-        {screen.name === 'game' && user && screen.gameId === 'missing_harf' && (
-          <MissingHarfGame
-            letters={letters}
-            volume={a11y.volume}
-            muted={a11y.muted}
-            reducedMotion={a11y.reducedMotion}
-            nextLabel="Next Game (Harf Hunt)"
-            onNext={() => guardedSetScreen({ name: 'game', gameId: 'harf_hunt' })}
-            onComplete={handleGameComplete}
-            onBack={() => guardedSetScreen({ name: 'level01' })}
-          />
-        )}
+        {screen.name === 'game' && user && screen.gameId === 'missing_harf' && (() => {
+          const nxt = getNextLevel01Target('missing_harf');
+          return (
+            <MissingHarfGame
+              letters={letters}
+              volume={a11y.volume}
+              muted={a11y.muted}
+              reducedMotion={a11y.reducedMotion}
+              nextLabel={nxt.label}
+              onNext={() => guardedSetScreen(nxt.target)}
+              onComplete={handleGameComplete}
+              onBack={() => guardedSetScreen({ name: 'level01' })}
+            />
+          );
+        })()}
 
-        {screen.name === 'game' && user && screen.gameId === 'harf_hunt' && (
-          <HarfHuntGame
-            letters={letters}
-            volume={a11y.volume}
-            muted={a11y.muted}
-            reducedMotion={a11y.reducedMotion}
-            nextLabel={
-              Object.keys(progress.gamesCompleted).length >= 5
-                ? 'Start Final Challenge'
-                : 'Level 01 Menu'
-            }
-            onNext={() =>
-              guardedSetScreen(
-                Object.keys(progress.gamesCompleted).length >= 5
-                  ? { name: 'final_test' }
-                  : { name: 'level01' }
-              )
-            }
-            onComplete={handleGameComplete}
-            onBack={() => guardedSetScreen({ name: 'level01' })}
-          />
-        )}
+        {screen.name === 'game' && user && screen.gameId === 'harf_hunt' && (() => {
+          const nxt = getNextLevel01Target('harf_hunt');
+          return (
+            <HarfHuntGame
+              letters={letters}
+              volume={a11y.volume}
+              muted={a11y.muted}
+              reducedMotion={a11y.reducedMotion}
+              nextLabel={nxt.label}
+              onNext={() => guardedSetScreen(nxt.target)}
+              onComplete={handleGameComplete}
+              onBack={() => guardedSetScreen({ name: 'level01' })}
+            />
+          );
+        })()}
 
         {screen.name === 'final_test' && user && (
           <FinalTest
@@ -646,7 +771,12 @@ export function App() {
           const actIdx = lvl ? lvl.activities.findIndex((a) => a.id === screen.activityId) : -1;
           const act = actIdx >= 0 && lvl ? lvl.activities[actIdx] : undefined;
           if (!lvl || !act) return null;
-          const nextAct = lvl.activities[actIdx + 1];
+          const lvlDoneMap = progress.levelsProgress?.[lvl.id]?.gamesCompleted || {};
+          const remainingCandidates = [
+            ...lvl.activities.slice(actIdx + 1),
+            ...lvl.activities.slice(0, actIdx),
+          ];
+          const nextAct = remainingCandidates.find((a) => !lvlDoneMap[a.id]);
           return (
             <UniversalQuizGame
               key={`${lvl.id}_${act.id}`}
@@ -694,7 +824,7 @@ export function App() {
               muted={a11y.muted}
               reducedMotion={a11y.reducedMotion}
               onNextLevel={
-                lvl.levelNumber < 20 || (lvl.levelNumber === 20 && progress.stars >= 200)
+                lvl.levelNumber < 20 || (lvl.levelNumber === 20 && progress.stars >= 500)
                   ? () =>
                       guardedSetScreen({
                         name: 'generic_level',

@@ -46,7 +46,8 @@ export const Level01Hub: React.FC<Level01HubProps> = ({
   const completedGamesCount = LEVEL_01_GAMES.filter(
     (g) => Boolean(progress.gamesCompleted[g.id])
   ).length;
-  const isFinalTestUnlocked = completedGamesCount === LEVEL_01_GAMES.length;
+  const requiredForFinal = Math.ceil(LEVEL_01_GAMES.length * 0.7);
+  const isFinalTestUnlocked = completedGamesCount >= requiredForFinal;
 
   return (
     <div className="space-y-6">
