@@ -98,10 +98,19 @@ body {
 
 @keyframes handPoint {
   0%, 100% { transform: translateY(0) scale(1); }
-  50% { transform: translateY(-6px) scale(1.15); }
+  50% { transform: translateY(-7px) scale(1.22); }
 }
 
 .animate-hand-point {
   display: inline-block;
-  animation: handPoint 0.9s ease-in-out infinite;
+  animation: handPoint 0.8s ease-in-out infinite;
+}
+
+@keyframes nextButtonWiggle {
+  0%, 100% { transform: translateY(0) scale(1); box-shadow: 0 6px 18px rgba(20, 90, 66, 0.28); }
+  50% { transform: translateY(-3px) scale(1.03); box-shadow: 0 10px 24px rgba(214, 173, 85, 0.55); }
+}
+
+.animate-next-wiggle {
+  animation: nextButtonWiggle 1.25s ease-in-out infinite;
 }

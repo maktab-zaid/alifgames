@@ -85,7 +85,7 @@ export const HarfDekhoGame: React.FC<HarfDekhoGameProps> = ({
     if (!result) {
       playTeachingAudioByKey('inst_harf_dekho', { volume, muted });
     }
-  }, [roundSeed]);
+  }, [engine.index, roundSeed, result]);
 
   const handleRetry = () => {
     clearScreenResult('harf_dekho');
@@ -190,9 +190,9 @@ export const HarfDekhoGame: React.FC<HarfDekhoGameProps> = ({
             let btnStyle =
               'bg-white border-sky-200 hover:border-[#145A42] hover:bg-sky-50/40 text-[#103B2E]';
             if (engine.feedback) {
-              if (rightOpt) {
+              if (rightOpt && (engine.feedback.isCorrect || engine.revealCorrect)) {
                 btnStyle = 'bg-[#E9F5EE] border-[#145A42] text-[#103B2E] ring-2 ring-[#145A42]/30';
-              } else if (picked) {
+              } else if (picked && !engine.feedback.isCorrect) {
                 btnStyle = 'bg-amber-50 border-amber-300 text-amber-900 animate-gentle-shake';
               } else {
                 btnStyle = 'bg-slate-50 border-slate-200 text-slate-400';

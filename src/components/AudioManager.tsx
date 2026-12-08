@@ -11,6 +11,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import {
+  ALL_AUDIO_CATALOG_ITEMS,
   AudioCatalogItem,
   INSTRUCTION_AUDIO_ITEMS,
   LESSON_AUDIO_ITEMS,
@@ -23,7 +24,9 @@ import {
   CloudAudioRecord,
   deleteAudioFromCloudOrLocal,
   fetchCloudAudioRegistry,
+  getAudioAliasMap,
   getUploadedAudioUrl,
+  setAudioAlias,
   uploadAudioToCloudOrLocal,
 } from '../services/audioService';
 
@@ -36,6 +39,7 @@ export const AudioManager: React.FC<AudioManagerProps> = ({ user }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [cloudItems, setCloudItems] = useState<Record<string, CloudAudioRecord>>({});
   const [localPresence, setLocalPresence] = useState<Record<string, boolean>>({});
+  const [aliasMap, setAliasMap] = useState<Record<string, string>>(() => getAudioAliasMap());
   const [cloudConfigured, setCloudConfigured] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
 
@@ -43,6 +47,7 @@ export const AudioManager: React.FC<AudioManagerProps> = ({ user }) => {
     const res = await fetchCloudAudioRegistry();
     setCloudConfigured(res.configured);
     setCloudItems(res.items);
+    setAliasMap(getAudioAliasMap());
 
     const localMap: Record<string, boolean> = {};
     for (const item of [
@@ -83,6 +88,10 @@ export const AudioManager: React.FC<AudioManagerProps> = ({ user }) => {
           `level ${String(it.levelNumber).padStart(2, '0')}`.includes(qLower)
       )
     : baseItems;
+
+  const availableSourceItems = ALL_AUDIO_CATALOG_ITEMS.filter(
+    (it) => Boolean(cloudItems[it.itemKey]) || Boolean(localPresence[it.itemKey])
+  );
 
   return (
     <div className="space-y-5">
@@ -154,6 +163,17 @@ export const AudioManager: React.FC<AudioManagerProps> = ({ user }) => {
             item={item}
             cloudRecord={cloudItems[item.itemKey]}
             hasLocal={Boolean(localPresence[item.itemKey])}
+            linkedTargetKey={aliasMap[item.itemKey]}
+            availableSourceItems={availableSourceItems}
+            onLinkAlias={(targetKey) => {
+              const updated = setAudioAlias(item.itemKey, targetKey);
+              setAliasMap(updated);
+              setStatusMsg(
+                targetKey
+                  ? `Linked "${item.title}" to "${targetKey}" 🔗`
+                  : `Unlinked alias for "${item.title}".`
+              );
+            }}
             onSaved={(msg) => {
               setStatusMsg(msg);
               refreshRegistry();
@@ -170,8 +190,20 @@ const AudioItemBox: React.FC<{
   item: AudioCatalogItem;
   cloudRecord?: CloudAudioRecord;
   hasLocal: boolean;
+  linkedTargetKey?: string;
+  availableSourceItems: AudioCatalogItem[];
+  onLinkAlias: (targetKey: string | null) => void;
   onSaved: (msg: string) => void;
-}> = ({ user, item, cloudRecord, hasLocal, onSaved }) => {
+}> = ({
+  user,
+  item,
+  cloudRecord,
+  hasLocal,
+  linkedTargetKey,
+  availableSourceItems,
+  onLinkAlias,
+  onSaved,
+}) => {
   const [isRecording, setIsRecording] = useState(false);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -181,7 +213,7 @@ const AudioItemBox: React.FC<{
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
 
-  const isUploaded = Boolean(cloudRecord) || hasLocal;
+  const isUploaded = Boolean(cloudRecord) || hasLocal || Boolean(linkedTargetKey);
 
   const startRecording = async () => {
     setBoxErr('');
@@ -323,7 +355,7 @@ const AudioItemBox: React.FC<{
         >
           {isUploaded ? (
             <>
-              <CheckCircle2 className="w-3.5 h-3.5" /> Audio Uploaded
+              <CheckCircle2 className="w-3.5 h-3.5" /> {linkedTargetKey ? 'Linked 🔗' : 'Audio Uploaded'}
             </>
           ) : (
             <>
@@ -352,6 +384,24 @@ const AudioItemBox: React.FC<{
             <Square className="w-3.5 h-3.5" /> Stop Recording
           </button>
         )}
+
+        <div className="w-full pt-2 border-t border-slate-100 flex items-center gap-2">
+          <span className="text-[11px] font-bold text-slate-500 shrink-0">🔗 Reuse Audio:</span>
+          <select
+            value={linkedTargetKey || ''}
+            onChange={(e) => onLinkAlias(e.target.value || null)}
+            className="flex-1 text-[11px] border border-slate-200 rounded-lg px-2 py-1.5 bg-[#F7F9F6] text-[#103B2E] focus:outline-none focus:border-[#145A42]"
+          >
+            <option value="">-- Use Own Recording --</option>
+            {availableSourceItems
+              .filter((src) => src.itemKey !== item.itemKey)
+              .map((src) => (
+                <option key={src.itemKey} value={src.itemKey}>
+                  {src.arabicText} • {src.title} ({src.itemKey})
+                </option>
+              ))}
+          </select>
+        </div>
 
         <label className="inline-flex items-center gap-1.5 text-xs font-bold bg-[#F7F9F6] hover:bg-[#E9F5EE] border border-slate-200 text-[#103B2E] px-3 py-2 rounded-xl cursor-pointer">
           <Upload className="w-3.5 h-3.5 text-[#145A42]" />

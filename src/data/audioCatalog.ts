@@ -60,6 +60,14 @@ export const WORD_AUDIO_ITEMS: AudioCatalogItem[] = [
 ];
 
 export const INSTRUCTION_AUDIO_ITEMS: AudioCatalogItem[] = [
+  { itemKey: 'shared_yeh_kya_hai', category: 'instruction', levelNumber: 0, arabicText: '♻️', title: 'Reusable: Yeh Harf Kya Hai? (Record Once, Link Anywhere)', subtitle: 'Shared Template' },
+  { itemKey: 'shared_sahi_harf_chunein', category: 'instruction', levelNumber: 0, arabicText: '♻️', title: 'Reusable: Sahi Harf Chunein (Record Once, Link Anywhere)', subtitle: 'Shared Template' },
+  { itemKey: 'shared_zabar_chunein', category: 'instruction', levelNumber: 0, arabicText: '♻️', title: 'Reusable: Zabar Wala Harf Chunein', subtitle: 'Shared Template' },
+  { itemKey: 'shared_zer_chunein', category: 'instruction', levelNumber: 0, arabicText: '♻️', title: 'Reusable: Zer Wala Harf Chunein', subtitle: 'Shared Template' },
+  { itemKey: 'shared_pesh_chunein', category: 'instruction', levelNumber: 0, arabicText: '♻️', title: 'Reusable: Pesh Wala Harf Chunein', subtitle: 'Shared Template' },
+  { itemKey: 'shared_maddah_chunein', category: 'instruction', levelNumber: 0, arabicText: '♻️', title: 'Reusable: Maddah Wala Harf Chunein', subtitle: 'Shared Template' },
+  { itemKey: 'shared_tashdeed_chunein', category: 'instruction', levelNumber: 0, arabicText: '♻️', title: 'Reusable: Tashdeed Wala Lafz Chunein', subtitle: 'Shared Template' },
+  { itemKey: 'shared_nuqta_chunein', category: 'instruction', levelNumber: 0, arabicText: '♻️', title: 'Reusable: Nuqte Pehchanein', subtitle: 'Shared Template' },
   { itemKey: 'inst_harf_dekho', category: 'instruction', levelNumber: 1, arabicText: '👁️', title: 'Game 01 Instruction – Is Harf Ko Pehchano', subtitle: 'Level 01 • Game 01' },
   { itemKey: 'inst_audio_pehchano', category: 'instruction', levelNumber: 1, arabicText: '🔊', title: 'Game 02 Instruction – Audio Sunein aur Sahi Harf Chunein', subtitle: 'Level 01 • Game 02' },
   { itemKey: 'inst_harf_matching', category: 'instruction', levelNumber: 1, arabicText: '🔗', title: 'Game 03 Instruction – Arabic Harf ko Naam se Milayein', subtitle: 'Level 01 • Game 03' },

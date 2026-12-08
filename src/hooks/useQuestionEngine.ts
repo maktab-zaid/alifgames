@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { playCelebrationChime, playGentleHintTone } from '../services/voiceService';
+import { playGentleHintTone, playTeachingAudioByKey } from '../services/voiceService';
 
 export interface QuestionAnswerRecord {
   selectedValue: string;
@@ -57,6 +57,8 @@ export function useQuestionEngine({
 
   const [autoNextEnabled, setAutoNextEnabled] = useState(true);
   const [isTransitioning, setIsTransitioning] = useState(false);
+  const [attempts, setAttempts] = useState(0);
+  const [revealCorrect, setRevealCorrect] = useState(false);
   const [feedback, setFeedback] = useState<{
     isCorrect: boolean;
     message: string;
@@ -97,6 +99,8 @@ export function useQuestionEngine({
       clearPendingTimer();
       setIsTransitioning(false);
       setFeedback(null);
+      setAttempts(0);
+      setRevealCorrect(false);
 
       if (index < totalQuestions - 1) {
         setIndex((i) => i + 1);
@@ -122,34 +126,77 @@ export function useQuestionEngine({
       if (isTransitioning) return;
       clearPendingTimer();
 
-      const nextAnswers: Record<number, QuestionAnswerRecord> = {
-        ...answers,
-        [index]: { selectedValue, isCorrect },
-      };
-      setAnswers(nextAnswers);
-      setIsTransitioning(true);
-
       if (isCorrect) {
+        const firstTry = attempts === 0;
+        const nextAnswers: Record<number, QuestionAnswerRecord> = {
+          ...answers,
+          [index]: { selectedValue, isCorrect: firstTry },
+        };
+        setAnswers(nextAnswers);
+        setIsTransitioning(true);
+        setRevealCorrect(true);
         setCelebrationKey((k) => k + 1);
-        playCelebrationChime(volume, muted);
         setFeedback({
           isCorrect: true,
-          message: 'Bilkul Sahi! ⭐',
+          message: firstTry ? 'Bilkul Sahi! ⭐' : 'Sahi! (Retry par 0 points)',
           selectedValue,
         });
-      } else {
-        playGentleHintTone(volume, muted);
+
+        if (autoNextEnabled) {
+          const paceOffset =
+            learningMode === 'kids' ? 350 : learningMode === 'advanced' ? -250 : 0;
+          const delayMs = Math.max(450, 900 + paceOffset);
+          timerRef.current = window.setTimeout(() => {
+            advanceOrFinish(nextAnswers);
+          }, delayMs);
+        } else {
+          setIsTransitioning(false);
+        }
+        return;
+      }
+
+      // Wrong answer: speak gentle retry voice and allow up to 3 attempts before moving on
+      playTeachingAudioByKey('voice_wrong_gentle', { volume, muted }).then((res) => {
+        if (res.source !== 'recorded_audio') {
+          playGentleHintTone(volume, muted);
+        }
+      });
+
+      const nextAttempts = attempts + 1;
+      setAttempts(nextAttempts);
+      setIsTransitioning(true);
+
+      if (nextAttempts < 3) {
+        setRevealCorrect(false);
         setFeedback({
           isCorrect: false,
-          message: 'Koi Baat Nahi! Dobara Seekhenge.',
+          message: `Koi baat nahi, dobara koshish karein! (${nextAttempts}/3)`,
           selectedValue,
         });
+        timerRef.current = window.setTimeout(() => {
+          setIsTransitioning(false);
+          setFeedback(null);
+        }, 1000);
+        return;
       }
+
+      // 3rd wrong attempt: show correct answer, award 0 points, and advance
+      const nextAnswers: Record<number, QuestionAnswerRecord> = {
+        ...answers,
+        [index]: { selectedValue, isCorrect: false },
+      };
+      setAnswers(nextAnswers);
+      setRevealCorrect(true);
+      setFeedback({
+        isCorrect: false,
+        message: 'Koi baat nahi! Sahi jawab dekhein aur aage badhein.',
+        selectedValue,
+      });
 
       if (autoNextEnabled) {
         const paceOffset =
           learningMode === 'kids' ? 350 : learningMode === 'advanced' ? -250 : 0;
-        const delayMs = Math.max(450, (isCorrect ? 900 : 1400) + paceOffset);
+        const delayMs = Math.max(800, 1500 + paceOffset);
         timerRef.current = window.setTimeout(() => {
           advanceOrFinish(nextAnswers);
         }, delayMs);
@@ -157,7 +204,7 @@ export function useQuestionEngine({
         setIsTransitioning(false);
       }
     },
-    [advanceOrFinish, answers, autoNextEnabled, clearPendingTimer, index, isTransitioning, learningMode, muted, volume]
+    [advanceOrFinish, answers, attempts, autoNextEnabled, clearPendingTimer, index, isTransitioning, learningMode, muted, volume]
   );
 
   const goPrevious = useCallback(() => {
@@ -165,6 +212,8 @@ export function useQuestionEngine({
     clearPendingTimer();
     setIsTransitioning(false);
     setFeedback(null);
+    setAttempts(0);
+    setRevealCorrect(false);
     setIndex((i) => i - 1);
   }, [clearPendingTimer, index]);
 
@@ -185,6 +234,8 @@ export function useQuestionEngine({
     setAnswers({});
     setIsTransitioning(false);
     setFeedback(null);
+    setAttempts(0);
+    setRevealCorrect(false);
     setCelebrationKey(0);
   }, [clearPendingTimer, sessionKey]);
 
@@ -194,6 +245,8 @@ export function useQuestionEngine({
   return {
     index,
     answers,
+    attempts,
+    revealCorrect,
     currentPreviousRecord,
     correctSoFar,
     isTransitioning,

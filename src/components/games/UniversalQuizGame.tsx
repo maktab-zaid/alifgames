@@ -359,8 +359,8 @@ export const UniversalQuizGame: React.FC<UniversalQuizGameProps> = ({
               const right = opt.value === currentQ.correctValue;
               let cls = 'bg-white border-slate-200 hover:border-[#145A42] text-[#103B2E]';
               if (engine.feedback) {
-                if (right) cls = 'bg-[#E9F5EE] border-[#145A42] ring-2 ring-[#145A42]/30';
-                else if (picked) cls = 'bg-amber-50 border-amber-300 text-amber-900 animate-gentle-shake';
+                if (right && (engine.feedback.isCorrect || engine.revealCorrect)) cls = 'bg-[#E9F5EE] border-[#145A42] ring-2 ring-[#145A42]/30';
+                else if (picked && !engine.feedback.isCorrect) cls = 'bg-amber-50 border-amber-300 text-amber-900 animate-gentle-shake';
                 else cls = 'bg-slate-50 border-slate-200 text-slate-400';
               }
 

@@ -66,6 +66,13 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
   const micStreamRef = useRef<MediaStream | null>(null);
   const micTimerRef = useRef<number | null>(null);
 
+  // Stage 1: Continuous Auto-Loop + Per-Letter Repeat Counter (1x to 100x + manual)
+  const [isLoopingAll, setIsLoopingAll] = useState(true);
+  const [loopIdx, setLoopIdx] = useState(0);
+  const [repeatCount, setRepeatCount] = useState<number>(1);
+  const [repeatRemaining, setRepeatRemaining] = useState<number>(0);
+  const loopTimerRef = useRef<number | null>(null);
+
   const currentLesson = lessons.find((l) => l.stageNumber === stage);
   const currentLetter = activeLetters[letterIndex] || activeLetters[0];
 
@@ -75,9 +82,83 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
       stopSpeech();
       if (autoAdvanceRef.current) window.clearTimeout(autoAdvanceRef.current);
       if (micTimerRef.current) window.clearTimeout(micTimerRef.current);
+      if (loopTimerRef.current) window.clearTimeout(loopTimerRef.current);
       micStreamRef.current?.getTracks().forEach((t) => t.stop());
     };
   }, []);
+
+  // Stage 1: Continuous Auto-Loop across all letters until paused/stopped
+  useEffect(() => {
+    if (stage !== 1 || !isLoopingAll || muted || activeLetters.length === 0) return;
+    const target = activeLetters[loopIdx % activeLetters.length];
+    if (!target) return;
+    setActiveGridLetterId(target.id);
+
+    let cancelled = false;
+    const scheduleNext = () => {
+      if (cancelled) return;
+      loopTimerRef.current = window.setTimeout(() => {
+        if (!cancelled) {
+          setLoopIdx((idx) => (idx + 1) % activeLetters.length);
+        }
+      }, 450);
+    };
+
+    speakLetterTeachingAudio(target, {
+      volume,
+      muted,
+      onEnded: scheduleNext,
+    }).then((res) => {
+      if (!cancelled && res.source !== 'recorded_audio') {
+        loopTimerRef.current = window.setTimeout(() => {
+          if (!cancelled) {
+            setLoopIdx((idx) => (idx + 1) % activeLetters.length);
+          }
+        }, 1200);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      if (loopTimerRef.current) window.clearTimeout(loopTimerRef.current);
+    };
+  }, [stage, isLoopingAll, loopIdx, muted, volume, activeLetters]);
+
+  // Stage 1: Per-Letter Repeat Playback (1x .. 100x+)
+  useEffect(() => {
+    if (stage !== 1 || repeatRemaining <= 0 || muted || !activeGridLetterId) return;
+    const target = activeLetters.find((l) => l.id === activeGridLetterId);
+    if (!target) return;
+
+    let cancelled = false;
+    const nextStep = () => {
+      if (cancelled) return;
+      loopTimerRef.current = window.setTimeout(() => {
+        if (!cancelled) {
+          setRepeatRemaining((r) => Math.max(0, r - 1));
+        }
+      }, 350);
+    };
+
+    speakLetterTeachingAudio(target, {
+      volume,
+      muted,
+      onEnded: nextStep,
+    }).then((res) => {
+      if (!cancelled && res.source !== 'recorded_audio') {
+        loopTimerRef.current = window.setTimeout(() => {
+          if (!cancelled) {
+            setRepeatRemaining((r) => Math.max(0, r - 1));
+          }
+        }, 1000);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      if (loopTimerRef.current) window.clearTimeout(loopTimerRef.current);
+    };
+  }, [stage, repeatRemaining, activeGridLetterId, muted, volume, activeLetters]);
 
   const stopMicAndAdvance = (hasAudioSignal: boolean) => {
     if (micTimerRef.current) {
@@ -306,24 +387,55 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
           </div>
 
           <div>
-            <div className="flex items-center justify-between mb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <p className="text-xs font-bold text-slate-500">
-                Hurufe Tahajji (Kisi bhi harf par tap karein – Computer-Generated Teaching Audio):
+                Hurufe Tahajji (Auto-Play chalu hai — kisi bhi harf par tap karke Repeat set karein):
               </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setRepeatRemaining(0);
+                  if (isLoopingAll) {
+                    stopSpeech();
+                    setIsLoopingAll(false);
+                  } else {
+                    setIsLoopingAll(true);
+                  }
+                }}
+                className={`inline-flex items-center gap-1.5 text-xs font-extrabold px-3.5 py-1.5 rounded-xl border transition ${
+                  isLoopingAll
+                    ? 'bg-rose-50 text-rose-700 border-rose-200'
+                    : 'bg-[#145A42] text-white border-[#145A42]'
+                }`}
+              >
+                {isLoopingAll ? (
+                  <>
+                    <Pause className="w-3.5 h-3.5" /> Stop Auto-Play
+                  </>
+                ) : (
+                  <>
+                    <Play className="w-3.5 h-3.5 fill-current" /> Auto-Play All (ا → ي)
+                  </>
+                )}
+              </button>
             </div>
+
             <div
               dir="rtl"
               className="grid grid-cols-4 sm:grid-cols-7 gap-2.5 bg-[#F7F9F6] p-4 rounded-2xl border border-slate-200"
             >
-              {activeLetters.map((letter) => {
+              {activeLetters.map((letter, idx) => {
                 const highlighted = activeGridLetterId === letter.id;
                 return (
                   <button
                     key={letter.id}
                     type="button"
                     onClick={() => {
+                      setIsLoopingAll(false);
+                      setRepeatRemaining(0);
+                      setLoopIdx(idx);
                       setActiveGridLetterId(letter.id);
-                      speakLetterTeachingAudio(letter, { volume, muted });
+                      speakLetterTeachingAudio(letter, { volume, muted, userInitiated: true });
                     }}
                     className={`rounded-xl py-3 px-2 flex flex-col items-center justify-center border transition ${
                       highlighted
@@ -341,6 +453,84 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
                 );
               })}
             </div>
+
+            {/* Per-Letter Repeat Controls (1x to 100x + Manual Input) */}
+            {activeGridLetterId && (() => {
+              const selectedL = activeLetters.find((l) => l.id === activeGridLetterId);
+              if (!selectedL) return null;
+              return (
+                <div className="mt-3 bg-[#E9F5EE]/70 border border-[#145A42]/25 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-2">
+                    <span className="font-arabic text-2xl bg-white border border-[#D6AD55] rounded-xl w-10 h-10 flex items-center justify-center text-[#103B2E]">
+                      {selectedL.arabicCharacter}
+                    </span>
+                    <div>
+                      <div className="text-xs font-extrabold text-[#103B2E]">
+                        Repeat "{selectedL.romanName}"
+                      </div>
+                      <div className="text-[10px] font-semibold text-[#145A42]">
+                        {repeatRemaining > 0
+                          ? `Playing ${repeatCount - repeatRemaining + 1} / ${repeatCount}...`
+                          : 'Kitni baar sunna hai chunein ya likhein:'}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {[1, 5, 10, 20, 30, 50, 100].map((cnt) => (
+                      <button
+                        key={cnt}
+                        type="button"
+                        onClick={() => {
+                          setIsLoopingAll(false);
+                          setRepeatCount(cnt);
+                          setRepeatRemaining(cnt);
+                        }}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold border transition ${
+                          repeatCount === cnt
+                            ? 'bg-[#145A42] text-white border-[#145A42]'
+                            : 'bg-white text-[#103B2E] border-slate-200 hover:border-[#145A42]'
+                        }`}
+                      >
+                        {cnt}x
+                      </button>
+                    ))}
+                    <input
+                      type="number"
+                      min={1}
+                      max={500}
+                      value={repeatCount}
+                      onChange={(e) => setRepeatCount(Math.max(1, Math.min(500, Number(e.target.value) || 1)))}
+                      aria-label="Custom Repeat Count"
+                      className="w-14 text-xs font-bold border border-slate-300 rounded-lg px-2 py-1 bg-white text-center"
+                    />
+                    {repeatRemaining > 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          stopSpeech();
+                          setRepeatRemaining(0);
+                        }}
+                        className="px-3 py-1 rounded-lg text-xs font-extrabold bg-rose-600 text-white"
+                      >
+                        Stop ⏹
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsLoopingAll(false);
+                          setRepeatRemaining(repeatCount);
+                        }}
+                        className="px-3 py-1 rounded-lg text-xs font-extrabold bg-[#D6AD55] text-[#103B2E]"
+                      >
+                        Play {repeatCount}x ▶
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2">

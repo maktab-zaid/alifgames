@@ -120,7 +120,7 @@ export const FinalTest: React.FC<FinalTestProps> = ({
     } else {
       playTeachingAudioByKey('voice_alhamdulillah_next_level', { volume, muted });
     }
-  }, [Boolean(completedStats)]);
+  }, [Boolean(completedStats), engine.index, seed]);
 
   const handleRetry = () => {
     clearScreenResult('final_test_01');
@@ -203,11 +203,11 @@ export const FinalTest: React.FC<FinalTestProps> = ({
                 clearScreenResult('final_test_01');
                 onNextLevel();
               }}
-              className="flex-1 inline-flex items-center justify-center gap-2 bg-[#145A42] hover:bg-[#103B2E] text-white font-extrabold py-3.5 rounded-xl shadow-lg ring-2 ring-[#D6AD55]"
+              className="flex-1 inline-flex items-center justify-center gap-2.5 bg-gradient-to-r from-[#145A42] to-emerald-600 hover:from-[#103B2E] hover:to-[#145A42] text-white font-extrabold py-4 rounded-2xl shadow-xl ring-4 ring-[#D6AD55]/80 animate-next-wiggle"
             >
-              <span className="animate-hand-point text-lg" aria-hidden="true">👆</span>
-              <span>Next Level (Level 02)</span>
-              <ArrowRight className="w-4 h-4" />
+              <span className="animate-hand-point text-2xl" aria-hidden="true">👆</span>
+              <span className="text-base">Next Level (Level 02)</span>
+              <ArrowRight className="w-5 h-5" />
             </button>
           )}
           <button
@@ -291,8 +291,8 @@ export const FinalTest: React.FC<FinalTestProps> = ({
             const right = opt.value === current.correctValue;
             let style = 'bg-white border-slate-200 hover:border-[#145A42] text-[#103B2E]';
             if (engine.feedback) {
-              if (right) style = 'bg-[#E9F5EE] border-[#145A42]';
-              else if (picked) style = 'bg-amber-50 border-amber-300 animate-gentle-shake';
+              if (right && (engine.feedback.isCorrect || engine.revealCorrect)) style = 'bg-[#E9F5EE] border-[#145A42]';
+              else if (picked && !engine.feedback.isCorrect) style = 'bg-amber-50 border-amber-300 animate-gentle-shake';
               else style = 'bg-slate-50 border-slate-200 opacity-60';
             }
 

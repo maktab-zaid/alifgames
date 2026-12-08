@@ -20,6 +20,36 @@ const STORE_NAME = 'audio_files';
 let cloudAudioCache: Record<string, CloudAudioRecord> = {};
 let cloudConfigured = false;
 let currentAudioElement: HTMLAudioElement | null = null;
+const AUDIO_ALIAS_KEY = 'qq_audio_aliases_v1';
+
+export function getAudioAliasMap(): Record<string, string> {
+  try {
+    const raw = localStorage.getItem(AUDIO_ALIAS_KEY);
+    return raw ? (JSON.parse(raw) as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function setAudioAlias(itemKey: string, targetKey: string | null): Record<string, string> {
+  const map = getAudioAliasMap();
+  if (!targetKey) {
+    delete map[itemKey];
+  } else {
+    map[itemKey] = targetKey;
+  }
+  try {
+    localStorage.setItem(AUDIO_ALIAS_KEY, JSON.stringify(map));
+  } catch {
+    // ignore
+  }
+  return map;
+}
+
+export function resolveAudioItemKey(itemKey: string): string {
+  const map = getAudioAliasMap();
+  return map[itemKey] || itemKey;
+}
 
 function openAudioDB(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -246,9 +276,9 @@ export function resumeActiveAudio(): void {
  */
 export async function playRecordedAudioByKey(
   itemKey: string,
-  options: { volume?: number; muted?: boolean } = {}
+  options: { volume?: number; muted?: boolean; onEnded?: () => void } = {}
 ): Promise<{ played: boolean; reason?: 'muted' | 'not_uploaded' | 'error' }> {
-  const { volume = 0.85, muted = false } = options;
+  const { volume = 0.85, muted = false, onEnded } = options;
   if (muted || volume <= 0) {
     stopActiveAudio();
     return { played: false, reason: 'muted' };
@@ -256,15 +286,17 @@ export async function playRecordedAudioByKey(
 
   stopActiveAudio();
 
+  const resolvedKey = resolveAudioItemKey(itemKey);
+
   // 1. Check Cloudflare R2 / D1 registry
   let sourceUrl: string | null = null;
-  if (cloudAudioCache[itemKey]) {
-    sourceUrl = `/api/audio/${encodeURIComponent(itemKey)}?v=${encodeURIComponent(
-      cloudAudioCache[itemKey].updated_at
+  if (cloudAudioCache[resolvedKey]) {
+    sourceUrl = `/api/audio/${encodeURIComponent(resolvedKey)}?v=${encodeURIComponent(
+      cloudAudioCache[resolvedKey].updated_at
     )}`;
   } else {
     // 2. Check local IndexedDB fallback
-    sourceUrl = await getUploadedAudioUrl(itemKey);
+    sourceUrl = await getUploadedAudioUrl(resolvedKey);
   }
 
   if (!sourceUrl) {
@@ -274,6 +306,9 @@ export async function playRecordedAudioByKey(
   try {
     const audio = new Audio(sourceUrl);
     audio.volume = Math.max(0, Math.min(1, volume));
+    if (onEnded) {
+      audio.onended = () => onEnded();
+    }
     currentAudioElement = audio;
     await audio.play();
     return { played: true };

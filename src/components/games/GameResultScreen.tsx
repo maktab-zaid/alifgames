@@ -52,7 +52,7 @@ export const GameResultScreen: React.FC<GameResultScreenProps> = ({
       </span>
       <h2 className="text-2xl font-extrabold text-[#103B2E] mt-1">{result.gameName}</h2>
 
-      <div className="my-4 text-3xl tracking-widest">
+      <div className="my-4 text-5xl tracking-widest drop-shadow-sm">
         {result.starsEarned > 0 ? '⭐'.repeat(result.starsEarned) : '📖'}
       </div>
       <p className="text-sm font-bold text-[#145A42] mb-6">{starMessage}</p>
@@ -89,11 +89,11 @@ export const GameResultScreen: React.FC<GameResultScreenProps> = ({
         {onNext && (
           <button
             onClick={onNext}
-            className="flex-1 relative inline-flex items-center justify-center gap-2 bg-[#145A42] hover:bg-[#103B2E] text-white font-extrabold py-3.5 px-4 rounded-xl transition shadow-lg ring-2 ring-[#D6AD55]"
+            className="flex-1 relative inline-flex items-center justify-center gap-2.5 bg-gradient-to-r from-[#145A42] to-emerald-600 hover:from-[#103B2E] hover:to-[#145A42] text-white font-extrabold py-4 px-5 rounded-2xl transition shadow-xl ring-4 ring-[#D6AD55]/80 animate-next-wiggle"
           >
-            <span className="animate-hand-point text-lg" aria-hidden="true">👆</span>
-            <span>{nextLabel}</span>
-            <ArrowRight className="w-4 h-4" />
+            <span className="animate-hand-point text-2xl" aria-hidden="true">👆</span>
+            <span className="text-base">{nextLabel}</span>
+            <ArrowRight className="w-5 h-5" />
           </button>
         )}
         <button

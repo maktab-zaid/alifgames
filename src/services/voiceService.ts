@@ -25,7 +25,7 @@ export function resumeSpeech(): void {
 
 export async function playTeachingAudioByKey(
   itemKey: string,
-  options: { volume?: number; muted?: boolean } = {}
+  options: { volume?: number; muted?: boolean; onEnded?: () => void } = {}
 ): Promise<{ source: 'recorded_audio' | 'not_uploaded' | 'muted' }> {
   const res = await playRecordedAudioByKey(itemKey, options);
   if (res.played) return { source: 'recorded_audio' };
@@ -35,7 +35,7 @@ export async function playTeachingAudioByKey(
 
 export async function speakLetterTeachingAudio(
   letter: QaidahLetter,
-  options: { volume?: number; muted?: boolean; userInitiated?: boolean } = {}
+  options: { volume?: number; muted?: boolean; userInitiated?: boolean; onEnded?: () => void } = {}
 ): Promise<{ source: 'recorded_audio' | 'not_uploaded' | 'muted' }> {
   return playTeachingAudioByKey(letter.id, options);
 }

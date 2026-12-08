@@ -58,8 +58,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
     (progress.finalTestResult?.passed ? 1 : 0) +
     Object.values(progress.levelsProgress || {}).filter((e) => e.finalTestResult?.passed).length;
   const progressPercent = Math.round((completedFoundationCount / 20) * 100);
-  const certUnlocked = progress.stars >= 100;
-  const starPct = Math.min(100, Math.round((progress.stars / 100) * 100));
+  const certUnlocked = progress.stars >= 200;
+  const starPct = Math.min(100, Math.round((progress.stars / 200) * 100));
   const lvl21Unlocked = progress.stars >= 200;
   const activeModeObj = MODE_OPTIONS.find((m) => m.id === user.learningMode) || MODE_OPTIONS[0];
 
@@ -172,10 +172,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 🏆 Qaidah Perfect Certificate
               </h3>
               <span className="text-[10px] font-bold bg-[#FEF3C7] text-[#92400E] px-2 py-0.5 rounded-full">
-                {progress.stars} / 100 ⭐
+                {progress.stars} / 200 ⭐
               </span>
               <span className="text-[10px] text-slate-500 hidden sm:inline">
-                • {lvl21Unlocked ? 'Level 21 (200 ⭐) Unlocked!' : `200 ⭐ → Level 21 Mastery`}
+                • {lvl21Unlocked ? 'Certificate & Level 21 Unlocked!' : `200 ⭐ par Certificate & Level 21 Unlock`}
               </span>
             </div>
             <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden mt-1 max-w-xs">
@@ -197,7 +197,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               : 'bg-slate-100 text-slate-400 cursor-not-allowed'
           }`}
         >
-          {certUnlocked ? 'Certificate ➔' : 'Locked (100 ⭐)'}
+          {certUnlocked ? 'Certificate ➔' : 'Locked (200 ⭐)'}
         </button>
       </div>
 

@@ -95,7 +95,7 @@ export const MissingHarfGame: React.FC<MissingHarfGameProps> = ({
     if (!result) {
       playTeachingAudioByKey('inst_missing_harf', { volume, muted });
     }
-  }, [roundSeed]);
+  }, [engine.index, roundSeed, result]);
 
   const handleRetry = (nextDiff = difficulty) => {
     clearScreenResult('missing_harf');
@@ -214,8 +214,8 @@ export const MissingHarfGame: React.FC<MissingHarfGameProps> = ({
             const right = opt.id === current.target.id;
             let style = 'bg-white border-slate-200 hover:border-[#145A42]';
             if (engine.feedback) {
-              if (right) style = 'bg-[#E9F5EE] border-[#145A42]';
-              else if (picked) style = 'bg-amber-50 border-amber-300 animate-gentle-shake';
+              if (right && (engine.feedback.isCorrect || engine.revealCorrect)) style = 'bg-[#E9F5EE] border-[#145A42]';
+              else if (picked && !engine.feedback.isCorrect) style = 'bg-amber-50 border-amber-300 animate-gentle-shake';
               else style = 'bg-slate-50 border-slate-200 opacity-60';
             }
 
