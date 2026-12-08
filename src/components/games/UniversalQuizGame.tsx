@@ -390,7 +390,10 @@ export const UniversalQuizGame: React.FC<UniversalQuizGameProps> = ({
             >
               {!engine.feedback.isCorrect && <Info className="w-4 h-4 shrink-0 text-amber-600" />}
               <span>
-                {engine.feedback.message} — {currentQ.explanation}
+                {engine.feedback.message}
+                {(engine.feedback.isCorrect || engine.revealCorrect) && currentQ.explanation
+                  ? ` — ${currentQ.explanation}`
+                  : ''}
               </span>
             </div>
           )}

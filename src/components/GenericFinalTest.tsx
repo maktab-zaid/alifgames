@@ -271,7 +271,10 @@ export const GenericFinalTest: React.FC<GenericFinalTestProps> = ({
             >
               {!engine.feedback.isCorrect && <Info className="w-4 h-4 shrink-0 text-amber-600" />}
               <span>
-                {engine.feedback.message} — {current.explanation}
+                {engine.feedback.message}
+                {(engine.feedback.isCorrect || engine.revealCorrect) && current.explanation
+                  ? ` — ${current.explanation}`
+                  : ''}
               </span>
             </div>
           )}

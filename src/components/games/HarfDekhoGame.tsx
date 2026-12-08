@@ -227,7 +227,9 @@ export const HarfDekhoGame: React.FC<HarfDekhoGameProps> = ({
             {!engine.feedback.isCorrect && <Info className="w-4 h-4 shrink-0 text-amber-600" />}
             <span>
               {engine.feedback.message}{' '}
-              {!engine.feedback.isCorrect && `(Sahi Harf: ${current.target.romanName})`}
+              {!engine.feedback.isCorrect &&
+                engine.revealCorrect &&
+                `(Sahi Harf: ${current.target.romanName})`}
             </span>
           </div>
         )}
