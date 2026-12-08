@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, Info, Lock, RotateCcw, Trophy } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, ArrowRight, Info, Lock, RotateCcw, Trophy, Volume2 } from 'lucide-react';
 import { QaidahLetter } from '../types/qaidah';
 import { useQuestionEngine } from '../hooks/useQuestionEngine';
 import { CelebrationOverlay } from './CelebrationOverlay';
+import { playTeachingAudioByKey } from '../services/voiceService';
 import {
   clearScreenResult,
   loadScreenResult,
@@ -113,6 +114,14 @@ export const FinalTest: React.FC<FinalTestProps> = ({
 
   const current = questions[engine.index];
 
+  useEffect(() => {
+    if (!completedStats) {
+      playTeachingAudioByKey('inst_final_test_01', { volume, muted });
+    } else {
+      playTeachingAudioByKey('voice_alhamdulillah_next_level', { volume, muted });
+    }
+  }, [Boolean(completedStats)]);
+
   const handleRetry = () => {
     clearScreenResult('final_test_01');
     setSeed((s) => s + 1);
@@ -194,8 +203,9 @@ export const FinalTest: React.FC<FinalTestProps> = ({
                 clearScreenResult('final_test_01');
                 onNextLevel();
               }}
-              className="flex-1 inline-flex items-center justify-center gap-2 bg-[#145A42] hover:bg-[#103B2E] text-white font-bold py-3.5 rounded-xl shadow"
+              className="flex-1 inline-flex items-center justify-center gap-2 bg-[#145A42] hover:bg-[#103B2E] text-white font-extrabold py-3.5 rounded-xl shadow-lg ring-2 ring-[#D6AD55]"
             >
+              <span className="animate-hand-point text-lg" aria-hidden="true">👆</span>
               <span>Next Level (Level 02)</span>
               <ArrowRight className="w-4 h-4" />
             </button>
@@ -253,7 +263,18 @@ export const FinalTest: React.FC<FinalTestProps> = ({
           <span className="text-xs font-extrabold uppercase tracking-wider text-[#D6AD55]">
             ALIF EXPLORER – FINAL CHALLENGE
           </span>
-          <h2 className="text-xl font-extrabold text-[#103B2E] mt-1">{current.prompt}</h2>
+          <div className="flex items-center justify-center gap-2 mt-1">
+            <h2 className="text-xl font-extrabold text-[#103B2E]">{current.prompt}</h2>
+            <button
+              type="button"
+              onClick={() => playTeachingAudioByKey('inst_final_test_01', { volume, muted })}
+              className="w-8 h-8 rounded-full bg-[#E9F5EE] hover:bg-[#d7efe1] text-[#145A42] flex items-center justify-center shrink-0"
+              title="Suno"
+              aria-label="Suno"
+            >
+              <Volume2 className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         {current.arabicDisplay && (

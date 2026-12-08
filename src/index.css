@@ -95,3 +95,13 @@ body {
 .star-jump-1 { animation: starJump 0.85s ease-out forwards; }
 .star-jump-2 { animation: starJump 0.95s ease-out 0.08s forwards; }
 .star-jump-3 { animation: starJump 0.9s ease-out 0.14s forwards; }
+
+@keyframes handPoint {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-6px) scale(1.15); }
+}
+
+.animate-hand-point {
+  display: inline-block;
+  animation: handPoint 0.9s ease-in-out infinite;
+}

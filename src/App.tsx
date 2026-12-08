@@ -399,19 +399,45 @@ export function App() {
         }
       >
         {isImmersive && (
-          <button
-            type="button"
-            onClick={toggleAppFullscreen}
-            className="fixed top-2.5 right-3 z-40 w-8 h-8 rounded-full bg-white/95 hover:bg-white border border-slate-200 text-[#103B2E] flex items-center justify-center shadow-sm transition"
-            title={appFullscreen || isBrowserFullscreen ? 'Minimize Screen' : 'Full Screen'}
-            aria-label={appFullscreen || isBrowserFullscreen ? 'Minimize Screen' : 'Full Screen'}
-          >
-            {appFullscreen || isBrowserFullscreen ? (
-              <Minimize2 className="w-4 h-4 text-[#145A42]" />
-            ) : (
-              <Maximize2 className="w-4 h-4 text-[#145A42]" />
-            )}
-          </button>
+          <div className="fixed top-2.5 right-3 z-40 flex items-center gap-1.5 bg-white/95 backdrop-blur border border-slate-200 rounded-full px-2.5 py-1 shadow-sm">
+            <button
+              type="button"
+              onClick={() => setA11y((prev) => ({ ...prev, muted: !prev.muted }))}
+              className={`w-7 h-7 rounded-full flex items-center justify-center transition ${
+                a11y.muted ? 'bg-amber-100 text-amber-800' : 'bg-[#E9F5EE] text-[#145A42]'
+              }`}
+              title={a11y.muted ? 'Unmute Voice' : 'Mute Voice'}
+              aria-label={a11y.muted ? 'Unmute Voice' : 'Mute Voice'}
+            >
+              {a11y.muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+            </button>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.1}
+              value={a11y.muted ? 0 : a11y.volume}
+              onChange={(e) => {
+                const v = parseFloat(e.target.value);
+                setA11y((prev) => ({ ...prev, volume: v, muted: v === 0 }));
+              }}
+              aria-label="Volume"
+              className="w-14 sm:w-16 accent-[#145A42] cursor-pointer"
+            />
+            <button
+              type="button"
+              onClick={toggleAppFullscreen}
+              className="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-[#103B2E] flex items-center justify-center transition"
+              title={appFullscreen || isBrowserFullscreen ? 'Minimize Screen' : 'Full Screen'}
+              aria-label={appFullscreen || isBrowserFullscreen ? 'Minimize Screen' : 'Full Screen'}
+            >
+              {appFullscreen || isBrowserFullscreen ? (
+                <Minimize2 className="w-3.5 h-3.5 text-[#145A42]" />
+              ) : (
+                <Maximize2 className="w-3.5 h-3.5 text-[#145A42]" />
+              )}
+            </button>
+          </div>
         )}
         {routeGuardMsg && (
           <div className="mb-4 bg-amber-50 border border-amber-300 text-amber-900 text-xs sm:text-sm font-bold px-4 py-3 rounded-2xl">

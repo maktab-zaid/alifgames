@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
-import { ArrowLeft, Award, Heart, Printer, Star, Trophy } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { ArrowLeft, Award, Download, Heart, Pencil, Printer, Star, Trophy } from 'lucide-react';
+import html2canvas from 'html2canvas';
+import { jsPDF } from 'jspdf';
 import { StudentProgress, UserProfile } from '../types/qaidah';
 import { SupportModal } from './SupportModal';
 
@@ -15,103 +17,174 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
   onBack,
 }) => {
   const [supportOpen, setSupportOpen] = useState(false);
+  const [editableName, setEditableName] = useState(user.fullName?.trim() || 'Student');
+  const [downloading, setDownloading] = useState(false);
+  const certRef = useRef<HTMLDivElement | null>(null);
+
   const completedLevelNumbers: number[] = [];
   if (progress.finalTestResult?.passed) completedLevelNumbers.push(1);
-  for (let n = 2; n <= 20; n++) {
+  for (let n = 2; n <= 21; n++) {
     const id = `level-${String(n).padStart(2, '0')}`;
     if (progress.levelsProgress?.[id]?.finalTestResult?.passed) {
       completedLevelNumbers.push(n);
     }
   }
 
-  const studentName = user.fullName?.trim() || 'Student';
+  const displayName = editableName.trim() || 'Student';
   const today = new Date().toLocaleDateString();
 
+  const handleDownloadA4Pdf = async () => {
+    if (!certRef.current || downloading) return;
+    setDownloading(true);
+    try {
+      const canvas = await html2canvas(certRef.current, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+      });
+      const imgData = canvas.toDataURL('image/png');
+      const pdf = new jsPDF({
+        orientation: 'landscape',
+        unit: 'mm',
+        format: 'a4',
+      });
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const ratio = Math.min(pageWidth / canvas.width, pageHeight / canvas.height);
+      const imgW = canvas.width * ratio;
+      const imgH = canvas.height * ratio;
+      const offsetX = (pageWidth - imgW) / 2;
+      const offsetY = (pageHeight - imgH) / 2;
+      pdf.addImage(imgData, 'PNG', offsetX, offsetY, imgW, imgH);
+      const safeFile = displayName.replace(/[^a-zA-Z0-9_-]+/g, '-');
+      pdf.save(`Qaidah-Perfect-Certificate-${safeFile}.pdf`);
+    } catch {
+      window.print();
+    } finally {
+      setDownloading(false);
+    }
+  };
+
   return (
-    <div className="max-w-3xl mx-auto space-y-6 py-4">
-      <div className="flex items-center justify-between print:hidden">
+    <div className="max-w-4xl mx-auto space-y-5 py-3">
+      {/* Top Controls + Editable Name */}
+      <div className="print:hidden flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm">
         <button
           onClick={onBack}
-          className="inline-flex items-center gap-2 text-sm font-bold text-[#145A42] hover:underline"
+          className="inline-flex items-center gap-2 text-sm font-bold text-[#145A42] hover:underline self-start sm:self-auto"
         >
           <ArrowLeft className="w-4 h-4" /> Back to Dashboard
         </button>
 
-        <button
-          onClick={() => window.print()}
-          className="inline-flex items-center gap-2 bg-[#145A42] hover:bg-[#103B2E] text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow"
-        >
-          <Printer className="w-4 h-4" /> Print / Save PDF
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex items-center gap-1.5 bg-[#F7F9F6] border border-slate-200 rounded-xl px-2.5 py-1.5">
+            <Pencil className="w-3.5 h-3.5 text-[#145A42]" />
+            <input
+              type="text"
+              value={editableName}
+              onChange={(e) => setEditableName(e.target.value)}
+              placeholder="Certificate Name"
+              aria-label="Edit Certificate Name"
+              className="text-xs font-bold text-[#103B2E] bg-transparent focus:outline-none w-36 sm:w-44"
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={handleDownloadA4Pdf}
+            disabled={downloading}
+            className="inline-flex items-center gap-1.5 bg-[#145A42] hover:bg-[#103B2E] text-white text-xs font-extrabold px-4 py-2 rounded-xl shadow transition disabled:opacity-60"
+          >
+            <Download className="w-4 h-4" />
+            <span>{downloading ? 'Generating PDF...' : 'Download A4 PDF'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-[#103B2E] text-xs font-bold px-3 py-2 rounded-xl"
+            title="Print"
+          >
+            <Printer className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
-      {/* Emerald & Gold Certificate Card */}
-      <div className="bg-white rounded-3xl border-4 border-[#D6AD55] shadow-xl overflow-hidden">
-        <div className="bg-gradient-to-br from-[#145A42] to-[#103B2E] text-white p-8 text-center relative">
-          <div className="w-16 h-16 rounded-2xl bg-white/10 border-2 border-[#D6AD55] flex items-center justify-center mx-auto mb-3">
-            <Award className="w-9 h-9 text-[#D6AD55]" />
-          </div>
-          <div className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#D6AD55]">
-            Qaidah Perfect • Qurani Qaidah
-          </div>
-          <h1 className="text-2xl sm:text-4xl font-extrabold mt-2">
-            Certificate of Achievement
-          </h1>
-        </div>
-
-        <div className="p-8 sm:p-10 text-center space-y-6">
-          <p className="text-sm text-slate-600 font-medium">
-            This certificate is proudly awarded to
-          </p>
-
-          <div className="text-3xl sm:text-4xl font-extrabold text-[#103B2E] border-b-2 border-[#D6AD55]/60 inline-block pb-2 px-6">
-            {studentName}
+      {/* Royal A4 Landscape Emerald & Gold Certificate */}
+      <div
+        ref={certRef}
+        className="bg-white rounded-3xl border-[6px] border-[#D6AD55] shadow-xl overflow-hidden relative p-3 sm:p-5"
+      >
+        <div className="border-2 border-[#145A42]/40 rounded-2xl overflow-hidden">
+          <div className="bg-gradient-to-r from-[#103B2E] via-[#145A42] to-[#103B2E] text-white px-6 py-6 text-center relative">
+            <div className="w-14 h-14 rounded-2xl bg-white/10 border-2 border-[#D6AD55] flex items-center justify-center mx-auto mb-2.5">
+              <Award className="w-8 h-8 text-[#D6AD55]" />
+            </div>
+            <div className="text-[11px] font-extrabold uppercase tracking-[0.25em] text-[#D6AD55]">
+              Qaidah Perfect • Qurani Qaidah
+            </div>
+            <h1 className="text-2xl sm:text-4xl font-extrabold mt-1 tracking-tight">
+              Certificate of Achievement
+            </h1>
           </div>
 
-          <p className="text-sm sm:text-base text-slate-700 max-w-xl mx-auto leading-relaxed">
-            For dedication, enthusiasm, and achieving{' '}
-            <strong className="text-[#145A42]">{progress.stars} Stars ⭐</strong> in the{' '}
-            <strong>Qurani Qaidah</strong> interactive learning program.
-          </p>
+          <div className="bg-gradient-to-b from-white to-[#f7faf7] px-6 py-7 sm:px-10 sm:py-8 text-center space-y-5">
+            <p className="text-xs sm:text-sm text-slate-600 font-semibold uppercase tracking-widest">
+              This Certificate is Proudly Presented To
+            </p>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-xl mx-auto pt-2">
-            <div className="bg-[#F7F9F6] border border-emeraldBrand/15 rounded-2xl p-4">
-              <div className="text-xs text-slate-500 font-semibold flex items-center justify-center gap-1">
-                <Trophy className="w-3.5 h-3.5 text-[#145A42]" /> Levels Completed
-              </div>
-              <div className="text-lg font-extrabold text-[#103B2E] mt-1">
-                {completedLevelNumbers.length > 0
-                  ? `${completedLevelNumbers.length} / 20`
-                  : 'Level 01 (In Progress)'}
-              </div>
-              {completedLevelNumbers.length > 0 && (
-                <div className="text-[11px] font-bold text-[#145A42] mt-0.5">
-                  Levels: {completedLevelNumbers.map((n) => String(n).padStart(2, '0')).join(', ')}
+            <div className="text-3xl sm:text-5xl font-extrabold text-[#103B2E] border-b-2 border-[#D6AD55] inline-block pb-2 px-8">
+              {displayName}
+            </div>
+
+            <p className="text-xs sm:text-base text-slate-700 max-w-2xl mx-auto leading-relaxed">
+              For dedication, effort, and earning{' '}
+              <strong className="text-[#145A42]">{progress.stars} Stars ⭐</strong> in the{' '}
+              <strong>Qaidah Perfect – Interactive Qurani Qaidah</strong> learning program.
+            </p>
+
+            <div className="grid grid-cols-3 gap-3 sm:gap-4 max-w-2xl mx-auto pt-1">
+              <div className="bg-white border border-[#D6AD55]/50 rounded-2xl p-3 sm:p-4 shadow-sm">
+                <div className="text-[11px] text-slate-500 font-semibold flex items-center justify-center gap-1">
+                  <Trophy className="w-3.5 h-3.5 text-[#145A42]" /> Levels Completed
                 </div>
-              )}
+                <div className="text-base sm:text-xl font-extrabold text-[#103B2E] mt-1">
+                  {completedLevelNumbers.length > 0
+                    ? `${completedLevelNumbers.length} / 21`
+                    : 'Level 01'}
+                </div>
+                {completedLevelNumbers.length > 0 && (
+                  <div className="text-[10px] font-bold text-[#145A42] mt-0.5 truncate">
+                    #{completedLevelNumbers.map((n) => String(n).padStart(2, '0')).join(', ')}
+                  </div>
+                )}
+              </div>
+
+              <div className="bg-white border border-[#D6AD55]/50 rounded-2xl p-3 sm:p-4 shadow-sm">
+                <div className="text-[11px] text-slate-500 font-semibold flex items-center justify-center gap-1">
+                  <Star className="w-3.5 h-3.5 text-[#D6AD55] fill-current" /> Stars Earned
+                </div>
+                <div className="text-base sm:text-xl font-extrabold text-[#D6AD55] mt-1">
+                  {progress.stars} ⭐
+                </div>
+              </div>
+
+              <div className="bg-white border border-[#D6AD55]/50 rounded-2xl p-3 sm:p-4 shadow-sm">
+                <div className="text-[11px] text-slate-500 font-semibold">Total Points</div>
+                <div className="text-base sm:text-xl font-extrabold text-[#145A42] mt-1">
+                  {progress.totalPoints} pts
+                </div>
+                <div className="text-[10px] text-slate-500 mt-0.5">{today}</div>
+              </div>
             </div>
 
-            <div className="bg-[#F7F9F6] border border-emeraldBrand/15 rounded-2xl p-4">
-              <div className="text-xs text-slate-500 font-semibold flex items-center justify-center gap-1">
-                <Star className="w-3.5 h-3.5 text-[#D6AD55] fill-current" /> Stars Earned
-              </div>
-              <div className="text-lg font-extrabold text-[#D6AD55] mt-1">
-                {progress.stars} ⭐
-              </div>
-            </div>
-
-            <div className="bg-[#F7F9F6] border border-emeraldBrand/15 rounded-2xl p-4">
-              <div className="text-xs text-slate-500 font-semibold">Total Points</div>
-              <div className="text-lg font-extrabold text-[#145A42] mt-1">
-                {progress.totalPoints} pts
-              </div>
-              <div className="text-[11px] text-slate-500 mt-0.5">Issued: {today}</div>
+            <div className="pt-4 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-2 text-[10px] sm:text-[11px] text-slate-500">
+              <span>Issued by Qaidah Perfect • https://alif.webnora.online</span>
+              <span className="font-bold text-[#145A42]">
+                Designed &amp; Developed by Qureshi Mohammad Arbaz
+              </span>
             </div>
           </div>
-
-          <p className="text-[11px] text-slate-500 pt-4 border-t border-slate-100">
-            Note: Practical Quranic reading under a qualified Qaidah teacher remains essential.
-          </p>
         </div>
       </div>
 

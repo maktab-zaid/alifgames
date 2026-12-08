@@ -114,6 +114,8 @@ export const AudioPehchanoGame: React.FC<AudioPehchanoGameProps> = ({
       <GameResultScreen
         result={result}
         nextLabel={nextLabel}
+        volume={volume}
+        muted={muted}
         onNext={() => {
           clearScreenResult('audio_pehchano');
           onNext?.();

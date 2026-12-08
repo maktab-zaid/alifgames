@@ -113,6 +113,8 @@ export const HarfHuntGame: React.FC<HarfHuntGameProps> = ({
       <GameResultScreen
         result={result}
         nextLabel={nextLabel}
+        volume={volume}
+        muted={muted}
         onNext={() => {
           clearScreenResult('harf_hunt');
           onNext?.();

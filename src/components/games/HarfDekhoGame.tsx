@@ -1,9 +1,10 @@
-import React, { useMemo, useState } from 'react';
-import { ArrowLeft, Info } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, Info, Volume2 } from 'lucide-react';
 import { GameResultPayload, LearningMode, QaidahLetter } from '../../types/qaidah';
 import { calculateStars, GameResultScreen } from './GameResultScreen';
 import { useQuestionEngine } from '../../hooks/useQuestionEngine';
 import { CelebrationOverlay } from '../CelebrationOverlay';
+import { playTeachingAudioByKey } from '../../services/voiceService';
 import {
   clearScreenResult,
   loadScreenResult,
@@ -80,6 +81,12 @@ export const HarfDekhoGame: React.FC<HarfDekhoGameProps> = ({
 
   const current = questions[engine.index];
 
+  useEffect(() => {
+    if (!result) {
+      playTeachingAudioByKey('inst_harf_dekho', { volume, muted });
+    }
+  }, [roundSeed]);
+
   const handleRetry = () => {
     clearScreenResult('harf_dekho');
     setRoundSeed((s) => s + 1);
@@ -92,6 +99,8 @@ export const HarfDekhoGame: React.FC<HarfDekhoGameProps> = ({
       <GameResultScreen
         result={result}
         nextLabel={nextLabel}
+        volume={volume}
+        muted={muted}
         onNext={() => {
           clearScreenResult('harf_dekho');
           onNext?.();
@@ -140,7 +149,18 @@ export const HarfDekhoGame: React.FC<HarfDekhoGameProps> = ({
           <span className="text-[11px] font-extrabold uppercase tracking-wider bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full">
             GAME 01 – HARF DEKHO
           </span>
-          <h2 className="text-lg sm:text-xl font-extrabold text-[#103B2E] mt-1">Is Harf Ko Pehchano</h2>
+          <div className="flex items-center justify-center gap-2 mt-1">
+            <h2 className="text-lg sm:text-xl font-extrabold text-[#103B2E]">Is Harf Ko Pehchano</h2>
+            <button
+              type="button"
+              onClick={() => playTeachingAudioByKey('inst_harf_dekho', { volume, muted })}
+              className="w-7 h-7 rounded-full bg-[#E9F5EE] hover:bg-[#d7efe1] text-[#145A42] flex items-center justify-center shrink-0"
+              title="Suno"
+              aria-label="Suno"
+            >
+              <Volume2 className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
 
         {engine.currentPreviousRecord && !engine.feedback && (

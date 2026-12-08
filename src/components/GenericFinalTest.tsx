@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, Award, Info, RotateCcw, Trophy } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, ArrowRight, Award, Info, RotateCcw, Trophy, Volume2 } from 'lucide-react';
 import { LevelCurriculum } from '../types/qaidah';
 import { useQuestionEngine } from '../hooks/useQuestionEngine';
 import { CelebrationOverlay } from './CelebrationOverlay';
+import { playTeachingAudioByKey } from '../services/voiceService';
 import {
   clearScreenResult,
   loadScreenResult,
@@ -60,6 +61,14 @@ export const GenericFinalTest: React.FC<GenericFinalTestProps> = ({
   });
 
   const current = questions[engine.index];
+
+  useEffect(() => {
+    if (completedStats) {
+      playTeachingAudioByKey('voice_alhamdulillah_next_level', { volume, muted });
+    } else if (current) {
+      playTeachingAudioByKey(current.id, { volume, muted });
+    }
+  }, [Boolean(completedStats), engine.index, seed]);
 
   const handleRetry = () => {
     clearScreenResult(resultKey);
@@ -142,8 +151,9 @@ export const GenericFinalTest: React.FC<GenericFinalTestProps> = ({
                 clearScreenResult(resultKey);
                 onNextLevel();
               }}
-              className="flex-1 inline-flex items-center justify-center gap-2 bg-[#145A42] hover:bg-[#103B2E] text-white font-bold py-3.5 rounded-xl shadow"
+              className="flex-1 inline-flex items-center justify-center gap-2 bg-[#145A42] hover:bg-[#103B2E] text-white font-extrabold py-3.5 rounded-xl shadow-lg ring-2 ring-[#D6AD55]"
             >
+              <span className="animate-hand-point text-lg" aria-hidden="true">👆</span>
               <span>Next Level (Level {String(level.levelNumber + 1).padStart(2, '0')})</span>
               <ArrowRight className="w-4 h-4" />
             </button>
@@ -202,7 +212,18 @@ export const GenericFinalTest: React.FC<GenericFinalTestProps> = ({
             <span className="text-xs font-extrabold uppercase tracking-wider text-[#D6AD55]">
               LEVEL {String(level.levelNumber).padStart(2, '0')} – FINAL ASSESSMENT
             </span>
-            <h2 className="text-xl font-extrabold text-[#103B2E] mt-1">{current.prompt}</h2>
+            <div className="flex items-center justify-center gap-2 mt-1">
+              <h2 className="text-lg sm:text-xl font-extrabold text-[#103B2E]">{current.prompt}</h2>
+              <button
+                type="button"
+                onClick={() => playTeachingAudioByKey(current.id, { volume, muted })}
+                className="w-8 h-8 rounded-full bg-[#E9F5EE] hover:bg-[#d7efe1] text-[#145A42] flex items-center justify-center shrink-0"
+                title="Sawal Sunein"
+                aria-label="Sawal Sunein"
+              >
+                <Volume2 className="w-4 h-4" />
+              </button>
+            </div>
           </div>
 
           {current.arabicDisplay && (

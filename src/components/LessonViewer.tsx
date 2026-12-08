@@ -528,8 +528,9 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
                 {onStartFirstGame && (
                   <button
                     onClick={onStartFirstGame}
-                    className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#145A42] hover:bg-[#103B2E] text-white font-bold text-sm shadow"
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#145A42] hover:bg-[#103B2E] text-white font-extrabold text-sm shadow-lg ring-2 ring-[#D6AD55]"
                   >
+                    <span className="animate-hand-point text-lg" aria-hidden="true">👆</span>
                     <span>Next: Game 01 (Harf Dekho)</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>

@@ -1,10 +1,13 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Award, RotateCcw, ArrowRight, CheckCircle2, XCircle } from 'lucide-react';
 import { GameResultPayload } from '../../types/qaidah';
+import { playTeachingAudioByKey } from '../../services/voiceService';
 
 interface GameResultScreenProps {
   result: GameResultPayload;
   nextLabel?: string;
+  volume?: number;
+  muted?: boolean;
   onNext?: () => void;
   onRetry: () => void;
   onBackToLevel: () => void;
@@ -20,10 +23,15 @@ export function calculateStars(accuracy: number): number {
 export const GameResultScreen: React.FC<GameResultScreenProps> = ({
   result,
   nextLabel = 'Next Game',
+  volume = 0.85,
+  muted = false,
   onNext,
   onRetry,
   onBackToLevel,
 }) => {
+  useEffect(() => {
+    playTeachingAudioByKey('voice_alhamdulillah_next_game', { volume, muted });
+  }, []);
   const starMessage =
     result.starsEarned === 3
       ? 'Mumtaz! 3 Stars (90–100%)'
@@ -81,8 +89,9 @@ export const GameResultScreen: React.FC<GameResultScreenProps> = ({
         {onNext && (
           <button
             onClick={onNext}
-            className="flex-1 inline-flex items-center justify-center gap-2 bg-[#145A42] hover:bg-[#103B2E] text-white font-bold py-3.5 rounded-xl transition shadow"
+            className="flex-1 relative inline-flex items-center justify-center gap-2 bg-[#145A42] hover:bg-[#103B2E] text-white font-extrabold py-3.5 px-4 rounded-xl transition shadow-lg ring-2 ring-[#D6AD55]"
           >
+            <span className="animate-hand-point text-lg" aria-hidden="true">👆</span>
             <span>{nextLabel}</span>
             <ArrowRight className="w-4 h-4" />
           </button>

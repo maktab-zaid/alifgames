@@ -1,9 +1,10 @@
-import React, { useMemo, useState } from 'react';
-import { ArrowLeft, Info } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, Info, Volume2 } from 'lucide-react';
 import { GameResultPayload, QaidahLetter } from '../../types/qaidah';
 import { calculateStars, GameResultScreen } from './GameResultScreen';
 import { useQuestionEngine } from '../../hooks/useQuestionEngine';
 import { CelebrationOverlay } from '../CelebrationOverlay';
+import { playTeachingAudioByKey } from '../../services/voiceService';
 import {
   clearScreenResult,
   loadScreenResult,
@@ -90,6 +91,12 @@ export const MissingHarfGame: React.FC<MissingHarfGameProps> = ({
 
   const current = questions[engine.index];
 
+  useEffect(() => {
+    if (!result) {
+      playTeachingAudioByKey('inst_missing_harf', { volume, muted });
+    }
+  }, [roundSeed]);
+
   const handleRetry = (nextDiff = difficulty) => {
     clearScreenResult('missing_harf');
     setDifficulty(nextDiff);
@@ -103,6 +110,8 @@ export const MissingHarfGame: React.FC<MissingHarfGameProps> = ({
       <GameResultScreen
         result={result}
         nextLabel={nextLabel}
+        volume={volume}
+        muted={muted}
         onNext={() => {
           clearScreenResult('missing_harf');
           onNext?.();
@@ -164,9 +173,18 @@ export const MissingHarfGame: React.FC<MissingHarfGameProps> = ({
           <span className="text-xs font-extrabold uppercase tracking-wider text-[#D6AD55]">
             GAME 04 – MISSING HARF
           </span>
-          <h2 className="text-xl font-extrabold text-[#103B2E] mt-1">
-            Kaunsa Harf Missing Hai?
-          </h2>
+          <div className="flex items-center justify-center gap-2 mt-1">
+            <h2 className="text-xl font-extrabold text-[#103B2E]">Kaunsa Harf Missing Hai?</h2>
+            <button
+              type="button"
+              onClick={() => playTeachingAudioByKey('inst_missing_harf', { volume, muted })}
+              className="w-7 h-7 rounded-full bg-[#E9F5EE] hover:bg-[#d7efe1] text-[#145A42] flex items-center justify-center shrink-0"
+              title="Suno"
+              aria-label="Suno"
+            >
+              <Volume2 className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
 
         <div

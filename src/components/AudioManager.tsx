@@ -10,7 +10,14 @@ import {
   Clock,
   RefreshCw,
 } from 'lucide-react';
-import { AudioCatalogItem, LETTER_AUDIO_ITEMS, LESSON_AUDIO_ITEMS, WORD_AUDIO_ITEMS } from '../data/audioCatalog';
+import {
+  AudioCatalogItem,
+  INSTRUCTION_AUDIO_ITEMS,
+  LESSON_AUDIO_ITEMS,
+  LETTER_AUDIO_ITEMS,
+  QUESTION_AUDIO_ITEMS,
+  WORD_AUDIO_ITEMS,
+} from '../data/audioCatalog';
 import { UserProfile } from '../types/qaidah';
 import {
   CloudAudioRecord,
@@ -25,7 +32,8 @@ interface AudioManagerProps {
 }
 
 export const AudioManager: React.FC<AudioManagerProps> = ({ user }) => {
-  const [section, setSection] = useState<'letter' | 'lesson' | 'word'>('letter');
+  const [section, setSection] = useState<'letter' | 'lesson' | 'word' | 'instruction' | 'question'>('letter');
+  const [searchQuery, setSearchQuery] = useState('');
   const [cloudItems, setCloudItems] = useState<Record<string, CloudAudioRecord>>({});
   const [localPresence, setLocalPresence] = useState<Record<string, boolean>>({});
   const [cloudConfigured, setCloudConfigured] = useState(false);
@@ -37,7 +45,13 @@ export const AudioManager: React.FC<AudioManagerProps> = ({ user }) => {
     setCloudItems(res.items);
 
     const localMap: Record<string, boolean> = {};
-    for (const item of [...LETTER_AUDIO_ITEMS, ...LESSON_AUDIO_ITEMS, ...WORD_AUDIO_ITEMS]) {
+    for (const item of [
+      ...LETTER_AUDIO_ITEMS,
+      ...LESSON_AUDIO_ITEMS,
+      ...WORD_AUDIO_ITEMS,
+      ...INSTRUCTION_AUDIO_ITEMS,
+      ...QUESTION_AUDIO_ITEMS,
+    ]) {
       const url = await getUploadedAudioUrl(item.itemKey);
       if (url) localMap[item.itemKey] = true;
     }
@@ -48,12 +62,27 @@ export const AudioManager: React.FC<AudioManagerProps> = ({ user }) => {
     refreshRegistry();
   }, []);
 
-  const items =
+  const baseItems =
     section === 'letter'
       ? LETTER_AUDIO_ITEMS
       : section === 'lesson'
       ? LESSON_AUDIO_ITEMS
-      : WORD_AUDIO_ITEMS;
+      : section === 'word'
+      ? WORD_AUDIO_ITEMS
+      : section === 'instruction'
+      ? INSTRUCTION_AUDIO_ITEMS
+      : QUESTION_AUDIO_ITEMS;
+
+  const qLower = searchQuery.trim().toLowerCase();
+  const items = qLower
+    ? baseItems.filter(
+        (it) =>
+          it.title.toLowerCase().includes(qLower) ||
+          (it.subtitle || '').toLowerCase().includes(qLower) ||
+          it.itemKey.toLowerCase().includes(qLower) ||
+          `level ${String(it.levelNumber).padStart(2, '0')}`.includes(qLower)
+      )
+    : baseItems;
 
   return (
     <div className="space-y-5">
@@ -84,25 +113,37 @@ export const AudioManager: React.FC<AudioManagerProps> = ({ user }) => {
         </div>
       )}
 
-      {/* Sub-tabs: Letters | Lessons | Words & Reading */}
-      <div className="flex flex-wrap gap-2">
-        {[
-          { id: 'letter', label: `Arabic Letters (${LETTER_AUDIO_ITEMS.length})` },
-          { id: 'lesson', label: `Lessons (${LESSON_AUDIO_ITEMS.length})` },
-          { id: 'word', label: `Words & Reading (${WORD_AUDIO_ITEMS.length})` },
-        ].map((t) => (
-          <button
-            key={t.id}
-            onClick={() => setSection(t.id as typeof section)}
-            className={`px-4 py-2 rounded-xl text-xs font-bold border transition ${
-              section === t.id
-                ? 'bg-[#145A42] text-white border-[#145A42]'
-                : 'bg-white text-[#202A25] border-slate-200'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
+      {/* Sub-tabs: Letters | Lessons | Words | Instructions & Voices | Questions */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2">
+          {[
+            { id: 'letter', label: `Arabic Letters (${LETTER_AUDIO_ITEMS.length})` },
+            { id: 'lesson', label: `Lessons (${LESSON_AUDIO_ITEMS.length})` },
+            { id: 'word', label: `Words & Reading (${WORD_AUDIO_ITEMS.length})` },
+            { id: 'instruction', label: `Instructions & Voices (${INSTRUCTION_AUDIO_ITEMS.length})` },
+            { id: 'question', label: `Questions L02–L21 (${QUESTION_AUDIO_ITEMS.length})` },
+          ].map((t) => (
+            <button
+              key={t.id}
+              onClick={() => setSection(t.id as typeof section)}
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition ${
+                section === t.id
+                  ? 'bg-[#145A42] text-white border-[#145A42]'
+                  : 'bg-white text-[#202A25] border-slate-200'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        <input
+          type="search"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Search level, title or key..."
+          className="text-xs border border-slate-200 rounded-xl px-3 py-2 bg-white w-full sm:w-56 focus:outline-none focus:border-[#145A42]"
+        />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

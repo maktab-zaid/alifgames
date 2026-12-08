@@ -3,7 +3,7 @@ import { LEVELS_02_TO_20 } from './levelsRegistry';
 
 export interface AudioCatalogItem {
   itemKey: string;
-  category: 'letter' | 'lesson' | 'word';
+  category: 'letter' | 'lesson' | 'word' | 'instruction' | 'question';
   levelNumber: number;
   arabicText: string;
   title: string;
@@ -59,8 +59,59 @@ export const WORD_AUDIO_ITEMS: AudioCatalogItem[] = [
   { itemKey: 'word_alima', category: 'word', levelNumber: 13, arabicText: 'عَلِمَ', title: 'A-li-ma', subtitle: 'Level 13 Reading' },
 ];
 
+export const INSTRUCTION_AUDIO_ITEMS: AudioCatalogItem[] = [
+  { itemKey: 'inst_harf_dekho', category: 'instruction', levelNumber: 1, arabicText: '👁️', title: 'Game 01 Instruction – Is Harf Ko Pehchano', subtitle: 'Level 01 • Game 01' },
+  { itemKey: 'inst_audio_pehchano', category: 'instruction', levelNumber: 1, arabicText: '🔊', title: 'Game 02 Instruction – Audio Sunein aur Sahi Harf Chunein', subtitle: 'Level 01 • Game 02' },
+  { itemKey: 'inst_harf_matching', category: 'instruction', levelNumber: 1, arabicText: '🔗', title: 'Game 03 Instruction – Arabic Harf ko Naam se Milayein', subtitle: 'Level 01 • Game 03' },
+  { itemKey: 'inst_missing_harf', category: 'instruction', levelNumber: 1, arabicText: '❓', title: 'Game 04 Instruction – Kaunsa Harf Missing Hai?', subtitle: 'Level 01 • Game 04' },
+  { itemKey: 'inst_harf_hunt', category: 'instruction', levelNumber: 1, arabicText: '🎯', title: 'Game 05 Instruction – Sahi Harf Dhoondhein', subtitle: 'Level 01 • Game 05' },
+  { itemKey: 'inst_final_test_01', category: 'instruction', levelNumber: 1, arabicText: '🏆', title: 'Level 01 Final Challenge Instruction', subtitle: 'Level 01 • Final Test' },
+  { itemKey: 'voice_alhamdulillah_next_game', category: 'instruction', levelNumber: 0, arabicText: '👆', title: 'Alhamdulillah! Stage Complete – Next Game par Click Karein', subtitle: 'All Games Result Screen' },
+  { itemKey: 'voice_alhamdulillah_next_level', category: 'instruction', levelNumber: 0, arabicText: '🌟', title: 'MashaAllah! Level Complete – Next Level par Click Karein', subtitle: 'Final Test Result Screen' },
+  { itemKey: 'voice_wrong_gentle', category: 'instruction', levelNumber: 0, arabicText: '💡', title: 'Koi Baat Nahi – Dobara Seekhenge', subtitle: 'Wrong Answer Gentle Voice' },
+  ...LEVELS_02_TO_20.flatMap((lvl) =>
+    lvl.activities.map((act) => ({
+      itemKey: `inst_${act.id}`,
+      category: 'instruction' as const,
+      levelNumber: lvl.levelNumber,
+      arabicText: '🎮',
+      title: `${act.title} – ${act.instructions}`,
+      subtitle: `Level ${String(lvl.levelNumber).padStart(2, '0')} Instruction`,
+    }))
+  ),
+];
+
+export const QUESTION_AUDIO_ITEMS: AudioCatalogItem[] = [
+  ...LEVELS_02_TO_20.flatMap((lvl) =>
+    lvl.activities
+      .filter((act) => act.mode !== 'matching')
+      .flatMap((act) =>
+        act.questions.map((q) => ({
+          itemKey: q.id,
+          category: 'question' as const,
+          levelNumber: lvl.levelNumber,
+          arabicText: q.arabicDisplay || '❓',
+          title: q.prompt,
+          subtitle: `Level ${String(lvl.levelNumber).padStart(2, '0')} • ${act.title}`,
+        }))
+      )
+  ),
+  ...LEVELS_02_TO_20.flatMap((lvl) =>
+    lvl.finalTestQuestions.map((q) => ({
+      itemKey: q.id,
+      category: 'question' as const,
+      levelNumber: lvl.levelNumber,
+      arabicText: q.arabicDisplay || '🏆',
+      title: q.prompt,
+      subtitle: `Level ${String(lvl.levelNumber).padStart(2, '0')} • Final Test`,
+    }))
+  ),
+];
+
 export const ALL_AUDIO_CATALOG_ITEMS: AudioCatalogItem[] = [
   ...LETTER_AUDIO_ITEMS,
   ...LESSON_AUDIO_ITEMS,
   ...WORD_AUDIO_ITEMS,
+  ...INSTRUCTION_AUDIO_ITEMS,
+  ...QUESTION_AUDIO_ITEMS,
 ];

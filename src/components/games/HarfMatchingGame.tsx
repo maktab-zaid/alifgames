@@ -1,9 +1,9 @@
-import React, { useMemo, useState } from 'react';
-import { ArrowLeft, CheckCircle2, Info } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, CheckCircle2, Info, Volume2 } from 'lucide-react';
 import { GameResultPayload, QaidahLetter } from '../../types/qaidah';
 import { calculateStars, GameResultScreen } from './GameResultScreen';
 import { CelebrationOverlay } from '../CelebrationOverlay';
-import { playCelebrationChime, playGentleHintTone } from '../../services/voiceService';
+import { playCelebrationChime, playGentleHintTone, playTeachingAudioByKey } from '../../services/voiceService';
 import {
   clearScreenResult,
   loadScreenResult,
@@ -66,6 +66,12 @@ export const HarfMatchingGame: React.FC<HarfMatchingGameProps> = ({
     loadScreenResult<GameResultPayload>('harf_matching')
   );
 
+  useEffect(() => {
+    if (!result) {
+      playTeachingAudioByKey('inst_harf_matching', { volume, muted });
+    }
+  }, [roundSeed]);
+
   const tryMatch = (leftId: string, rightId: string) => {
     if (matchedIds.includes(leftId) || matchedIds.includes(rightId)) return;
 
@@ -122,6 +128,8 @@ export const HarfMatchingGame: React.FC<HarfMatchingGameProps> = ({
       <GameResultScreen
         result={result}
         nextLabel={nextLabel}
+        volume={volume}
+        muted={muted}
         onNext={() => {
           clearScreenResult('harf_matching');
           onNext?.();
@@ -174,9 +182,20 @@ export const HarfMatchingGame: React.FC<HarfMatchingGameProps> = ({
           <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#D6AD55]">
             GAME 03 – HARF MATCHING ({matchedIds.length}/{roundLetters.length})
           </span>
-          <h2 className="text-base sm:text-lg font-extrabold text-[#103B2E]">
-            Arabic Harf ko Roman Urdu Naam se Milayein
-          </h2>
+          <div className="flex items-center justify-center gap-2 mt-0.5">
+            <h2 className="text-base sm:text-lg font-extrabold text-[#103B2E]">
+              Arabic Harf ko Roman Urdu Naam se Milayein
+            </h2>
+            <button
+              type="button"
+              onClick={() => playTeachingAudioByKey('inst_harf_matching', { volume, muted })}
+              className="w-7 h-7 rounded-full bg-[#E9F5EE] hover:bg-[#d7efe1] text-[#145A42] flex items-center justify-center shrink-0"
+              title="Suno"
+              aria-label="Suno"
+            >
+              <Volume2 className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-2 gap-3 sm:gap-6 items-start">

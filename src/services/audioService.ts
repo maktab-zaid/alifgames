@@ -2,7 +2,7 @@ import { QaidahLetter, UserProfile } from '../types/qaidah';
 
 export interface CloudAudioRecord {
   item_key: string;
-  category: 'letter' | 'lesson' | 'word';
+  category: 'letter' | 'lesson' | 'word' | 'instruction' | 'question';
   level_number: number;
   arabic_text: string;
   title: string;
@@ -74,7 +74,7 @@ export async function uploadAudioToCloudOrLocal(
   requester: UserProfile | null,
   params: {
     itemKey: string;
-    category: 'letter' | 'lesson' | 'word';
+    category: 'letter' | 'lesson' | 'word' | 'instruction' | 'question';
     levelNumber: number;
     arabicText: string;
     title: string;

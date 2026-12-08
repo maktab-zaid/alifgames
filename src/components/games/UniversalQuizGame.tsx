@@ -90,11 +90,14 @@ export const UniversalQuizGame: React.FC<UniversalQuizGameProps> = ({
   const currentQ = questions[engine.index];
 
   useEffect(() => {
-    if (activity.mode === 'audio_mcq' && currentQ && !result) {
+    if (result) return;
+    if (activity.mode === 'matching') {
+      playTeachingAudioByKey(`inst_${activity.id}`, { volume, muted });
+    } else if (currentQ) {
       playTeachingAudioByKey(currentQ.id, { volume, muted });
     }
     return () => stopSpeech();
-  }, [activity.mode, engine.index, roundSeed, result]);
+  }, [activity.mode, activity.id, engine.index, roundSeed, result, volume, muted]);
 
   const handleMatchAttempt = (leftId: string, rightId: string) => {
     if (matchedIds.includes(leftId) || matchedIds.includes(rightId)) return;
@@ -152,6 +155,8 @@ export const UniversalQuizGame: React.FC<UniversalQuizGameProps> = ({
       <GameResultScreen
         result={result}
         nextLabel={nextLabel}
+        volume={volume}
+        muted={muted}
         onNext={() => {
           clearScreenResult(resultKey);
           onNext?.();
@@ -184,7 +189,18 @@ export const UniversalQuizGame: React.FC<UniversalQuizGameProps> = ({
             <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#D6AD55]">
               {activity.title} ({matchedIds.length}/{pairs.length})
             </span>
-            <h2 className="text-base sm:text-lg font-extrabold text-[#103B2E] mt-0.5">{activity.instructions}</h2>
+            <div className="flex items-center justify-center gap-2 mt-0.5">
+              <h2 className="text-base sm:text-lg font-extrabold text-[#103B2E]">{activity.instructions}</h2>
+              <button
+                type="button"
+                onClick={() => playTeachingAudioByKey(`inst_${activity.id}`, { volume, muted })}
+                className="w-7 h-7 rounded-full bg-[#E9F5EE] hover:bg-[#d7efe1] text-[#145A42] flex items-center justify-center shrink-0"
+                title="Suno"
+                aria-label="Suno"
+              >
+                <Volume2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3 sm:gap-6 items-start">
@@ -303,7 +319,18 @@ export const UniversalQuizGame: React.FC<UniversalQuizGameProps> = ({
             <span className="text-xs font-extrabold uppercase tracking-wider text-[#D6AD55]">
               {activity.title}
             </span>
-            <h2 className="text-xl font-extrabold text-[#103B2E] mt-1">{currentQ.prompt}</h2>
+            <div className="flex items-center justify-center gap-2 mt-1">
+              <h2 className="text-lg sm:text-xl font-extrabold text-[#103B2E]">{currentQ.prompt}</h2>
+              <button
+                type="button"
+                onClick={() => playTeachingAudioByKey(currentQ.id, { volume, muted })}
+                className="w-8 h-8 rounded-full bg-[#E9F5EE] hover:bg-[#d7efe1] text-[#145A42] flex items-center justify-center shrink-0"
+                title="Sawal Sunein"
+                aria-label="Sawal Sunein"
+              >
+                <Volume2 className="w-4 h-4" />
+              </button>
+            </div>
           </div>
 
           {currentQ.arabicDisplay && (
