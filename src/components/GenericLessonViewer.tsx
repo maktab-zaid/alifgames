@@ -66,9 +66,9 @@ export const GenericLessonViewer: React.FC<GenericLessonViewerProps> = ({
             stopSpeech();
             onBack();
           }}
-          className="inline-flex items-center gap-2 text-sm font-bold text-[#145A42] hover:underline"
+          className="btn-3d inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold bg-white/95 hover:bg-amber-50 text-[#103B2E] border-2 border-[#D6AD55] border-b-[#8b6819] px-3.5 py-1.5 rounded-full shadow-md"
         >
-          <ArrowLeft className="w-4 h-4" /> Back to Level {String(level.levelNumber).padStart(2, '0')}
+          <ArrowLeft className="w-4 h-4" /> Back to Levels
         </button>
 
         <div className="flex items-center gap-2">
@@ -102,7 +102,7 @@ export const GenericLessonViewer: React.FC<GenericLessonViewerProps> = ({
         </div>
       </div>
 
-      <div className="bg-white rounded-3xl border border-emeraldBrand/15 p-6 md:p-8 shadow-sm space-y-6">
+      <div className="card-3d-bevel bg-gradient-to-b from-[#FFFDF7] to-[#F4ECD8] rounded-3xl border-2 border-[#D6AD55] p-5 md:p-7 shadow-2xl space-y-5">
         <div>
           <span className="text-xs font-extrabold uppercase tracking-wider text-[#D6AD55]">
             LEVEL {String(level.levelNumber).padStart(2, '0')} • TAKHTI {level.takhtiNumber}

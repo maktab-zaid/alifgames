@@ -150,6 +150,7 @@ export const GameHomeScreen: React.FC<GameHomeScreenProps> = ({
       onToggleMute={onToggleMute}
       onToggleFullscreen={onToggleFullscreen}
       onOpenSidebar={onOpenSidebar}
+      onOpenLevels={onOpenProgress}
       onTabHome={onPlayNow}
       onTabLearn={onOpenLearn}
       onTabPlay={onPlayNow}

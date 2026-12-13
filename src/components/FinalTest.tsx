@@ -239,9 +239,9 @@ export const FinalTest: React.FC<FinalTestProps> = ({
         <div className="flex items-center gap-3">
           <button
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 text-sm font-bold text-[#145A42] hover:underline"
+            className="btn-3d inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold bg-white/95 hover:bg-amber-50 text-[#103B2E] border-2 border-[#D6AD55] border-b-[#8b6819] px-3.5 py-1.5 rounded-full shadow-md"
           >
-            <ArrowLeft className="w-4 h-4" /> Back to Level
+            <ArrowLeft className="w-4 h-4" /> Back to Levels
           </button>
           {engine.index > 0 && (
             <button

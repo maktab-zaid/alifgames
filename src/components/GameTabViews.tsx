@@ -148,28 +148,50 @@ export const MiniGames3DView: React.FC<{
 export const ProgressMap3DView: React.FC<{
   highestLevel: number;
   progress: StudentProgress;
+  defaultAction?: 'play' | 'learn';
   onOpenLevel: (levelNumber: number) => void;
-}> = ({ highestLevel, progress, onOpenLevel }) => {
+  onLearnLevel?: (levelNumber: number) => void;
+}> = ({ highestLevel, progress, defaultAction = 'play', onOpenLevel, onLearnLevel }) => {
   const activeLevels = ALL_50_LEVELS.slice(0, 21);
+  const [actionMode, setActionMode] = React.useState<'play' | 'learn'>(defaultAction);
   return (
-    <div className="max-w-3xl w-full mx-auto card-3d-bevel bg-gradient-to-b from-[#fbf5e8] to-[#ede2c8] text-[#103B2E] border-2 border-[#D6AD55] rounded-3xl p-4 sm:p-5 space-y-3 animate-pop max-h-[74dvh] flex flex-col">
-      <div className="flex items-center justify-between gap-2 shrink-0">
+    <div className="max-w-3xl w-full mx-auto card-3d-bevel bg-gradient-to-b from-[#fbf5e8] to-[#ede2c8] text-[#103B2E] border-2 border-[#D6AD55] rounded-3xl p-4 sm:p-5 space-y-3 animate-pop max-h-[76dvh] flex flex-col">
+      <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2">
           <div className="w-9 h-9 rounded-xl bg-[#145A42] text-[#D6AD55] flex items-center justify-center">
             <Map className="w-5 h-5" />
           </div>
           <div>
             <h2 className="text-base sm:text-lg font-extrabold leading-tight">
-              Progress Map (Level 01–50 Safar)
+              Levels & Progress Map
             </h2>
             <p className="text-[11px] text-slate-600">
-              Abhi aap <strong>Level {String(highestLevel).padStart(2, '0')}</strong> par hain • {progress.stars} ⭐
+              Current: <strong>Level {String(highestLevel).padStart(2, '0')}</strong> • {progress.stars} ⭐
             </p>
           </div>
         </div>
-        <span className="text-[11px] font-extrabold bg-[#145A42] text-amber-200 px-3 py-1 rounded-full">
-          Goal: 50 Levels 👑
-        </span>
+        {onLearnLevel && (
+          <div className="inline-flex bg-white/80 border border-[#D6AD55] rounded-full p-0.5 shadow-sm">
+            <button
+              type="button"
+              onClick={() => setActionMode('learn')}
+              className={`px-3 py-1 rounded-full text-[11px] font-extrabold transition ${
+                actionMode === 'learn' ? 'bg-[#145A42] text-white shadow' : 'text-[#103B2E]'
+              }`}
+            >
+              📖 Learn
+            </button>
+            <button
+              type="button"
+              onClick={() => setActionMode('play')}
+              className={`px-3 py-1 rounded-full text-[11px] font-extrabold transition ${
+                actionMode === 'play' ? 'bg-amber-400 text-[#103B2E] shadow' : 'text-[#103B2E]'
+              }`}
+            >
+              🎮 Play
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Levels 01-21 Interactive Map Grid */}
@@ -179,15 +201,20 @@ export const ProgressMap3DView: React.FC<{
             const unlocked = isLevelUnlocked(progress, lvl.levelNumber);
             const isCurrent = lvl.levelNumber === highestLevel;
             const passed =
-              lvl.levelNumber === 1
+              unlocked &&
+              (lvl.levelNumber === 1
                 ? Boolean(progress.finalTestResult?.passed)
-                : Boolean(progress.levelsProgress?.[lvl.id]?.finalTestResult?.passed);
+                : Boolean(progress.levelsProgress?.[lvl.id]?.finalTestResult?.passed));
             return (
               <button
                 key={lvl.id}
                 type="button"
                 disabled={!unlocked}
-                onClick={() => unlocked && onOpenLevel(lvl.levelNumber)}
+                onClick={() => {
+                  if (!unlocked) return;
+                  if (actionMode === 'learn' && onLearnLevel) onLearnLevel(lvl.levelNumber);
+                  else onOpenLevel(lvl.levelNumber);
+                }}
                 className={`btn-3d rounded-2xl p-2 text-center border flex flex-col items-center justify-center gap-0.5 ${
                   isCurrent
                     ? 'bg-gradient-to-b from-amber-300 to-[#D6AD55] border-white border-b-[#8b6819] text-[#103B2E] ring-2 ring-emerald-500'

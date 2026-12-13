@@ -102,6 +102,15 @@ function loadSavedScreen(existingUser: UserProfile | null): ScreenState {
       if (parsed.name === 'admin' && existingUser.role !== 'admin') {
         return { name: 'dashboard' };
       }
+      if (
+        (parsed.name === 'generic_level' ||
+          parsed.name === 'generic_lesson' ||
+          parsed.name === 'generic_game' ||
+          parsed.name === 'generic_final_test') &&
+        !isLevelUnlocked(getStudentProgress(existingUser.id), parsed.levelNumber)
+      ) {
+        return { name: 'progress_map' };
+      }
       if (parsed.name !== 'welcome' && parsed.name !== 'auth') {
         return parsed;
       }
@@ -354,7 +363,7 @@ export function App() {
         setRouteGuardMsg(
           `Access Denied: Level ${String(next.levelNumber).padStart(2, '0')} is locked. Pass the previous level's Final Test with 50%+ to unlock.`
         );
-        setScreen({ name: 'dashboard' });
+        setScreen({ name: 'progress_map' });
         return;
       }
     }
@@ -413,6 +422,7 @@ export function App() {
     }
     await logoutServerAndLocal();
     setUser(null);
+    setProgress(getStudentProgress('guest'));
     setScreen({ name: 'welcome' });
   };
 
@@ -683,9 +693,20 @@ export function App() {
               muted={a11y.muted}
               isFullscreen={appFullscreen || isBrowserFullscreen}
               activeTab={activeDockTab}
+              dimBackground={
+                screen.name === 'lesson' ||
+                screen.name === 'generic_lesson' ||
+                screen.name === 'game' ||
+                screen.name === 'generic_game' ||
+                screen.name === 'final_test' ||
+                screen.name === 'generic_final_test' ||
+                screen.name === 'certificate' ||
+                screen.name === 'auth'
+              }
               onToggleMute={() => setA11y((prev) => ({ ...prev, muted: !prev.muted }))}
               onToggleFullscreen={toggleAppFullscreen}
               onOpenSidebar={() => setSidebarOpen(true)}
+              onOpenLevels={() => setScreen({ name: 'progress_map' })}
               onTabHome={() => setScreen({ name: 'welcome' })}
               onTabLearn={openCurrentLearn}
               onTabPlay={openCurrentPlay}
@@ -735,6 +756,11 @@ export function App() {
                   onOpenLevel={(lvlNum) =>
                     guardedSetScreen(
                       lvlNum === 1 ? { name: 'level01' } : { name: 'generic_level', levelNumber: lvlNum }
+                    )
+                  }
+                  onLearnLevel={(lvlNum) =>
+                    guardedSetScreen(
+                      lvlNum === 1 ? { name: 'lesson', stage: 1 } : { name: 'generic_lesson', levelNumber: lvlNum }
                     )
                   }
                 />
@@ -797,7 +823,7 @@ export function App() {
                     onCompleteStage={handleCompleteStage}
                     onChangeStage={(s) => guardedSetScreen({ name: 'lesson', stage: s })}
                     onStartFirstGame={() => guardedSetScreen({ name: 'game', gameId: 'harf_dekho' })}
-                    onBack={() => guardedSetScreen({ name: 'welcome' })}
+                    onBack={() => guardedSetScreen({ name: 'progress_map' })}
                   />
                 </div>
               )}
@@ -902,7 +928,7 @@ export function App() {
                     reducedMotion={a11y.reducedMotion}
                     onNextLevel={() => guardedSetScreen({ name: 'generic_level', levelNumber: 2 })}
                     onSubmitTest={handleFinalTestSubmit}
-                    onBack={() => guardedSetScreen({ name: 'mini_games' })}
+                    onBack={() => guardedSetScreen({ name: 'progress_map' })}
                   />
                 </div>
               )}
@@ -1010,7 +1036,7 @@ export function App() {
                           recordGenericFinalTestResult(effectiveUser.id, lvl.id, sessionKey, correctCount, totalCount)
                         )
                       }
-                      onBack={() => guardedSetScreen({ name: 'mini_games' })}
+                      onBack={() => guardedSetScreen({ name: 'progress_map' })}
                     />
                   </div>
                 );

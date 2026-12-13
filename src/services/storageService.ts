@@ -369,13 +369,21 @@ export function saveLevel01Questions(requester: UserProfile | null, questions: Q
 
 export function isLevelUnlocked(progress: StudentProgress, levelNumber: number): boolean {
   if (levelNumber <= 1) return true;
-  if (levelNumber === 21) return progress.stars >= 500;
-  if (levelNumber > 21) return false;
-  if (levelNumber === 2) {
-    return Boolean(progress.finalTestResult?.passed);
+  if (levelNumber === 21) {
+    return isLevelUnlocked(progress, 20) && Boolean(progress.levelsProgress?.['level-20']?.finalTestResult?.passed) && progress.stars >= 500;
   }
-  const prevId = `level-${String(levelNumber - 1).padStart(2, '0')}`;
-  return Boolean(progress.levelsProgress?.[prevId]?.finalTestResult?.passed);
+  if (levelNumber > 21) return false;
+  // Strict sequential rule: Level 01 must be passed first
+  if (!progress.finalTestResult?.passed) return false;
+  if (levelNumber === 2) return true;
+  // Every intermediate level from 02 up to (levelNumber - 1) must be passed sequentially
+  for (let n = 2; n < levelNumber; n++) {
+    const prevId = `level-${String(n).padStart(2, '0')}`;
+    if (!progress.levelsProgress?.[prevId]?.finalTestResult?.passed) {
+      return false;
+    }
+  }
+  return true;
 }
 
 export function getHighestUnlockedLevel(progress: StudentProgress): number {

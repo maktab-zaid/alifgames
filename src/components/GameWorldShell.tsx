@@ -27,9 +27,11 @@ interface GameWorldShellProps {
   isFullscreen: boolean;
   activeTab?: DockTab;
   showDock?: boolean;
+  dimBackground?: boolean;
   onToggleMute: () => void;
   onToggleFullscreen: () => void;
   onOpenSidebar: () => void;
+  onOpenLevels?: () => void;
   onTabHome: () => void;
   onTabLearn: () => void;
   onTabPlay: () => void;
@@ -49,9 +51,11 @@ export const GameWorldShell: React.FC<GameWorldShellProps> = ({
   isFullscreen,
   activeTab = 'home',
   showDock = true,
+  dimBackground = false,
   onToggleMute,
   onToggleFullscreen,
   onOpenSidebar,
+  onOpenLevels,
   onTabHome,
   onTabLearn,
   onTabPlay,
@@ -103,7 +107,13 @@ export const GameWorldShell: React.FC<GameWorldShellProps> = ({
           alt=""
           className="w-full h-full object-cover object-center"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#081a2e]/45 via-transparent to-[#071f19]/65" />
+        <div
+          className={`absolute inset-0 transition-all duration-300 ${
+            dimBackground
+              ? 'bg-[#051828]/75 backdrop-blur-sm'
+              : 'bg-gradient-to-b from-[#081a2e]/45 via-transparent to-[#071f19]/65'
+          }`}
+        />
 
         {/* Subtle Twinkling Stars */}
         <span className="absolute top-12 left-[22%] text-amber-200 text-xs animate-pulse">✦</span>
@@ -114,7 +124,8 @@ export const GameWorldShell: React.FC<GameWorldShellProps> = ({
       <header className="relative z-20 max-w-4xl w-full mx-auto px-2.5 sm:px-4 pt-2 flex items-center justify-between gap-1.5 shrink-0">
         <button
           type="button"
-          onClick={onOpenSidebar}
+          onClick={onOpenLevels || onOpenSidebar}
+          title="Levels & Progress Map"
           className="btn-3d flex items-center gap-2 bg-gradient-to-b from-[#17465a]/95 to-[#0d2a38]/95 border border-[#D6AD55] border-b-[#071821] rounded-full py-1 pl-1 pr-2.5"
         >
           <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gradient-to-br from-[#FDE68A] to-[#D6AD55] text-[#103B2E] flex items-center justify-center font-extrabold text-sm shadow-inner">
@@ -126,9 +137,9 @@ export const GameWorldShell: React.FC<GameWorldShellProps> = ({
             </div>
             <div className="flex items-center gap-1">
               <span className="text-[9px] font-bold text-amber-200">
-                {t.level} {highestLevel}
+                🗺️ {t.level} {highestLevel}
               </span>
-              <div className="w-10 h-1.5 bg-black/45 rounded-full overflow-hidden">
+              <div className="w-9 h-1.5 bg-black/45 rounded-full overflow-hidden">
                 <div className="h-full bg-emerald-400" style={{ width: `${lvlPct}%` }} />
               </div>
             </div>
