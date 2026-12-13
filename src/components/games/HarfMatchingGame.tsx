@@ -153,7 +153,7 @@ export const HarfMatchingGame: React.FC<HarfMatchingGameProps> = ({
             clearScreenResult('harf_matching');
             onBack();
           }}
-          className="inline-flex items-center gap-1.5 text-sm font-bold text-[#145A42] hover:underline"
+          className="btn-3d inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold bg-white/95 hover:bg-amber-50 text-[#103B2E] border-2 border-[#D6AD55] border-b-[#8b6819] px-3.5 py-1.5 rounded-full shadow-md"
         >
           <ArrowLeft className="w-4 h-4" /> Back to Level
         </button>
@@ -177,7 +177,7 @@ export const HarfMatchingGame: React.FC<HarfMatchingGameProps> = ({
         </div>
       </div>
 
-      <div className="bg-white rounded-3xl border border-emeraldBrand/15 p-4 sm:p-6 shadow-sm space-y-3">
+      <div className="card-3d-bevel bg-gradient-to-b from-[#FFFDF7] to-[#F4ECD8] text-[#103B2E] rounded-3xl border-2 border-[#D6AD55] p-4 sm:p-5 shadow-2xl space-y-3">
         <div className="text-center">
           <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#D6AD55]">
             GAME 03 – HARF MATCHING ({matchedIds.length}/{roundLetters.length})

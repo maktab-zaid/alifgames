@@ -61,12 +61,14 @@ export const MiniGames3DView: React.FC<{
   progress: StudentProgress;
   onStartLevel01Game: (gameId: GameType) => void;
   onStartGenericGame: (levelNumber: number, activityId: string) => void;
+  onStartFinalTest?: (levelNumber: number) => void;
   onOpenAllLevels: () => void;
 }> = ({
   highestLevel,
   progress,
   onStartLevel01Game,
   onStartGenericGame,
+  onStartFinalTest,
   onOpenAllLevels,
 }) => {
   const genericLvl = highestLevel >= 2 ? getLevel02To20ByNumber(highestLevel) : undefined;
@@ -148,6 +150,29 @@ export const MiniGames3DView: React.FC<{
           })}
         </div>
       ) : null}
+
+      {onStartFinalTest && (
+        <button
+          type="button"
+          onClick={() => onStartFinalTest(highestLevel)}
+          className="btn-3d w-full bg-gradient-to-r from-[#145A42] via-emerald-700 to-[#0e3e2e] border-2 border-[#D6AD55] border-b-[#071f17] text-white rounded-2xl px-4 py-3 flex items-center justify-between gap-2 shadow-lg"
+        >
+          <div className="flex items-center gap-2.5 text-left">
+            <span className="text-xl">🏆</span>
+            <div>
+              <div className="text-xs sm:text-sm font-extrabold text-amber-200">
+                Final Test • Level {String(highestLevel).padStart(2, '0')}
+              </div>
+              <div className="text-[10px] text-emerald-100">
+                50%+ score laayein aur agla level turant unlock karein!
+              </div>
+            </div>
+          </div>
+          <span className="bg-amber-300 text-[#103B2E] text-xs font-extrabold px-3 py-1 rounded-full shrink-0">
+            Start ▶
+          </span>
+        </button>
+      )}
     </div>
   );
 };

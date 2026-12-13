@@ -140,7 +140,7 @@ export const AudioPehchanoGame: React.FC<AudioPehchanoGameProps> = ({
               stopSpeech();
               onBack();
             }}
-            className="inline-flex items-center gap-1.5 text-sm font-bold text-[#145A42] hover:underline"
+            className="btn-3d inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold bg-white/95 hover:bg-amber-50 text-[#103B2E] border-2 border-[#D6AD55] border-b-[#8b6819] px-3.5 py-1.5 rounded-full shadow-md"
           >
             <ArrowLeft className="w-4 h-4" /> Back to Level
           </button>
@@ -159,7 +159,7 @@ export const AudioPehchanoGame: React.FC<AudioPehchanoGameProps> = ({
         </span>
       </div>
 
-      <div className="bg-white rounded-3xl border border-emeraldBrand/15 p-6 md:p-8 shadow-sm space-y-5">
+      <div className="card-3d-bevel bg-gradient-to-b from-[#FFFDF7] to-[#F4ECD8] text-[#103B2E] rounded-3xl border-2 border-[#D6AD55] p-4 sm:p-5 shadow-2xl space-y-4">
         <div className="text-center">
           <span className="text-xs font-extrabold uppercase tracking-wider text-[#D6AD55]">
             GAME 02 – AUDIO PEHCHANO
@@ -234,9 +234,11 @@ export const AudioPehchanoGame: React.FC<AudioPehchanoGameProps> = ({
             const right = opt.id === current.target.id;
             let style = 'bg-white border-slate-200 hover:border-[#145A42]';
             if (engine.feedback) {
-              if (right && (engine.feedback.isCorrect || engine.revealCorrect)) style = 'bg-[#E9F5EE] border-[#145A42]';
-              else if (picked && !engine.feedback.isCorrect) style = 'bg-amber-50 border-amber-300 animate-gentle-shake';
-              else style = 'bg-slate-50 border-slate-200 opacity-60';
+              if (right && (engine.feedback.isCorrect || engine.revealCorrect))
+                style = 'bg-emerald-100 border-[#145A42] text-[#103B2E] ring-2 ring-emerald-400';
+              else if (picked && !engine.feedback.isCorrect)
+                style = 'bg-amber-100 border-amber-400 text-amber-950 animate-gentle-shake';
+              else style = 'bg-white/95 border-slate-300 text-[#103B2E] opacity-75';
             }
 
             return (

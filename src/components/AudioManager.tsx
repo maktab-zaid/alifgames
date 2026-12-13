@@ -37,7 +37,9 @@ interface AudioManagerProps {
 }
 
 export const AudioManager: React.FC<AudioManagerProps> = ({ user }) => {
-  const [section, setSection] = useState<'letter' | 'lesson' | 'word' | 'instruction' | 'question' | 'custom'>('letter');
+  const [section, setSection] = useState<'all' | 'letter' | 'lesson' | 'word' | 'instruction' | 'question' | 'custom'>('letter');
+  const [modeGroup, setModeGroup] = useState<'all' | 'learn' | 'play' | 'app'>('all');
+  const [levelFilter, setLevelFilter] = useState<'all' | number>('all');
   const [healthFilter, setHealthFilter] = useState<'all' | 'uploaded' | 'missing'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [customRules, setCustomRules] = useState<CustomPageAudioRule[]>(() => getCustomPageAudioRules());
@@ -81,33 +83,68 @@ export const AudioManager: React.FC<AudioManagerProps> = ({ user }) => {
     subtitle: `Page: ${r.targetScreen}`,
   }));
 
-  const baseItems =
-    section === 'letter'
-      ? LETTER_AUDIO_ITEMS
-      : section === 'lesson'
-      ? LESSON_AUDIO_ITEMS
-      : section === 'word'
-      ? WORD_AUDIO_ITEMS
-      : section === 'instruction'
-      ? INSTRUCTION_AUDIO_ITEMS
-      : section === 'question'
-      ? QUESTION_AUDIO_ITEMS
-      : customCatalogItems;
+  const isItemReady = (key: string) => Boolean(cloudItems[key]) || Boolean(localPresence[key]);
+  const allCatalogWithCustom = [...ALL_AUDIO_CATALOG_ITEMS, ...customCatalogItems];
+
+  const getModeOfItem = (it: AudioCatalogItem): 'learn' | 'play' | 'app' => {
+    const k = it.itemKey.toLowerCase();
+    if (it.category === 'letter' || it.category === 'lesson' || it.category === 'word') return 'learn';
+    if (it.category === 'question' || k.startsWith('inst_harf') || k.startsWith('inst_audio') || k.startsWith('inst_missing') || k.startsWith('inst_final')) {
+      return 'play';
+    }
+    return 'app';
+  };
+
+  // When filtering by Missing/Uploaded, Level, or Mode Group, search across all relevant items so Missing never looks empty!
+  const useGlobalScope =
+    section === 'all' || healthFilter !== 'all' || modeGroup !== 'all' || levelFilter !== 'all';
+
+  const baseItems = useGlobalScope
+    ? allCatalogWithCustom
+    : section === 'letter'
+    ? LETTER_AUDIO_ITEMS
+    : section === 'lesson'
+    ? LESSON_AUDIO_ITEMS
+    : section === 'word'
+    ? WORD_AUDIO_ITEMS
+    : section === 'instruction'
+    ? INSTRUCTION_AUDIO_ITEMS
+    : section === 'question'
+    ? QUESTION_AUDIO_ITEMS
+    : customCatalogItems;
+
+  const modeFiltered =
+    modeGroup === 'all' ? baseItems : baseItems.filter((it) => getModeOfItem(it) === modeGroup);
+
+  const levelFiltered =
+    levelFilter === 'all' ? modeFiltered : modeFiltered.filter((it) => it.levelNumber === levelFilter);
 
   const qLower = searchQuery.trim().toLowerCase();
   const searchedItems = qLower
-    ? baseItems.filter(
+    ? levelFiltered.filter(
         (it) =>
           it.title.toLowerCase().includes(qLower) ||
           (it.subtitle || '').toLowerCase().includes(qLower) ||
           it.itemKey.toLowerCase().includes(qLower) ||
           `level ${String(it.levelNumber).padStart(2, '0')}`.includes(qLower)
       )
-    : baseItems;
+    : levelFiltered;
 
-  const isItemReady = (key: string) => Boolean(cloudItems[key]) || Boolean(localPresence[key]);
   const totalUploadedCount = ALL_AUDIO_CATALOG_ITEMS.filter((it) => isItemReady(it.itemKey)).length;
   const totalMissingCount = ALL_AUDIO_CATALOG_ITEMS.length - totalUploadedCount;
+  const learnMissingCount = ALL_AUDIO_CATALOG_ITEMS.filter(
+    (it) => getModeOfItem(it) === 'learn' && !isItemReady(it.itemKey)
+  ).length;
+  const playMissingCount = ALL_AUDIO_CATALOG_ITEMS.filter(
+    (it) => getModeOfItem(it) === 'play' && !isItemReady(it.itemKey)
+  ).length;
+  const appMissingCount = ALL_AUDIO_CATALOG_ITEMS.filter(
+    (it) => getModeOfItem(it) === 'app' && !isItemReady(it.itemKey)
+  ).length;
+
+  const levelNumbers = Array.from(new Set(ALL_AUDIO_CATALOG_ITEMS.map((it) => it.levelNumber))).sort(
+    (a, b) => a - b
+  );
 
   const items =
     healthFilter === 'all'
@@ -145,37 +182,104 @@ export const AudioManager: React.FC<AudioManagerProps> = ({ user }) => {
         </div>
       )}
 
-      <div className="bg-white rounded-2xl border border-slate-200 p-3.5 flex flex-wrap items-center justify-between gap-2">
-        <div className="text-xs font-extrabold text-[#103B2E]">
-          Voice Health Status: <span className="text-emerald-700">{totalUploadedCount} Uploaded ✅</span> •{' '}
-          <span className="text-amber-700">{totalMissingCount} Missing ⚠️</span> (Total {ALL_AUDIO_CATALOG_ITEMS.length})
+      <div className="bg-white rounded-2xl border border-slate-200 p-3.5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="text-xs font-extrabold text-[#103B2E]">
+            Voice Health Status: <span className="text-emerald-700">{totalUploadedCount} Uploaded ✅</span> •{' '}
+            <span className="text-amber-700">{totalMissingCount} Missing ⚠️</span> (Total {ALL_AUDIO_CATALOG_ITEMS.length})
+          </div>
+          <div className="flex items-center gap-1.5">
+            {([
+              { id: 'all', label: 'All' },
+              { id: 'uploaded', label: 'Uploaded ✅' },
+              { id: 'missing', label: `Missing ⚠️ (${totalMissingCount})` },
+            ] as const).map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => {
+                  setHealthFilter(f.id);
+                  if (f.id !== 'all') setSection('all');
+                }}
+                className={`px-3 py-1 rounded-lg text-[11px] font-bold border ${
+                  healthFilter === f.id
+                    ? 'bg-[#145A42] text-white border-[#145A42]'
+                    : 'bg-slate-50 text-slate-600 border-slate-200'
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="flex items-center gap-1.5">
+
+        {/* Learn vs Play vs App Split */}
+        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+          <span className="text-[11px] font-extrabold text-slate-500 uppercase">Section Mode:</span>
           {([
-            { id: 'all', label: 'All' },
-            { id: 'uploaded', label: 'Uploaded ✅' },
-            { id: 'missing', label: 'Missing ⚠️' },
-          ] as const).map((f) => (
+            { id: 'all', label: 'All Modes' },
+            { id: 'learn', label: `📖 Learn Audios (${learnMissingCount} missing)` },
+            { id: 'play', label: `🎮 Play / Games (${playMissingCount} missing)` },
+            { id: 'app', label: `📱 App Voices (${appMissingCount} missing)` },
+          ] as const).map((m) => (
             <button
-              key={f.id}
+              key={m.id}
               type="button"
-              onClick={() => setHealthFilter(f.id)}
+              onClick={() => setModeGroup(m.id)}
               className={`px-3 py-1 rounded-lg text-[11px] font-bold border ${
-                healthFilter === f.id
-                  ? 'bg-[#145A42] text-white border-[#145A42]'
-                  : 'bg-slate-50 text-slate-600 border-slate-200'
+                modeGroup === m.id
+                  ? 'bg-[#103B2E] text-amber-200 border-[#103B2E]'
+                  : 'bg-[#F7F9F6] text-[#103B2E] border-slate-200'
               }`}
             >
-              {f.label}
+              {m.label}
             </button>
           ))}
         </div>
+
+        {/* Level-by-Level Missing Audio Summary */}
+        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100">
+          <span className="text-[11px] font-extrabold text-slate-500 uppercase mr-1">Level Filter:</span>
+          <button
+            type="button"
+            onClick={() => setLevelFilter('all')}
+            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
+              levelFilter === 'all'
+                ? 'bg-[#145A42] text-white border-[#145A42]'
+                : 'bg-slate-50 text-slate-600 border-slate-200'
+            }`}
+          >
+            All Levels
+          </button>
+          {levelNumbers.map((lvlNum) => {
+            const lvlItems = ALL_AUDIO_CATALOG_ITEMS.filter((it) => it.levelNumber === lvlNum);
+            const lvlMissing = lvlItems.filter((it) => !isItemReady(it.itemKey)).length;
+            const label = lvlNum === 0 ? 'App' : `L${String(lvlNum).padStart(2, '0')}`;
+            return (
+              <button
+                key={lvlNum}
+                type="button"
+                onClick={() => setLevelFilter(lvlNum)}
+                className={`px-2 py-1 rounded-lg text-[10px] font-extrabold border ${
+                  levelFilter === lvlNum
+                    ? 'bg-[#145A42] text-white border-[#145A42]'
+                    : lvlMissing > 0
+                    ? 'bg-amber-50 text-amber-900 border-amber-300'
+                    : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                }`}
+              >
+                {label} {lvlMissing > 0 ? `(${lvlMissing})` : '✅'}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      {/* Sub-tabs: Letters | Lessons | Words | Instructions & Voices | Questions */}
+      {/* Sub-tabs: All | Letters | Lessons | Words | Instructions & Voices | Questions */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
           {[
+            { id: 'all', label: `All (${allCatalogWithCustom.length})` },
             { id: 'letter', label: `Arabic Letters (${LETTER_AUDIO_ITEMS.length})` },
             { id: 'lesson', label: `Lessons (${LESSON_AUDIO_ITEMS.length})` },
             { id: 'word', label: `Words & Reading (${WORD_AUDIO_ITEMS.length})` },
@@ -185,7 +289,14 @@ export const AudioManager: React.FC<AudioManagerProps> = ({ user }) => {
           ].map((t) => (
             <button
               key={t.id}
-              onClick={() => setSection(t.id as typeof section)}
+              onClick={() => {
+                setSection(t.id as typeof section);
+                if (t.id !== 'all') {
+                  setHealthFilter('all');
+                  setModeGroup('all');
+                  setLevelFilter('all');
+                }
+              }}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition ${
                 section === t.id
                   ? 'bg-[#145A42] text-white border-[#145A42]'
@@ -267,21 +378,29 @@ export const AudioManager: React.FC<AudioManagerProps> = ({ user }) => {
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {items.map((item) => (
-          <AudioItemBox
-            key={item.itemKey}
-            user={user}
-            item={item}
-            cloudRecord={cloudItems[item.itemKey]}
-            hasLocal={Boolean(localPresence[item.itemKey])}
-            onSaved={(msg) => {
-              setStatusMsg(msg);
-              refreshRegistry();
-            }}
-          />
-        ))}
-      </div>
+      {items.length === 0 ? (
+        <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm font-bold text-slate-500">
+          {healthFilter === 'missing'
+            ? 'MashaAllah! Is filter me koi missing audio nahi bachi ✅'
+            : 'Is filter me koi audio item nahi mila.'}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {items.map((item) => (
+            <AudioItemBox
+              key={item.itemKey}
+              user={user}
+              item={item}
+              cloudRecord={cloudItems[item.itemKey]}
+              hasLocal={Boolean(localPresence[item.itemKey])}
+              onSaved={(msg) => {
+                setStatusMsg(msg);
+                refreshRegistry();
+              }}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 };

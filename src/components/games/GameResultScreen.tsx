@@ -42,7 +42,7 @@ export const GameResultScreen: React.FC<GameResultScreenProps> = ({
       : 'Practice Recommended (Below 60%)';
 
   return (
-    <div className="max-w-xl mx-auto bg-white rounded-3xl border border-emeraldBrand/20 shadow-lg p-6 md:p-8 text-center animate-pop">
+    <div className="max-w-xl mx-auto card-3d-bevel bg-gradient-to-b from-[#FFFDF7] to-[#F4ECD8] text-[#103B2E] rounded-3xl border-2 border-[#D6AD55] shadow-2xl p-6 md:p-8 text-center animate-pop">
       <div className="w-16 h-16 rounded-2xl bg-[#E9F5EE] border border-[#145A42]/20 flex items-center justify-center mx-auto mb-4">
         <Award className="w-8 h-8 text-[#145A42]" />
       </div>

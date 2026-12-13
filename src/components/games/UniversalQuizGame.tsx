@@ -188,12 +188,12 @@ export const UniversalQuizGame: React.FC<UniversalQuizGameProps> = ({
             stopSpeech();
             onBack();
           }}
-          className="inline-flex items-center gap-1.5 text-sm font-bold text-[#145A42] hover:underline"
+          className="btn-3d inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold bg-white/95 hover:bg-amber-50 text-[#103B2E] border-2 border-[#D6AD55] border-b-[#8b6819] px-3.5 py-1.5 rounded-full shadow-md"
         >
           <ArrowLeft className="w-4 h-4" /> Back to Level
         </button>
 
-        <div className="bg-white rounded-3xl border border-emeraldBrand/15 p-4 sm:p-6 shadow-sm space-y-4">
+        <div className="card-3d-bevel bg-gradient-to-b from-[#FFFDF7] to-[#F4ECD8] text-[#103B2E] rounded-3xl border-2 border-[#D6AD55] p-4 sm:p-5 shadow-2xl space-y-4">
           <div className="text-center">
             <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#D6AD55]">
               {activity.title} ({matchedIds.length}/{pairs.length})
@@ -304,7 +304,7 @@ export const UniversalQuizGame: React.FC<UniversalQuizGameProps> = ({
               stopSpeech();
               onBack();
             }}
-            className="inline-flex items-center gap-1.5 text-sm font-bold text-[#145A42] hover:underline"
+            className="btn-3d inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold bg-white/95 hover:bg-amber-50 text-[#103B2E] border-2 border-[#D6AD55] border-b-[#8b6819] px-3.5 py-1.5 rounded-full shadow-md"
           >
             <ArrowLeft className="w-4 h-4" /> Back to Level
           </button>
@@ -323,7 +323,7 @@ export const UniversalQuizGame: React.FC<UniversalQuizGameProps> = ({
       </div>
 
       {currentQ && (
-        <div className="bg-white rounded-3xl border border-emeraldBrand/15 p-6 md:p-8 shadow-sm space-y-6">
+        <div className="card-3d-bevel bg-gradient-to-b from-[#FFFDF7] to-[#F4ECD8] text-[#103B2E] rounded-3xl border-2 border-[#D6AD55] p-4 sm:p-5 shadow-2xl space-y-4">
           <div className="text-center">
             <span className="text-xs font-extrabold uppercase tracking-wider text-[#D6AD55]">
               {activity.title}
@@ -343,8 +343,8 @@ export const UniversalQuizGame: React.FC<UniversalQuizGameProps> = ({
           </div>
 
           {currentQ.arabicDisplay && (
-            <div dir="rtl" className="bg-[#F7F9F6] rounded-3xl border-2 border-[#D6AD55]/40 py-8 text-center">
-              <span className="font-arabic arabic-scalable-lg text-[#103B2E]">
+            <div dir="rtl" className="bg-white/90 rounded-2xl border-2 border-[#D6AD55]/40 py-3 sm:py-5 px-3 text-center">
+              <span className="font-arabic text-3xl sm:text-5xl whitespace-nowrap leading-normal text-[#103B2E]">
                 {currentQ.arabicDisplay}
               </span>
             </div>
@@ -368,9 +368,11 @@ export const UniversalQuizGame: React.FC<UniversalQuizGameProps> = ({
               const right = opt.value === currentQ.correctValue;
               let cls = 'bg-white border-slate-200 hover:border-[#145A42] text-[#103B2E]';
               if (engine.feedback) {
-                if (right && (engine.feedback.isCorrect || engine.revealCorrect)) cls = 'bg-[#E9F5EE] border-[#145A42] ring-2 ring-[#145A42]/30';
-                else if (picked && !engine.feedback.isCorrect) cls = 'bg-amber-50 border-amber-300 text-amber-900 animate-gentle-shake';
-                else cls = 'bg-slate-50 border-slate-200 text-slate-400';
+                if (right && (engine.feedback.isCorrect || engine.revealCorrect))
+                  cls = 'bg-emerald-100 border-[#145A42] text-[#103B2E] ring-2 ring-emerald-400';
+                else if (picked && !engine.feedback.isCorrect)
+                  cls = 'bg-amber-100 border-amber-400 text-amber-950 animate-gentle-shake';
+                else cls = 'bg-white/95 border-slate-300 text-[#103B2E] opacity-75';
               }
 
               return (

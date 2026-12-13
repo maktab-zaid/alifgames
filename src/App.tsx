@@ -494,7 +494,7 @@ export function App() {
       {/* Top Navbar (Admin only - all student screens use 3D GameWorldShell) */}
       {isAdminScreen && (
         <header className="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-emeraldBrand/10">
-        <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+        <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={() =>
@@ -588,7 +588,7 @@ export function App() {
         </div>
 
         {showA11y && (
-          <div className="max-w-6xl mx-auto px-4 pb-3">
+          <div className="max-w-7xl mx-auto px-4 pb-3">
             <AccessibilityBar settings={a11y} onChange={setA11y} />
           </div>
         )}
@@ -599,7 +599,7 @@ export function App() {
       <main
         className={
           isAdminScreen
-            ? 'flex-1 max-w-6xl w-full mx-auto px-4 py-4'
+            ? 'flex-1 max-w-7xl w-full mx-auto px-4 py-4'
             : 'flex-1 w-full h-[100dvh] overflow-hidden'
         }
       >
@@ -757,6 +757,11 @@ export function App() {
                   onStartLevel01Game={(gameId) => guardedSetScreen({ name: 'game', gameId })}
                   onStartGenericGame={(levelNumber, activityId) =>
                     guardedSetScreen({ name: 'generic_game', levelNumber, activityId })
+                  }
+                  onStartFinalTest={(lvlNum) =>
+                    guardedSetScreen(
+                      lvlNum === 1 ? { name: 'final_test' } : { name: 'generic_final_test', levelNumber: lvlNum }
+                    )
                   }
                   onOpenAllLevels={() => setScreen({ name: 'progress_map' })}
                 />

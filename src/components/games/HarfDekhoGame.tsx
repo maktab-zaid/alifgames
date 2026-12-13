@@ -125,7 +125,7 @@ export const HarfDekhoGame: React.FC<HarfDekhoGameProps> = ({
               clearScreenResult('harf_dekho');
               onBack();
             }}
-            className="inline-flex items-center gap-1.5 text-sm font-bold text-[#145A42] hover:underline"
+            className="btn-3d inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold bg-white/95 hover:bg-amber-50 text-[#103B2E] border-2 border-[#D6AD55] border-b-[#8b6819] px-3.5 py-1.5 rounded-full shadow-md"
           >
             <ArrowLeft className="w-4 h-4" /> Back to Level
           </button>
@@ -144,7 +144,7 @@ export const HarfDekhoGame: React.FC<HarfDekhoGameProps> = ({
         </span>
       </div>
 
-      <div className="bg-gradient-to-b from-white to-emerald-50/40 rounded-3xl border-2 border-emerald-200/80 p-4 sm:p-6 shadow-sm space-y-4">
+      <div className="card-3d-bevel bg-gradient-to-b from-[#FFFDF7] to-[#F4ECD8] text-[#103B2E] rounded-3xl border-2 border-[#D6AD55] p-4 sm:p-5 shadow-2xl space-y-4">
         <div className="text-center">
           <span className="text-[11px] font-extrabold uppercase tracking-wider bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full">
             GAME 01 – HARF DEKHO
@@ -195,7 +195,7 @@ export const HarfDekhoGame: React.FC<HarfDekhoGameProps> = ({
               } else if (picked && !engine.feedback.isCorrect) {
                 btnStyle = 'bg-amber-50 border-amber-300 text-amber-900 animate-gentle-shake';
               } else {
-                btnStyle = 'bg-slate-50 border-slate-200 text-slate-400';
+                btnStyle = 'bg-white/95 border-slate-300 text-[#103B2E]/80';
               }
             }
 

@@ -117,7 +117,7 @@ export const FinalTest: React.FC<FinalTestProps> = ({
   useEffect(() => {
     if (!completedStats) {
       playTeachingAudioByKey('inst_final_test_01', { volume, muted });
-    } else {
+    } else if (Math.round((completedStats.correct / questions.length) * 100) >= 50) {
       playTeachingAudioByKey('voice_alhamdulillah_next_level', { volume, muted });
     }
   }, [Boolean(completedStats), engine.index, seed]);
@@ -135,7 +135,7 @@ export const FinalTest: React.FC<FinalTestProps> = ({
     const stars = passed ? 5 : 0;
 
     return (
-      <div className="max-w-xl mx-auto bg-white rounded-3xl border-2 border-[#D6AD55] shadow-xl p-6 md:p-8 text-center animate-pop space-y-5">
+      <div className="max-w-xl mx-auto card-3d-bevel bg-gradient-to-b from-[#FFFDF7] to-[#F4ECD8] text-[#103B2E] rounded-3xl border-2 border-[#D6AD55] shadow-2xl p-5 md:p-7 text-center animate-pop space-y-4">
         <div
           className={`w-16 h-16 rounded-2xl mx-auto flex items-center justify-center ${
             passed ? 'bg-[#E9F5EE] text-[#145A42]' : 'bg-amber-50 text-amber-700'
@@ -258,13 +258,13 @@ export const FinalTest: React.FC<FinalTestProps> = ({
         </span>
       </div>
 
-      <div className="bg-white rounded-3xl border border-emeraldBrand/15 p-6 md:p-8 shadow-sm space-y-6">
+      <div className="card-3d-bevel bg-gradient-to-b from-[#FFFDF7] to-[#F4ECD8] text-[#103B2E] rounded-3xl border-2 border-[#D6AD55] p-4 sm:p-5 shadow-2xl space-y-3.5">
         <div className="text-center">
-          <span className="text-xs font-extrabold uppercase tracking-wider text-[#D6AD55]">
+          <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#D6AD55]">
             ALIF EXPLORER – FINAL CHALLENGE
           </span>
-          <div className="flex items-center justify-center gap-2 mt-1">
-            <h2 className="text-xl font-extrabold text-[#103B2E]">{current.prompt}</h2>
+          <div className="flex items-center justify-center gap-2 mt-0.5">
+            <h2 className="text-base sm:text-xl font-extrabold text-[#103B2E] leading-snug">{current.prompt}</h2>
             <button
               type="button"
               onClick={() => playTeachingAudioByKey('inst_final_test_01', { volume, muted })}
@@ -278,22 +278,24 @@ export const FinalTest: React.FC<FinalTestProps> = ({
         </div>
 
         {current.arabicDisplay && (
-          <div dir="rtl" className="bg-[#F7F9F6] rounded-3xl border border-slate-200 py-8 text-center">
-            <span className="font-arabic arabic-scalable-lg text-[#103B2E]">
+          <div dir="rtl" className="bg-white/90 rounded-2xl border border-[#D6AD55]/50 py-3 sm:py-5 px-3 text-center">
+            <span className="font-arabic text-3xl sm:text-5xl whitespace-nowrap leading-normal text-[#103B2E]">
               {current.arabicDisplay}
             </span>
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
           {current.options.map((opt) => {
             const picked = engine.feedback?.selectedValue === opt.value;
             const right = opt.value === current.correctValue;
-            let style = 'bg-white border-slate-200 hover:border-[#145A42] text-[#103B2E]';
+            let style = 'bg-white border-slate-300 hover:border-[#145A42] text-[#103B2E]';
             if (engine.feedback) {
-              if (right && (engine.feedback.isCorrect || engine.revealCorrect)) style = 'bg-[#E9F5EE] border-[#145A42]';
-              else if (picked && !engine.feedback.isCorrect) style = 'bg-amber-50 border-amber-300 animate-gentle-shake';
-              else style = 'bg-slate-50 border-slate-200 opacity-60';
+              if (right && (engine.feedback.isCorrect || engine.revealCorrect))
+                style = 'bg-emerald-100 border-[#145A42] text-[#103B2E] ring-2 ring-emerald-400';
+              else if (picked && !engine.feedback.isCorrect)
+                style = 'bg-amber-100 border-amber-400 text-amber-950 animate-gentle-shake';
+              else style = 'bg-white/95 border-slate-300 text-[#103B2E] opacity-75';
             }
 
             return (
@@ -302,8 +304,8 @@ export const FinalTest: React.FC<FinalTestProps> = ({
                 type="button"
                 disabled={engine.isTransitioning}
                 onClick={() => engine.submitAnswer(opt.value, opt.value === current.correctValue)}
-                className={`py-4 px-4 rounded-2xl border-2 font-bold transition focus:outline-none ${
-                  opt.isArabic ? 'font-arabic text-3xl' : 'text-base'
+                className={`py-3 sm:py-3.5 px-3 rounded-2xl border-2 font-extrabold transition focus:outline-none shadow-sm ${
+                  opt.isArabic ? 'font-arabic text-2xl sm:text-3xl' : 'text-sm sm:text-base'
                 } ${style}`}
               >
                 {opt.label}

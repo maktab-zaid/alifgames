@@ -66,15 +66,15 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   };
 
   return (
-    <div className="max-w-xl mx-auto px-4 py-8">
+    <div className="max-w-xl mx-auto px-2 py-2">
       <button
         onClick={onBack}
-        className="inline-flex items-center gap-2 text-sm font-semibold text-[#145A42] hover:underline mb-4"
+        className="btn-3d inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold bg-white/95 hover:bg-amber-50 text-[#103B2E] border-2 border-[#D6AD55] border-b-[#8b6819] px-3.5 py-1.5 rounded-full shadow-md mb-3"
       >
-        <ArrowLeft className="w-4 h-4" /> Back to Welcome
+        <ArrowLeft className="w-4 h-4" /> Back to Home
       </button>
 
-      <div className="bg-white rounded-3xl shadow-lg border border-emeraldBrand/15 p-6 md:p-8 space-y-6">
+      <div className="card-3d-bevel bg-gradient-to-b from-[#FFFDF7] to-[#F4ECD8] text-[#103B2E] rounded-3xl shadow-2xl border-2 border-[#D6AD55] p-5 md:p-7 space-y-5">
         {/* Continue with Google (Student & Verified Admin) */}
         <div>
           <button

@@ -71,9 +71,9 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
       <div className="print:hidden flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm">
         <button
           onClick={onBack}
-          className="inline-flex items-center gap-2 text-sm font-bold text-[#145A42] hover:underline self-start sm:self-auto"
+          className="btn-3d inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold bg-white/95 hover:bg-amber-50 text-[#103B2E] border-2 border-[#D6AD55] border-b-[#8b6819] px-3.5 py-1.5 rounded-full shadow-md self-start sm:self-auto"
         >
-          <ArrowLeft className="w-4 h-4" /> Back to Dashboard
+          <ArrowLeft className="w-4 h-4" /> Back to Rewards
         </button>
 
         <div className="flex flex-wrap items-center gap-2">
