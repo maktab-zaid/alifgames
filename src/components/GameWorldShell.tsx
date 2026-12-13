@@ -231,7 +231,7 @@ export const GameWorldShell: React.FC<GameWorldShellProps> = ({
       </header>
 
       {/* Main Content Area (Bounded inside viewport so Top HUD & Bottom Dock never move) */}
-      <main className="relative z-10 flex-1 min-h-0 w-full max-w-4xl mx-auto px-2.5 sm:px-4 py-1 flex flex-col justify-center overflow-y-auto">
+      <main className="relative z-10 flex-1 min-h-0 w-full max-w-4xl mx-auto px-2.5 sm:px-4 py-2 overflow-y-auto flex flex-col">
         {children}
       </main>
 
