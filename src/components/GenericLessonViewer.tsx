@@ -22,6 +22,7 @@ interface GenericLessonViewerProps {
   volume: number;
   muted: boolean;
   onCompleteLesson: () => void;
+  onStartFirstGame?: () => void;
   onBack: () => void;
 }
 
@@ -31,6 +32,7 @@ export const GenericLessonViewer: React.FC<GenericLessonViewerProps> = ({
   volume,
   muted,
   onCompleteLesson,
+  onStartFirstGame,
   onBack,
 }) => {
   const [isPaused, setIsPaused] = useState(false);
@@ -166,11 +168,17 @@ export const GenericLessonViewer: React.FC<GenericLessonViewerProps> = ({
             onClick={() => {
               stopSpeech();
               onCompleteLesson();
-              onBack();
+              if (onStartFirstGame) {
+                onStartFirstGame();
+              } else {
+                onBack();
+              }
             }}
-            className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#145A42] hover:bg-[#103B2E] text-white text-sm font-bold shadow"
+            className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-[#145A42] to-emerald-600 hover:from-[#103B2E] hover:to-[#145A42] text-white text-sm font-extrabold shadow-lg ring-2 ring-[#D6AD55] animate-next-wiggle"
           >
-            <CheckCircle2 className="w-4 h-4" /> Complete Lesson & Start Games
+            <span className="animate-hand-point text-lg" aria-hidden="true">👆</span>
+            <CheckCircle2 className="w-4 h-4" />
+            <span>Complete Lesson &amp; Start Game 01</span>
           </button>
         </div>
       </div>

@@ -52,11 +52,20 @@ export const UniversalQuizGame: React.FC<UniversalQuizGameProps> = ({
   const [matchFeedback, setMatchFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [matchCelebKey, setMatchCelebKey] = useState(0);
 
-  // MCQ / Audio MCQ mode state
-  const questions = useMemo(
-    () => [...activity.questions].sort(() => Math.random() - 0.5),
-    [activity.questions, roundSeed]
-  );
+  // MCQ / Audio MCQ mode state (expand short pools to 8-question practice rounds)
+  const questions = useMemo(() => {
+    const base = [...activity.questions];
+    if (base.length === 0) return base;
+    const expanded: typeof base = [];
+    while (expanded.length < Math.max(8, base.length)) {
+      const batch = [...base].sort(() => Math.random() - 0.5).map((q) => ({
+        ...q,
+        options: [...q.options].sort(() => Math.random() - 0.5),
+      }));
+      expanded.push(...batch);
+    }
+    return expanded.slice(0, Math.max(8, base.length));
+  }, [activity.questions, roundSeed]);
 
   const engine = useQuestionEngine({
     totalQuestions: Math.max(1, questions.length),

@@ -14,10 +14,12 @@ import {
 import { ALL_50_LEVELS, COURSE_METADATA } from '../data/curriculum';
 import { LearningMode, StudentProgress, UserProfile } from '../types/qaidah';
 import { getHighestUnlockedLevel, isLevelUnlocked } from '../services/storageService';
+import { AppLanguage, UI_STRINGS } from '../data/i18n';
 
 interface DashboardProps {
   user: UserProfile;
   progress: StudentProgress;
+  language?: AppLanguage;
   onOpenLevel: (levelNumber: number) => void;
   onOpenCertificate: () => void;
   onChangeMode: (mode: LearningMode) => void;
@@ -47,10 +49,12 @@ const MODE_OPTIONS: Array<{
 export const Dashboard: React.FC<DashboardProps> = ({
   user,
   progress,
+  language = 'roman',
   onOpenLevel,
   onOpenCertificate,
   onChangeMode,
 }) => {
+  const t = UI_STRINGS[language];
   const highestLevel = getHighestUnlockedLevel(progress);
   const [openTakhti, setOpenTakhti] = useState<string>('t1');
 
@@ -96,7 +100,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 className="inline-flex items-center gap-1 bg-[#D6AD55] hover:bg-[#c99e44] text-[#103B2E] font-extrabold px-3 py-1.5 rounded-lg text-xs shadow transition active:scale-[0.98]"
               >
                 <Play className="w-3.5 h-3.5 fill-current" />
-                <span>Play</span>
+                <span>{t.play}</span>
               </button>
             </div>
           </div>

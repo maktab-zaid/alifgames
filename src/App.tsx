@@ -697,6 +697,7 @@ export function App() {
           <Dashboard
             user={effectiveUser}
             progress={progress}
+            language={language}
             onOpenLevel={(lvlNum) =>
               guardedSetScreen(
                 lvlNum === 1 ? { name: 'level01' } : { name: 'generic_level', levelNumber: lvlNum }
@@ -870,6 +871,16 @@ export function App() {
               volume={a11y.volume}
               muted={a11y.muted}
               onCompleteLesson={() => setProgress(markGenericLessonComplete(effectiveUser.id, lvl.id))}
+              onStartFirstGame={
+                lvl.activities[0]
+                  ? () =>
+                      guardedSetScreen({
+                        name: 'generic_game',
+                        levelNumber: lvl.levelNumber,
+                        activityId: lvl.activities[0].id,
+                      })
+                  : undefined
+              }
               onBack={() => setScreen({ name: 'generic_level', levelNumber: lvl.levelNumber })}
             />
           );
