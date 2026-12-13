@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   Award,
   CheckCircle2,
@@ -6,14 +6,21 @@ import {
   Lock,
   Map,
   Play,
+  RefreshCw,
   Sparkles,
   Star,
+  Target,
   Trophy,
 } from 'lucide-react';
 import { ALL_50_LEVELS } from '../data/curriculum';
 import { STAR_ROADMAP_50 } from '../data/i18n';
 import { LEVEL_01_GAMES } from '../data/level01';
 import { getLevel02To20ByNumber } from '../data/levelsRegistry';
+import {
+  fetchLeaderboard,
+  LeaderboardResponse,
+  syncMyLeaderboardProgress,
+} from '../services/leaderboardService';
 import { isLevelUnlocked } from '../services/storageService';
 import { GameType, StudentProgress, UserProfile } from '../types/qaidah';
 
@@ -352,20 +359,72 @@ export const RankPreview3DView: React.FC<{
   onOpenLogin: () => void;
   onPlayNow: () => void;
 }> = ({ mode, user, progress, highestLevel, onOpenLogin, onPlayNow }) => {
+  const [board, setBoard] = useState<LeaderboardResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const loadBoard = useCallback(async () => {
+    setLoading(true);
+    if (user) {
+      await syncMyLeaderboardProgress({
+        highestLevel,
+        stars: progress.stars,
+        totalPoints: progress.totalPoints,
+        displayName: user.fullName,
+      });
+    }
+    const data = await fetchLeaderboard();
+    setBoard(data);
+    setLoading(false);
+  }, [user, highestLevel, progress.stars, progress.totalPoints]);
+
+  useEffect(() => {
+    void loadBoard();
+  }, [loadBoard]);
+
+  const myRank = board?.myRank ?? null;
+  const nextTarget = board?.nextTarget ?? null;
+  const starsToBeat = nextTarget ? Math.max(1, nextTarget.stars - progress.stars + 1) : 0;
+
   return (
-    <div className="max-w-xl w-full mx-auto card-3d-bevel bg-gradient-to-b from-[#fbf5e8] to-[#ede2c8] text-[#103B2E] border-2 border-[#D6AD55] rounded-3xl p-5 space-y-4 text-center animate-pop">
-      <div className="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-b from-amber-300 to-[#D6AD55] border-2 border-white flex items-center justify-center shadow">
-        <Trophy className="w-7 h-7 text-[#103B2E]" />
+    <div className="max-w-xl w-full mx-auto card-3d-bevel bg-gradient-to-b from-[#fbf5e8] to-[#ede2c8] text-[#103B2E] border-2 border-[#D6AD55] rounded-3xl p-4 sm:p-5 space-y-3 text-center animate-pop max-h-[76dvh] flex flex-col">
+      <div className="flex items-center justify-between gap-2 shrink-0">
+        <div className="flex items-center gap-2 text-left">
+          <div className="w-10 h-10 rounded-2xl bg-gradient-to-b from-amber-300 to-[#D6AD55] border-2 border-white flex items-center justify-center shadow shrink-0">
+            {mode === 'rank' ? (
+              <Trophy className="w-5 h-5 text-[#103B2E]" />
+            ) : (
+              <Target className="w-5 h-5 text-[#103B2E]" />
+            )}
+          </div>
+          <div>
+            <h2 className="text-base sm:text-lg font-extrabold leading-tight">
+              {mode === 'rank' ? 'Live Global Rank Board' : 'Live Competitor Challenges'}
+            </h2>
+            <p className="text-[11px] text-slate-600">
+              {myRank ? `Aapka Live Rank: #${myRank}` : 'Real Students Leaderboard (Cloudflare D1)'}
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => void loadBoard()}
+          disabled={loading}
+          className="btn-3d w-8 h-8 rounded-full bg-white border border-[#D6AD55] flex items-center justify-center text-[#145A42]"
+          title="Refresh Rank Board"
+          aria-label="Refresh Rank Board"
+        >
+          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+        </button>
       </div>
-      <h2 className="text-lg sm:text-xl font-extrabold">
-        {mode === 'rank' ? 'Live Global Rank Board' : 'Live Competitor Challenges'}
-      </h2>
-      <div className="bg-white rounded-2xl border border-[#D6AD55]/60 p-3.5 flex items-center justify-between">
+
+      {/* My Status Card */}
+      <div className="bg-white rounded-2xl border border-[#D6AD55]/60 p-3 flex items-center justify-between shrink-0">
         <div className="text-left">
           <div className="text-xs font-extrabold text-[#145A42]">
-            Aapka Current Status ({user ? user.fullName : 'Guest Explorer'})
+            {myRank ? `#${myRank} • ` : ''}
+            {user ? user.fullName : 'Guest Explorer'}
           </div>
-          <div className="text-xs text-slate-600">
+          <div className="text-[11px] text-slate-600">
             Level {String(highestLevel).padStart(2, '0')} • {progress.stars} ⭐ • {progress.totalPoints} pts
           </div>
         </div>
@@ -373,17 +432,83 @@ export const RankPreview3DView: React.FC<{
           <Star className="w-3.5 h-3.5 fill-current text-[#D6AD55]" /> {progress.stars}
         </span>
       </div>
-      <p className="text-xs text-slate-600">
-        {user
-          ? 'Cloudflare D1 Global Leaderboard Step 3 mein connect hoga — aapke stars har game ke saath sync honge!'
-          : 'Apna naam aur rank Live Leaderboard par dikhane ke liye Google se Login karein.'}
-      </p>
-      <div className="flex flex-wrap justify-center gap-2.5">
+
+      {/* Challenges Target Card */}
+      {mode === 'challenges' && nextTarget && (
+        <div className="bg-gradient-to-r from-[#145A42] to-[#0e3e2e] text-white rounded-2xl p-3 border border-[#D6AD55] text-left shrink-0">
+          <div className="text-[10px] font-extrabold uppercase tracking-wider text-amber-200">
+            🎯 Agla Competitor Challenge
+          </div>
+          <div className="flex items-center justify-between gap-2 mt-1">
+            <div>
+              <div className="text-sm font-extrabold">
+                Beat #{nextTarget.rank} {nextTarget.displayName}
+              </div>
+              <div className="text-[11px] text-emerald-100">
+                Unke {nextTarget.stars} ⭐ hain — aapko sirf <strong>{starsToBeat} ⭐</strong> aur chahiye!
+              </div>
+            </div>
+            <span className="bg-amber-300 text-[#103B2E] text-xs font-extrabold px-2.5 py-1 rounded-full shrink-0">
+              +{starsToBeat} ⭐
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Live D1 Leaderboard List */}
+      <div className="flex-1 min-h-0 overflow-y-auto space-y-1.5 pr-1 text-left">
+        {loading && !board ? (
+          <div className="bg-white/80 rounded-2xl p-4 text-center text-xs font-bold text-slate-500">
+            Live leaderboard load ho raha hai...
+          </div>
+        ) : !board || board.entries.length === 0 ? (
+          <div className="bg-white/80 rounded-2xl p-4 text-center text-xs font-bold text-slate-600 space-y-1">
+            <div>Abhi koi student leaderboard par nahi hai.</div>
+            <div className="text-[11px] text-slate-500">
+              {user
+                ? 'Game khel kar stars jeetein — aap #1 par aa sakte hain!'
+                : 'Google se Login karein aur #1 rank hasil karein!'}
+            </div>
+          </div>
+        ) : (
+          board.entries.slice(0, mode === 'challenges' ? 10 : 25).map((entry) => {
+            const medal =
+              entry.rank === 1 ? '🥇' : entry.rank === 2 ? '🥈' : entry.rank === 3 ? '🥉' : `#${entry.rank}`;
+            return (
+              <div
+                key={`${entry.rank}-${entry.displayName}`}
+                className={`rounded-2xl px-3 py-2 border flex items-center justify-between gap-2 ${
+                  entry.isMe
+                    ? 'bg-emerald-50 border-emerald-500 ring-1 ring-emerald-400'
+                    : 'bg-white/90 border-slate-200'
+                }`}
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="w-7 text-center font-extrabold text-sm shrink-0">{medal}</span>
+                  <div className="min-w-0">
+                    <div className="text-xs font-extrabold text-[#103B2E] truncate">
+                      {entry.displayName} {entry.isMe ? '(Aap)' : ''}
+                    </div>
+                    <div className="text-[10px] text-slate-500">
+                      Level {String(entry.highestLevel).padStart(2, '0')} • {entry.totalPoints} pts
+                    </div>
+                  </div>
+                </div>
+                <span className="inline-flex items-center gap-1 bg-amber-100 text-amber-900 font-extrabold text-[11px] px-2.5 py-0.5 rounded-full shrink-0">
+                  ⭐ {entry.stars}
+                </span>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      <div className="flex flex-wrap justify-center gap-2 pt-1 shrink-0">
         {!user && (
           <button
             type="button"
             onClick={onOpenLogin}
-            className="btn-3d bg-gradient-to-b from-[#145A42] to-[#0b3528] border border-emerald-400 border-b-[#051d15] text-white text-xs font-extrabold px-5 py-2.5 rounded-xl"
+            className="btn-3d bg-gradient-to-b from-[#145A42] to-[#0b3528] border border-emerald-400 border-b-[#051d15] text-white text-xs font-extrabold px-4 py-2 rounded-xl"
           >
             Login with Google
           </button>
@@ -391,7 +516,7 @@ export const RankPreview3DView: React.FC<{
         <button
           type="button"
           onClick={onPlayNow}
-          className="btn-3d bg-gradient-to-b from-emerald-400 to-green-600 border border-emerald-200 border-b-green-900 text-white text-xs font-extrabold px-5 py-2.5 rounded-xl"
+          className="btn-3d bg-gradient-to-b from-emerald-400 to-green-600 border border-emerald-200 border-b-green-900 text-white text-xs font-extrabold px-4 py-2 rounded-xl"
         >
           ▶ Aur Stars Jeetein
         </button>

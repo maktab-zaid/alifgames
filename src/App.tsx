@@ -69,6 +69,7 @@ import { UniversalQuizGame } from './components/games/UniversalQuizGame';
 import { GenericFinalTest } from './components/GenericFinalTest';
 import { FooterCredit } from './components/FooterCredit';
 import { CertificateView } from './components/CertificateView';
+import { syncMyLeaderboardProgress } from './services/leaderboardService';
 
 type ScreenState =
   | { name: 'welcome' }
@@ -403,6 +404,18 @@ export function App() {
     document.documentElement.style.setProperty('--arabic-scale', String(a11y.arabicScale));
     saveAccessibilitySettings(a11y);
   }, [a11y]);
+
+  // Step 3: Auto-sync logged-in student's stars & level to D1 Leaderboard
+  useEffect(() => {
+    if (!user || user.role === 'admin') return;
+    const highestLvl = getHighestUnlockedLevel(progress);
+    void syncMyLeaderboardProgress({
+      highestLevel: highestLvl,
+      stars: progress.stars,
+      totalPoints: progress.totalPoints,
+      displayName: user.fullName,
+    });
+  }, [user, progress.stars, progress.totalPoints]);
 
   const handleAuthSuccess = (loggedUser: UserProfile) => {
     setUser(loggedUser);

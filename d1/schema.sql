@@ -20,3 +20,17 @@ CREATE TABLE IF NOT EXISTS audio_blobs (
 );
 
 CREATE INDEX IF NOT EXISTS idx_audio_assets_category ON audio_assets(category, level_number);
+
+-- Step 3: Live Student Leaderboard & Challenges
+CREATE TABLE IF NOT EXISTS student_leaderboard (
+  user_key TEXT PRIMARY KEY,
+  display_name TEXT NOT NULL,
+  avatar_url TEXT NOT NULL DEFAULT '',
+  highest_level INTEGER NOT NULL DEFAULT 1,
+  stars INTEGER NOT NULL DEFAULT 0,
+  total_points INTEGER NOT NULL DEFAULT 0,
+  updated_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_leaderboard_rank
+  ON student_leaderboard(stars DESC, total_points DESC, highest_level DESC);
