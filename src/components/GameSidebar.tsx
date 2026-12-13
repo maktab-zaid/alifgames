@@ -49,21 +49,21 @@ export const GameSidebar: React.FC<GameSidebarProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex justify-end"
+      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex justify-end"
       onClick={onClose}
     >
       <aside
-        className="w-80 max-w-[88vw] bg-white h-full shadow-2xl border-l-2 border-[#D6AD55] flex flex-col overflow-y-auto"
+        className="w-80 max-w-[88vw] bg-gradient-to-b from-[#0d2d47] via-[#0e3a32] to-[#08221c] text-white h-full shadow-2xl border-l-2 border-[#D6AD55] flex flex-col overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="bg-gradient-to-r from-[#103B2E] to-[#145A42] text-white p-4 flex items-center justify-between">
+        <div className="bg-gradient-to-r from-[#0a2338] to-[#145A42] text-white p-4 border-b border-[#D6AD55]/40 flex items-center justify-between">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-10 h-10 rounded-full bg-white/15 border border-[#D6AD55] flex items-center justify-center shrink-0">
-              <User className="w-5 h-5 text-[#D6AD55]" />
+            <div className="w-10 h-10 rounded-full bg-gradient-to-b from-[#FDE68A] to-[#D6AD55] text-[#103B2E] flex items-center justify-center shrink-0 shadow">
+              <User className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <div className="font-extrabold text-sm truncate">
+              <div className="font-cartoon font-extrabold text-sm truncate">
                 {user ? user.fullName : 'Guest Explorer'}
               </div>
               <div className="text-[11px] text-amber-200">
@@ -90,9 +90,9 @@ export const GameSidebar: React.FC<GameSidebarProps> = ({
                 onClose();
                 onOpenDashboard();
               }}
-              className="flex items-center justify-center gap-1.5 bg-[#E9F5EE] hover:bg-[#d7efe1] text-[#145A42] text-xs font-extrabold py-2.5 rounded-xl"
+              className="btn-3d flex items-center justify-center gap-1.5 bg-gradient-to-b from-emerald-400 to-[#145A42] border border-emerald-200 border-b-[#0a2e22] text-white text-xs font-extrabold py-2.5 rounded-xl"
             >
-              <Trophy className="w-4 h-4" /> All Levels
+              <Trophy className="w-4 h-4" /> Progress Map
             </button>
             <button
               type="button"
@@ -100,16 +100,16 @@ export const GameSidebar: React.FC<GameSidebarProps> = ({
                 onClose();
                 onOpenCertificate();
               }}
-              className="flex items-center justify-center gap-1.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-extrabold py-2.5 rounded-xl"
+              className="btn-3d flex items-center justify-center gap-1.5 bg-gradient-to-b from-[#FDE68A] to-[#D6AD55] border border-amber-100 border-b-[#8b6819] text-[#103B2E] text-xs font-extrabold py-2.5 rounded-xl"
             >
-              <Award className="w-4 h-4 text-[#D6AD55]" /> Certificate
+              <Award className="w-4 h-4" /> Certificate
             </button>
           </div>
 
           {/* Language Switcher */}
-          <div className="bg-[#F7F9F6] rounded-2xl border border-slate-200 p-3 space-y-2">
-            <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#103B2E]">
-              <Globe className="w-4 h-4 text-[#145A42]" /> Language / Zabaan
+          <div className="bg-white/10 rounded-2xl border border-[#D6AD55]/40 p-3 space-y-2">
+            <div className="flex items-center gap-1.5 text-xs font-extrabold text-amber-200">
+              <Globe className="w-4 h-4" /> Language / Zabaan
             </div>
             <div className="grid grid-cols-2 gap-1.5">
               {LANGUAGE_OPTIONS.map((opt) => (
@@ -119,8 +119,8 @@ export const GameSidebar: React.FC<GameSidebarProps> = ({
                   onClick={() => onChangeLanguage(opt.id)}
                   className={`text-xs font-bold py-1.5 px-2 rounded-lg border transition ${
                     language === opt.id
-                      ? 'bg-[#145A42] text-white border-[#145A42]'
-                      : 'bg-white text-[#103B2E] border-slate-200 hover:border-[#145A42]'
+                      ? 'bg-[#D6AD55] text-[#103B2E] border-amber-100 font-extrabold'
+                      : 'bg-black/25 text-white border-white/15 hover:border-[#D6AD55]'
                   }`}
                 >
                   {opt.native}
@@ -130,12 +130,12 @@ export const GameSidebar: React.FC<GameSidebarProps> = ({
           </div>
 
           {/* Level 01 - 50 Journey & Star Roadmap */}
-          <div className="bg-[#F7F9F6] rounded-2xl border border-slate-200 p-3 space-y-2.5">
+          <div className="bg-white/10 rounded-2xl border border-[#D6AD55]/40 p-3 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="flex items-center gap-1.5 text-xs font-extrabold text-[#103B2E]">
-                <Map className="w-4 h-4 text-[#145A42]" /> Level 01–50 Safar
+              <span className="flex items-center gap-1.5 text-xs font-extrabold text-amber-200">
+                <Map className="w-4 h-4" /> Level 01–50 Safar
               </span>
-              <span className="text-[10px] font-bold text-[#145A42] flex items-center gap-0.5">
+              <span className="text-[10px] font-bold text-amber-200 flex items-center gap-0.5">
                 <Star className="w-3 h-3 text-[#D6AD55] fill-current" /> {progress.stars}
               </span>
             </div>
@@ -148,17 +148,17 @@ export const GameSidebar: React.FC<GameSidebarProps> = ({
                     key={m.levels}
                     className={`rounded-xl px-2.5 py-2 border text-[11px] flex items-center justify-between gap-2 ${
                       reached
-                        ? 'bg-[#E9F5EE] border-[#145A42]/40 text-[#103B2E]'
-                        : 'bg-white border-slate-200 text-slate-600'
+                        ? 'bg-emerald-500/25 border-emerald-300/60 text-white'
+                        : 'bg-black/25 border-white/10 text-emerald-100/80'
                     }`}
                   >
                     <div className="min-w-0">
                       <div className="font-extrabold truncate">
                         {m.badge} {m.title} (Lvl {m.levels})
                       </div>
-                      <div className="text-[10px] text-slate-500 truncate">{m.desc}</div>
+                      <div className="text-[10px] opacity-80 truncate">{m.desc}</div>
                     </div>
-                    <span className="text-[10px] font-extrabold text-[#92400E] bg-amber-100 px-2 py-0.5 rounded-full shrink-0">
+                    <span className="text-[10px] font-extrabold text-[#103B2E] bg-[#FDE68A] px-2 py-0.5 rounded-full shrink-0">
                       {m.starsRequired} ⭐
                     </span>
                   </div>
@@ -176,7 +176,7 @@ export const GameSidebar: React.FC<GameSidebarProps> = ({
                   onClose();
                   onOpenLogin();
                 }}
-                className="w-full flex items-center justify-center gap-2 bg-[#145A42] hover:bg-[#103B2E] text-white text-xs font-extrabold py-3 rounded-xl shadow"
+                className="btn-3d w-full flex items-center justify-center gap-2 bg-gradient-to-b from-sky-400 to-blue-600 border border-sky-200 border-b-blue-900 text-white text-xs font-extrabold py-2.5 rounded-xl"
               >
                 <LogIn className="w-4 h-4" /> Login / Save Progress &amp; Certificate
               </button>
@@ -187,7 +187,7 @@ export const GameSidebar: React.FC<GameSidebarProps> = ({
                   onClose();
                   onLogout();
                 }}
-                className="w-full flex items-center justify-center gap-2 bg-white border border-red-200 text-red-600 hover:bg-red-50 text-xs font-extrabold py-2.5 rounded-xl"
+                className="w-full flex items-center justify-center gap-2 bg-red-500/20 border border-red-300/40 text-red-100 hover:bg-red-500/30 text-xs font-extrabold py-2.5 rounded-xl"
               >
                 <LogOut className="w-4 h-4" /> Logout ({user.fullName})
               </button>
@@ -199,7 +199,7 @@ export const GameSidebar: React.FC<GameSidebarProps> = ({
                 onClose();
                 onOpenSupport();
               }}
-              className="w-full flex items-center justify-center gap-2 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-extrabold py-2.5 rounded-xl"
+              className="btn-3d w-full flex items-center justify-center gap-2 bg-gradient-to-b from-pink-400 to-rose-600 border border-pink-200 border-b-rose-900 text-white text-xs font-extrabold py-2.5 rounded-xl"
             >
               <Heart className="w-4 h-4 fill-current" /> Support Project (UPI)
             </button>
@@ -207,7 +207,7 @@ export const GameSidebar: React.FC<GameSidebarProps> = ({
         </div>
 
         {/* Developer Credit */}
-        <div className="border-t border-slate-200 p-3 bg-[#F7F9F6] flex items-center gap-2.5">
+        <div className="border-t border-[#D6AD55]/30 p-3 bg-black/30 flex items-center gap-2.5">
           <div className="w-10 h-10 rounded-full overflow-hidden border border-[#D6AD55] bg-white shrink-0">
             <img
               src="/images/developer-arbaz.jpg"
@@ -216,13 +216,13 @@ export const GameSidebar: React.FC<GameSidebarProps> = ({
             />
           </div>
           <div className="min-w-0 leading-tight">
-            <div className="text-[9px] uppercase tracking-wider font-bold text-[#145A42]">
+            <div className="text-[9px] uppercase tracking-wider font-bold text-amber-200">
               Designed &amp; Developed by
             </div>
-            <div className="text-xs font-extrabold text-[#103B2E] truncate">
+            <div className="text-xs font-extrabold text-white truncate">
               Qureshi Mohammad Arbaz
             </div>
-            <div className="text-[10px] text-slate-500">Qaidah Perfect • Qurani Qaidah</div>
+            <div className="text-[10px] text-emerald-200/80">Qaidah Perfect • Qurani Qaidah</div>
           </div>
         </div>
       </aside>

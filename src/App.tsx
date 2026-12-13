@@ -441,21 +441,9 @@ export function App() {
     }
   });
 
-  const isGameFullscreen =
-    screen.name === 'game' ||
-    screen.name === 'final_test' ||
-    screen.name === 'generic_game' ||
-    screen.name === 'generic_final_test';
-
-  const is3DTabView =
-    screen.name === 'coming_soon' ||
-    screen.name === 'mini_games' ||
-    screen.name === 'progress_map' ||
-    screen.name === 'rewards_vault' ||
-    screen.name === 'rank_board' ||
-    screen.name === 'challenges_board';
-  const isHomeScreen = screen.name === 'welcome' || is3DTabView;
-  const isImmersive = appFullscreen || isGameFullscreen || isHomeScreen;
+  const isAdminScreen = screen.name === 'admin' && Boolean(user);
+  const isHomeScreen = screen.name === 'welcome';
+  const isStudentShell = !isAdminScreen && !isHomeScreen;
 
   const toggleAppFullscreen = () => {
     setAppFullscreen((prev) => {
@@ -480,8 +468,8 @@ export function App() {
         a11y.highContrast ? 'high-contrast' : ''
       } ${a11y.reducedMotion ? 'reduced-motion' : ''}`}
     >
-      {/* Top Navbar (hidden when App Full Screen or Game Mode is active) */}
-      {!isImmersive && (
+      {/* Top Navbar (Admin only - all student screens use 3D GameWorldShell) */}
+      {isAdminScreen && (
         <header className="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-emeraldBrand/10">
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
           <button
@@ -587,80 +575,11 @@ export function App() {
       {/* Main Content */}
       <main
         className={
-          isHomeScreen
-            ? 'flex-1 w-full h-[100dvh] overflow-hidden'
-            : isImmersive
-            ? 'flex-1 w-full min-h-[100dvh] px-3 sm:px-6 py-2 sm:py-3 flex flex-col justify-center relative overflow-x-hidden'
-            : 'flex-1 max-w-6xl w-full mx-auto px-4 py-4'
+          isAdminScreen
+            ? 'flex-1 max-w-6xl w-full mx-auto px-4 py-4'
+            : 'flex-1 w-full h-[100dvh] overflow-hidden'
         }
       >
-        {isImmersive && !isHomeScreen && (
-          <div className="fixed top-2.5 right-3 z-40 flex items-center gap-1.5 bg-white/95 backdrop-blur border border-slate-200 rounded-full px-2.5 py-1 shadow-sm">
-            <button
-              type="button"
-              onClick={() => setSidebarOpen(true)}
-              className="w-7 h-7 rounded-full bg-[#E9F5EE] hover:bg-[#d7efe1] text-[#145A42] flex items-center justify-center transition"
-              title="Menu"
-              aria-label="Open Menu"
-            >
-              <Menu className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setA11y((prev) => ({ ...prev, muted: !prev.muted }))}
-              className={`w-7 h-7 rounded-full flex items-center justify-center transition ${
-                a11y.muted ? 'bg-amber-100 text-amber-800' : 'bg-[#E9F5EE] text-[#145A42]'
-              }`}
-              title={a11y.muted ? 'Unmute Voice' : 'Mute Voice'}
-              aria-label={a11y.muted ? 'Unmute Voice' : 'Mute Voice'}
-            >
-              {a11y.muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
-            </button>
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.1}
-              value={a11y.muted ? 0 : a11y.volume}
-              onChange={(e) => {
-                const v = parseFloat(e.target.value);
-                setA11y((prev) => ({ ...prev, volume: v, muted: v === 0 }));
-              }}
-              aria-label="Volume"
-              className="w-14 sm:w-16 accent-[#145A42] cursor-pointer"
-            />
-            <button
-              type="button"
-              onClick={toggleAppFullscreen}
-              className="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-[#103B2E] flex items-center justify-center transition"
-              title={appFullscreen || isBrowserFullscreen ? 'Minimize Screen' : 'Full Screen'}
-              aria-label={appFullscreen || isBrowserFullscreen ? 'Minimize Screen' : 'Full Screen'}
-            >
-              {appFullscreen || isBrowserFullscreen ? (
-                <Minimize2 className="w-3.5 h-3.5 text-[#145A42]" />
-              ) : (
-                <Maximize2 className="w-3.5 h-3.5 text-[#145A42]" />
-              )}
-            </button>
-          </div>
-        )}
-        {routeGuardMsg && (
-          <div className="mb-4 bg-amber-50 border border-amber-300 text-amber-900 text-xs sm:text-sm font-bold px-4 py-3 rounded-2xl">
-            {routeGuardMsg}
-          </div>
-        )}
-        {idleBanner && (
-          <div className="mb-3 max-w-2xl mx-auto bg-gradient-to-r from-amber-100 to-yellow-50 border-2 border-[#D6AD55] text-[#103B2E] text-xs sm:text-sm font-extrabold px-4 py-2.5 rounded-2xl shadow flex items-center justify-between gap-2 animate-pop">
-            <span>{idleBanner}</span>
-            <button
-              type="button"
-              onClick={() => setIdleBanner('')}
-              className="text-xs bg-white px-2.5 py-1 rounded-lg border border-amber-300"
-            >
-              OK
-            </button>
-          </div>
-        )}
         {screen.name === 'welcome' && (() => {
           const highestLvl = getHighestUnlockedLevel(progress);
           const openCurrentLearn = () =>
@@ -709,14 +628,22 @@ export function App() {
           );
         })()}
 
-        {is3DTabView && (() => {
+        {isStudentShell && (() => {
           const highestLvl = getHighestUnlockedLevel(progress);
           const activeDockTab: DockTab =
-            screen.name === 'rewards_vault'
+            screen.name === 'rewards_vault' || screen.name === 'certificate'
               ? 'rewards'
               : screen.name === 'rank_board' || screen.name === 'challenges_board'
               ? 'rank'
-              : screen.name === 'mini_games'
+              : screen.name === 'lesson' || screen.name === 'generic_lesson'
+              ? 'learn'
+              : screen.name === 'mini_games' ||
+                screen.name === 'game' ||
+                screen.name === 'generic_game' ||
+                screen.name === 'final_test' ||
+                screen.name === 'generic_final_test' ||
+                screen.name === 'level01' ||
+                screen.name === 'generic_level'
               ? 'play'
               : 'home';
           const openCurrentLearn = () =>
@@ -740,6 +667,13 @@ export function App() {
               );
             }
           };
+          const selectedMiniLevel =
+            screen.name === 'level01'
+              ? 1
+              : screen.name === 'generic_level'
+              ? screen.levelNumber
+              : highestLvl;
+
           return (
             <GameWorldShell
               user={user}
@@ -758,12 +692,33 @@ export function App() {
               onTabRank={() => setScreen({ name: 'rank_board' })}
               onTabRewards={() => setScreen({ name: 'rewards_vault' })}
             >
+              {routeGuardMsg && (
+                <div className="mb-3 max-w-2xl mx-auto bg-amber-50 border-2 border-amber-400 text-amber-900 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-2xl shadow-lg">
+                  {routeGuardMsg}
+                </div>
+              )}
+              {idleBanner && (
+                <div className="mb-3 max-w-2xl mx-auto bg-gradient-to-r from-amber-100 to-yellow-50 border-2 border-[#D6AD55] text-[#103B2E] text-xs sm:text-sm font-extrabold px-4 py-2.5 rounded-2xl shadow-lg flex items-center justify-between gap-2 animate-pop">
+                  <span>{idleBanner}</span>
+                  <button
+                    type="button"
+                    onClick={() => setIdleBanner('')}
+                    className="text-xs bg-white px-2.5 py-1 rounded-lg border border-amber-300"
+                  >
+                    OK
+                  </button>
+                </div>
+              )}
+
               {screen.name === 'coming_soon' && (
                 <ComingSoon3DView topic={screen.topic} onStartQaida={openCurrentPlay} />
               )}
-              {screen.name === 'mini_games' && (
+
+              {(screen.name === 'mini_games' ||
+                screen.name === 'level01' ||
+                screen.name === 'generic_level') && (
                 <MiniGames3DView
-                  highestLevel={highestLvl}
+                  highestLevel={selectedMiniLevel}
                   progress={progress}
                   onStartLevel01Game={(gameId) => guardedSetScreen({ name: 'game', gameId })}
                   onStartGenericGame={(levelNumber, activityId) =>
@@ -772,7 +727,8 @@ export function App() {
                   onOpenAllLevels={() => setScreen({ name: 'progress_map' })}
                 />
               )}
-              {screen.name === 'progress_map' && (
+
+              {(screen.name === 'progress_map' || screen.name === 'dashboard') && (
                 <ProgressMap3DView
                   highestLevel={highestLvl}
                   progress={progress}
@@ -783,6 +739,7 @@ export function App() {
                   }
                 />
               )}
+
               {screen.name === 'rewards_vault' && (
                 <Rewards3DView
                   progress={progress}
@@ -790,6 +747,7 @@ export function App() {
                   onOpenCertificate={() => guardedSetScreen({ name: 'certificate' })}
                 />
               )}
+
               {(screen.name === 'rank_board' || screen.name === 'challenges_board') && (
                 <RankPreview3DView
                   mode={screen.name === 'rank_board' ? 'rank' : 'challenges'}
@@ -800,292 +758,268 @@ export function App() {
                   onPlayNow={openCurrentPlay}
                 />
               )}
+
+              {screen.name === 'auth' && (
+                <div className="max-w-md mx-auto py-1">
+                  <AuthScreen
+                    initialTab={screen.tab}
+                    initialError={authErrorMsg}
+                    onSuccess={handleAuthSuccess}
+                    onBack={() => {
+                      setAuthErrorMsg('');
+                      setScreen({ name: 'welcome' });
+                    }}
+                  />
+                </div>
+              )}
+
+              {screen.name === 'certificate' && user && (
+                <div className="max-w-3xl mx-auto py-1">
+                  <CertificateView
+                    user={user}
+                    progress={progress}
+                    onBack={() => guardedSetScreen({ name: 'rewards_vault' })}
+                  />
+                </div>
+              )}
+
+              {screen.name === 'lesson' && (
+                <div className="max-w-4xl mx-auto py-1">
+                  <LessonViewer
+                    stage={screen.stage}
+                    lessons={lessons}
+                    letters={letters}
+                    volume={a11y.volume}
+                    muted={a11y.muted}
+                    reducedMotion={a11y.reducedMotion}
+                    learningMode={effectiveUser.learningMode}
+                    onToggleMute={() => setA11y((prev) => ({ ...prev, muted: !prev.muted }))}
+                    onCompleteStage={handleCompleteStage}
+                    onChangeStage={(s) => guardedSetScreen({ name: 'lesson', stage: s })}
+                    onStartFirstGame={() => guardedSetScreen({ name: 'game', gameId: 'harf_dekho' })}
+                    onBack={() => guardedSetScreen({ name: 'welcome' })}
+                  />
+                </div>
+              )}
+
+              {screen.name === 'game' && screen.gameId === 'harf_dekho' && (() => {
+                const nxt = getNextLevel01Target('harf_dekho');
+                return (
+                  <div className="max-w-4xl mx-auto py-1">
+                    <HarfDekhoGame
+                      letters={letters}
+                      learningMode={effectiveUser.learningMode}
+                      volume={a11y.volume}
+                      muted={a11y.muted}
+                      reducedMotion={a11y.reducedMotion}
+                      nextLabel={nxt.label}
+                      onNext={() => guardedSetScreen(nxt.target)}
+                      onComplete={handleGameComplete}
+                      onBack={() => guardedSetScreen({ name: 'mini_games' })}
+                    />
+                  </div>
+                );
+              })()}
+
+              {screen.name === 'game' && screen.gameId === 'audio_pehchano' && (() => {
+                const nxt = getNextLevel01Target('audio_pehchano');
+                return (
+                  <div className="max-w-4xl mx-auto py-1">
+                    <AudioPehchanoGame
+                      letters={letters}
+                      initialVolume={a11y.volume}
+                      initialMuted={a11y.muted}
+                      reducedMotion={a11y.reducedMotion}
+                      nextLabel={nxt.label}
+                      onNext={() => guardedSetScreen(nxt.target)}
+                      onComplete={handleGameComplete}
+                      onBack={() => guardedSetScreen({ name: 'mini_games' })}
+                    />
+                  </div>
+                );
+              })()}
+
+              {screen.name === 'game' && screen.gameId === 'harf_matching' && (() => {
+                const nxt = getNextLevel01Target('harf_matching');
+                return (
+                  <div className="max-w-4xl mx-auto py-1">
+                    <HarfMatchingGame
+                      letters={letters}
+                      volume={a11y.volume}
+                      muted={a11y.muted}
+                      reducedMotion={a11y.reducedMotion}
+                      nextLabel={nxt.label}
+                      onNext={() => guardedSetScreen(nxt.target)}
+                      onComplete={handleGameComplete}
+                      onBack={() => guardedSetScreen({ name: 'mini_games' })}
+                    />
+                  </div>
+                );
+              })()}
+
+              {screen.name === 'game' && screen.gameId === 'missing_harf' && (() => {
+                const nxt = getNextLevel01Target('missing_harf');
+                return (
+                  <div className="max-w-4xl mx-auto py-1">
+                    <MissingHarfGame
+                      letters={letters}
+                      volume={a11y.volume}
+                      muted={a11y.muted}
+                      reducedMotion={a11y.reducedMotion}
+                      nextLabel={nxt.label}
+                      onNext={() => guardedSetScreen(nxt.target)}
+                      onComplete={handleGameComplete}
+                      onBack={() => guardedSetScreen({ name: 'mini_games' })}
+                    />
+                  </div>
+                );
+              })()}
+
+              {screen.name === 'game' && screen.gameId === 'harf_hunt' && (() => {
+                const nxt = getNextLevel01Target('harf_hunt');
+                return (
+                  <div className="max-w-4xl mx-auto py-1">
+                    <HarfHuntGame
+                      letters={letters}
+                      volume={a11y.volume}
+                      muted={a11y.muted}
+                      reducedMotion={a11y.reducedMotion}
+                      nextLabel={nxt.label}
+                      onNext={() => guardedSetScreen(nxt.target)}
+                      onComplete={handleGameComplete}
+                      onBack={() => guardedSetScreen({ name: 'mini_games' })}
+                    />
+                  </div>
+                );
+              })()}
+
+              {screen.name === 'final_test' && (
+                <div className="max-w-4xl mx-auto py-1">
+                  <FinalTest
+                    letters={letters}
+                    volume={a11y.volume}
+                    muted={a11y.muted}
+                    reducedMotion={a11y.reducedMotion}
+                    onNextLevel={() => guardedSetScreen({ name: 'generic_level', levelNumber: 2 })}
+                    onSubmitTest={handleFinalTestSubmit}
+                    onBack={() => guardedSetScreen({ name: 'mini_games' })}
+                  />
+                </div>
+              )}
+
+              {screen.name === 'generic_lesson' && (() => {
+                const lvl = getLevel02To20ByNumber(screen.levelNumber);
+                if (!lvl) return null;
+                const overrides = getAdminLevelRuleOverrides();
+                return (
+                  <div className="max-w-4xl mx-auto py-1">
+                    <GenericLessonViewer
+                      key={`gles_${lvl.id}`}
+                      level={lvl}
+                      ruleOverride={overrides[lvl.id]}
+                      volume={a11y.volume}
+                      muted={a11y.muted}
+                      onCompleteLesson={() => setProgress(markGenericLessonComplete(effectiveUser.id, lvl.id))}
+                      onStartFirstGame={
+                        lvl.activities[0]
+                          ? () =>
+                              guardedSetScreen({
+                                name: 'generic_game',
+                                levelNumber: lvl.levelNumber,
+                                activityId: lvl.activities[0].id,
+                              })
+                          : undefined
+                      }
+                      onBack={() => setScreen({ name: 'progress_map' })}
+                    />
+                  </div>
+                );
+              })()}
+
+              {screen.name === 'generic_game' && (() => {
+                const lvl = getLevel02To20ByNumber(screen.levelNumber);
+                const actIdx = lvl ? lvl.activities.findIndex((a) => a.id === screen.activityId) : -1;
+                const act = actIdx >= 0 && lvl ? lvl.activities[actIdx] : undefined;
+                if (!lvl || !act) return null;
+                const lvlDoneMap = progress.levelsProgress?.[lvl.id]?.gamesCompleted || {};
+                const remainingCandidates = [
+                  ...lvl.activities.slice(actIdx + 1),
+                  ...lvl.activities.slice(0, actIdx),
+                ];
+                const nextAct = remainingCandidates.find((a) => !lvlDoneMap[a.id]);
+                return (
+                  <div className="max-w-4xl mx-auto py-1">
+                    <UniversalQuizGame
+                      key={`${lvl.id}_${act.id}`}
+                      levelTitle={`Level ${String(lvl.levelNumber).padStart(2, '0')}`}
+                      activity={act}
+                      learningMode={effectiveUser.learningMode}
+                      volume={a11y.volume}
+                      muted={a11y.muted}
+                      reducedMotion={a11y.reducedMotion}
+                      nextLabel={nextAct ? `Next Game (${nextAct.title})` : 'Start Final Assessment'}
+                      onNext={() =>
+                        guardedSetScreen(
+                          nextAct
+                            ? { name: 'generic_game', levelNumber: lvl.levelNumber, activityId: nextAct.id }
+                            : { name: 'generic_final_test', levelNumber: lvl.levelNumber }
+                        )
+                      }
+                      onComplete={(sessionKey, correctCount, totalCount, starsEarned) =>
+                        setProgress(
+                          recordGenericActivityResult(
+                            effectiveUser.id,
+                            lvl.id,
+                            act.id,
+                            sessionKey,
+                            correctCount,
+                            totalCount,
+                            starsEarned
+                          )
+                        )
+                      }
+                      onBack={() => guardedSetScreen({ name: 'mini_games' })}
+                    />
+                  </div>
+                );
+              })()}
+
+              {screen.name === 'generic_final_test' && (() => {
+                const lvl = getLevel02To20ByNumber(screen.levelNumber);
+                if (!lvl) return null;
+                return (
+                  <div className="max-w-4xl mx-auto py-1">
+                    <GenericFinalTest
+                      key={`gft_${lvl.id}`}
+                      level={lvl}
+                      studentName={effectiveUser.fullName}
+                      volume={a11y.volume}
+                      muted={a11y.muted}
+                      reducedMotion={a11y.reducedMotion}
+                      onNextLevel={
+                        lvl.levelNumber < 20 || (lvl.levelNumber === 20 && progress.stars >= 500)
+                          ? () =>
+                              guardedSetScreen({
+                                name: 'generic_level',
+                                levelNumber: lvl.levelNumber + 1,
+                              })
+                          : undefined
+                      }
+                      onSubmitTest={(sessionKey, correctCount, totalCount) =>
+                        setProgress(
+                          recordGenericFinalTestResult(effectiveUser.id, lvl.id, sessionKey, correctCount, totalCount)
+                        )
+                      }
+                      onBack={() => guardedSetScreen({ name: 'mini_games' })}
+                    />
+                  </div>
+                );
+              })()}
             </GameWorldShell>
           );
         })()}
 
-        {screen.name === 'auth' && (
-          <AuthScreen
-            initialTab={screen.tab}
-            initialError={authErrorMsg}
-            onSuccess={handleAuthSuccess}
-            onBack={() => {
-              setAuthErrorMsg('');
-              setScreen({ name: 'welcome' });
-            }}
-          />
-        )}
-
-        {screen.name === 'dashboard' && effectiveUser.role === 'student' && (
-          <Dashboard
-            user={effectiveUser}
-            progress={progress}
-            language={language}
-            onOpenLevel={(lvlNum) =>
-              guardedSetScreen(
-                lvlNum === 1 ? { name: 'level01' } : { name: 'generic_level', levelNumber: lvlNum }
-              )
-            }
-            onOpenCertificate={() => guardedSetScreen({ name: 'certificate' })}
-            onChangeMode={handleChangeMode}
-          />
-        )}
-
-        {screen.name === 'certificate' && user && (
-          <CertificateView
-            user={user}
-            progress={progress}
-            onBack={() => guardedSetScreen({ name: 'dashboard' })}
-          />
-        )}
-
-        {screen.name === 'level01' && effectiveUser.role === 'student' && (
-          <Level01Hub
-            lessons={lessons}
-            progress={progress}
-            learningMode={effectiveUser.learningMode}
-            onBackToDashboard={() => setScreen({ name: 'dashboard' })}
-            onStartLesson={(stage) => setScreen({ name: 'lesson', stage })}
-            onStartGame={(gameId) => setScreen({ name: 'game', gameId })}
-            onStartFinalTest={() => setScreen({ name: 'final_test' })}
-          />
-        )}
-
-        {screen.name === 'lesson' && (
-          <LessonViewer
-            stage={screen.stage}
-            lessons={lessons}
-            letters={letters}
-            volume={a11y.volume}
-            muted={a11y.muted}
-            reducedMotion={a11y.reducedMotion}
-            learningMode={effectiveUser.learningMode}
-            onToggleMute={() => setA11y((prev) => ({ ...prev, muted: !prev.muted }))}
-            onCompleteStage={handleCompleteStage}
-            onChangeStage={(s) => guardedSetScreen({ name: 'lesson', stage: s })}
-            onStartFirstGame={() => guardedSetScreen({ name: 'game', gameId: 'harf_dekho' })}
-            onBack={() => guardedSetScreen({ name: 'level01' })}
-          />
-        )}
-
-        {screen.name === 'game' && screen.gameId === 'harf_dekho' && (() => {
-          const nxt = getNextLevel01Target('harf_dekho');
-          return (
-            <HarfDekhoGame
-              letters={letters}
-              learningMode={effectiveUser.learningMode}
-              volume={a11y.volume}
-              muted={a11y.muted}
-              reducedMotion={a11y.reducedMotion}
-              nextLabel={nxt.label}
-              onNext={() => guardedSetScreen(nxt.target)}
-              onComplete={handleGameComplete}
-              onBack={() => guardedSetScreen({ name: 'level01' })}
-            />
-          );
-        })()}
-
-        {screen.name === 'game' && screen.gameId === 'audio_pehchano' && (() => {
-          const nxt = getNextLevel01Target('audio_pehchano');
-          return (
-            <AudioPehchanoGame
-              letters={letters}
-              initialVolume={a11y.volume}
-              initialMuted={a11y.muted}
-              reducedMotion={a11y.reducedMotion}
-              nextLabel={nxt.label}
-              onNext={() => guardedSetScreen(nxt.target)}
-              onComplete={handleGameComplete}
-              onBack={() => guardedSetScreen({ name: 'level01' })}
-            />
-          );
-        })()}
-
-        {screen.name === 'game' && screen.gameId === 'harf_matching' && (() => {
-          const nxt = getNextLevel01Target('harf_matching');
-          return (
-            <HarfMatchingGame
-              letters={letters}
-              volume={a11y.volume}
-              muted={a11y.muted}
-              reducedMotion={a11y.reducedMotion}
-              nextLabel={nxt.label}
-              onNext={() => guardedSetScreen(nxt.target)}
-              onComplete={handleGameComplete}
-              onBack={() => guardedSetScreen({ name: 'level01' })}
-            />
-          );
-        })()}
-
-        {screen.name === 'game' && screen.gameId === 'missing_harf' && (() => {
-          const nxt = getNextLevel01Target('missing_harf');
-          return (
-            <MissingHarfGame
-              letters={letters}
-              volume={a11y.volume}
-              muted={a11y.muted}
-              reducedMotion={a11y.reducedMotion}
-              nextLabel={nxt.label}
-              onNext={() => guardedSetScreen(nxt.target)}
-              onComplete={handleGameComplete}
-              onBack={() => guardedSetScreen({ name: 'level01' })}
-            />
-          );
-        })()}
-
-        {screen.name === 'game' && screen.gameId === 'harf_hunt' && (() => {
-          const nxt = getNextLevel01Target('harf_hunt');
-          return (
-            <HarfHuntGame
-              letters={letters}
-              volume={a11y.volume}
-              muted={a11y.muted}
-              reducedMotion={a11y.reducedMotion}
-              nextLabel={nxt.label}
-              onNext={() => guardedSetScreen(nxt.target)}
-              onComplete={handleGameComplete}
-              onBack={() => guardedSetScreen({ name: 'level01' })}
-            />
-          );
-        })()}
-
-        {screen.name === 'final_test' && (
-          <FinalTest
-            letters={letters}
-            volume={a11y.volume}
-            muted={a11y.muted}
-            reducedMotion={a11y.reducedMotion}
-            onNextLevel={() => guardedSetScreen({ name: 'generic_level', levelNumber: 2 })}
-            onSubmitTest={handleFinalTestSubmit}
-            onBack={() => guardedSetScreen({ name: 'level01' })}
-          />
-        )}
-
-        {screen.name === 'generic_level' && (() => {
-          const lvl = getLevel02To20ByNumber(screen.levelNumber);
-          if (!lvl) return null;
-          return (
-            <GenericLevelHub
-              key={`gl_${lvl.id}`}
-              level={lvl}
-              progress={progress}
-              learningMode={effectiveUser.learningMode}
-              onBackToDashboard={() => setScreen({ name: 'dashboard' })}
-              onStartLesson={() => setScreen({ name: 'generic_lesson', levelNumber: lvl.levelNumber })}
-              onStartActivity={(activityId) =>
-                setScreen({ name: 'generic_game', levelNumber: lvl.levelNumber, activityId })
-              }
-              onStartFinalTest={() =>
-                setScreen({ name: 'generic_final_test', levelNumber: lvl.levelNumber })
-              }
-            />
-          );
-        })()}
-
-        {screen.name === 'generic_lesson' && (() => {
-          const lvl = getLevel02To20ByNumber(screen.levelNumber);
-          if (!lvl) return null;
-          const overrides = getAdminLevelRuleOverrides();
-          return (
-            <GenericLessonViewer
-              key={`gles_${lvl.id}`}
-              level={lvl}
-              ruleOverride={overrides[lvl.id]}
-              volume={a11y.volume}
-              muted={a11y.muted}
-              onCompleteLesson={() => setProgress(markGenericLessonComplete(effectiveUser.id, lvl.id))}
-              onStartFirstGame={
-                lvl.activities[0]
-                  ? () =>
-                      guardedSetScreen({
-                        name: 'generic_game',
-                        levelNumber: lvl.levelNumber,
-                        activityId: lvl.activities[0].id,
-                      })
-                  : undefined
-              }
-              onBack={() => setScreen({ name: 'generic_level', levelNumber: lvl.levelNumber })}
-            />
-          );
-        })()}
-
-        {screen.name === 'generic_game' && (() => {
-          const lvl = getLevel02To20ByNumber(screen.levelNumber);
-          const actIdx = lvl ? lvl.activities.findIndex((a) => a.id === screen.activityId) : -1;
-          const act = actIdx >= 0 && lvl ? lvl.activities[actIdx] : undefined;
-          if (!lvl || !act) return null;
-          const lvlDoneMap = progress.levelsProgress?.[lvl.id]?.gamesCompleted || {};
-          const remainingCandidates = [
-            ...lvl.activities.slice(actIdx + 1),
-            ...lvl.activities.slice(0, actIdx),
-          ];
-          const nextAct = remainingCandidates.find((a) => !lvlDoneMap[a.id]);
-          return (
-            <UniversalQuizGame
-              key={`${lvl.id}_${act.id}`}
-              levelTitle={`Level ${String(lvl.levelNumber).padStart(2, '0')}`}
-              activity={act}
-              learningMode={effectiveUser.learningMode}
-              volume={a11y.volume}
-              muted={a11y.muted}
-              reducedMotion={a11y.reducedMotion}
-              nextLabel={nextAct ? `Next Game (${nextAct.title})` : 'Start Final Assessment'}
-              onNext={() =>
-                guardedSetScreen(
-                  nextAct
-                    ? { name: 'generic_game', levelNumber: lvl.levelNumber, activityId: nextAct.id }
-                    : { name: 'generic_final_test', levelNumber: lvl.levelNumber }
-                )
-              }
-              onComplete={(sessionKey, correctCount, totalCount, starsEarned) =>
-                setProgress(
-                  recordGenericActivityResult(
-                    effectiveUser.id,
-                    lvl.id,
-                    act.id,
-                    sessionKey,
-                    correctCount,
-                    totalCount,
-                    starsEarned
-                  )
-                )
-              }
-              onBack={() => guardedSetScreen({ name: 'generic_level', levelNumber: lvl.levelNumber })}
-            />
-          );
-        })()}
-
-        {screen.name === 'generic_final_test' && (() => {
-          const lvl = getLevel02To20ByNumber(screen.levelNumber);
-          if (!lvl) return null;
-          return (
-            <GenericFinalTest
-              key={`gft_${lvl.id}`}
-              level={lvl}
-              studentName={effectiveUser.fullName}
-              volume={a11y.volume}
-              muted={a11y.muted}
-              reducedMotion={a11y.reducedMotion}
-              onNextLevel={
-                lvl.levelNumber < 20 || (lvl.levelNumber === 20 && progress.stars >= 500)
-                  ? () =>
-                      guardedSetScreen({
-                        name: 'generic_level',
-                        levelNumber: lvl.levelNumber + 1,
-                      })
-                  : undefined
-              }
-              onSubmitTest={(sessionKey, correctCount, totalCount) =>
-                setProgress(
-                  recordGenericFinalTestResult(effectiveUser.id, lvl.id, sessionKey, correctCount, totalCount)
-                )
-              }
-              onBack={() => guardedSetScreen({ name: 'generic_level', levelNumber: lvl.levelNumber })}
-            />
-          );
-        })()}
-
-        {screen.name === 'admin' && user && (
+        {isAdminScreen && user && (
           <AdminDashboard
             user={user}
             letters={letters}
@@ -1098,7 +1032,7 @@ export function App() {
         )}
       </main>
 
-      {!isImmersive && <FooterCredit />}
+      {isAdminScreen && <FooterCredit />}
 
       <GameSidebar
         open={sidebarOpen}

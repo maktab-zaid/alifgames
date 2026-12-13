@@ -417,6 +417,47 @@ const AudioItemBox: React.FC<{
     }
   };
 
+  const getVoiceEmotionGuide = () => {
+    const k = item.itemKey.toLowerCase();
+    const t = item.title.toLowerCase();
+    const isCritical =
+      k.startsWith('inst_') ||
+      k.startsWith('voice_') ||
+      k.startsWith('lesson_') ||
+      item.category === 'question' ||
+      item.category === 'instruction';
+    if (!isCritical) return null;
+
+    if (k.includes('wrong') || k.includes('retry') || k.includes('try') || t.includes('dobara') || t.includes('ghalat')) {
+      return {
+        emotion: '💛 Gentle & Encouraging',
+        badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
+        script: `Slow & kind tone: "${item.title}" — bacche ko pyar se dobara koshish karne ka hausla dein.`,
+      };
+    }
+    if (k.includes('complete') || k.includes('win') || k.includes('alhamdulillah') || k.includes('next') || t.includes('alhamdulillah')) {
+      return {
+        emotion: '🎉 Excited & Celebrating',
+        badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+        script: `Khushi aur josh ke saath bolein: "${item.title}" — jaise bacche ne level jeet liya ho!`,
+      };
+    }
+    if (k.startsWith('lesson_') || k.includes('zabar') || k.includes('zer') || k.includes('pesh') || k.includes('rule')) {
+      return {
+        emotion: '📖 Calm Teaching',
+        badgeClass: 'bg-sky-50 text-sky-800 border-sky-200',
+        script: `Saaf aur thehrav ke saath padhein: "${item.title}" (${item.subtitle}) — har harf wazeh sunai de.`,
+      };
+    }
+    return {
+      emotion: '😊 Happy & Welcoming',
+      badgeClass: 'bg-indigo-50 text-indigo-800 border-indigo-200',
+      script: `Muskurate hue saaf aawaz me bolein: "${item.title}" — bacche ko asani se samajh aaye.`,
+    };
+  };
+
+  const voiceGuide = getVoiceEmotionGuide();
+
   return (
     <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 shadow-sm">
       <div className="flex items-center justify-between gap-3">
@@ -428,7 +469,14 @@ const AudioItemBox: React.FC<{
             {item.arabicText}
           </div>
           <div>
-            <div className="font-extrabold text-sm text-[#103B2E]">{item.title}</div>
+            <div className="font-extrabold text-sm text-[#103B2E] flex flex-wrap items-center gap-2">
+              <span>{item.title}</span>
+              {voiceGuide && (
+                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${voiceGuide.badgeClass}`}>
+                  {voiceGuide.emotion}
+                </span>
+              )}
+            </div>
             <div className="text-[11px] text-slate-500">
               {item.subtitle} • <code>{item.itemKey}</code>
             </div>
@@ -453,6 +501,12 @@ const AudioItemBox: React.FC<{
           )}
         </span>
       </div>
+
+      {voiceGuide && (
+        <div className="text-[11px] text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+          <span className="font-bold text-[#103B2E]">Voice Script Guide:</span> {voiceGuide.script}
+        </div>
+      )}
 
       {/* Controls */}
       <div className="flex flex-wrap items-center gap-2">
