@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { LogOut, ShieldCheck, SlidersHorizontal, BookOpen, Volume2, VolumeX, Maximize2, Minimize2 } from 'lucide-react';
+import { LogOut, Menu, ShieldCheck, SlidersHorizontal, BookOpen, Volume2, VolumeX, Maximize2, Minimize2 } from 'lucide-react';
 import {
   AccessibilitySettings,
   GameResultPayload,
@@ -38,7 +38,11 @@ import {
 } from './services/audioService';
 import { playTeachingAudioByKey } from './services/voiceService';
 import { getLevel02To20ByNumber } from './data/levelsRegistry';
-import { WelcomeScreen } from './components/WelcomeScreen';
+import { AppLanguage, getSavedLanguage, saveAppLanguage, UI_STRINGS } from './data/i18n';
+import { getHighestUnlockedLevel } from './services/storageService';
+import { GameHomeScreen } from './components/GameHomeScreen';
+import { GameSidebar } from './components/GameSidebar';
+import { SupportModal } from './components/SupportModal';
 import { AuthScreen } from './components/AuthScreen';
 import { Dashboard } from './components/Dashboard';
 import { Level01Hub } from './components/Level01Hub';
@@ -97,6 +101,20 @@ function loadSavedScreen(existingUser: UserProfile | null): ScreenState {
 export function App() {
   const [user, setUser] = useState<UserProfile | null>(() => getCurrentUser());
   const [screen, setScreen] = useState<ScreenState>(() => loadSavedScreen(getCurrentUser()));
+  const [language, setLanguage] = useState<AppLanguage>(() => getSavedLanguage());
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [supportOpen, setSupportOpen] = useState(false);
+
+  const effectiveUser: UserProfile = user || {
+    id: 'guest',
+    fullName: 'Explorer',
+    contact: '',
+    learningMode: 'kids',
+    preferredLanguage: 'Roman Urdu',
+    role: 'student',
+    isDemoAccount: false,
+    createdAt: new Date().toISOString(),
+  };
 
   const [letters, setLetters] = useState<QaidahLetter[]>(() => getLevel01Letters());
   const [lessons, setLessons] = useState<QaidahLesson[]>(() => getLevel01Lessons());
@@ -223,13 +241,56 @@ export function App() {
     };
   };
 
+  // Visitor & Playtime Analytics tracker (saved locally for Admin Analytics tab)
+  useEffect(() => {
+    const SESSION_ID_KEY = 'qq_visitor_session_id';
+    const ANALYTICS_KEY = 'qq_analytics_sessions_v1';
+    let sid = '';
+    try {
+      sid = sessionStorage.getItem(SESSION_ID_KEY) || `vis_${Date.now()}`;
+      sessionStorage.setItem(SESSION_ID_KEY, sid);
+    } catch {
+      sid = `vis_${Date.now()}`;
+    }
+
+    const tick = () => {
+      try {
+        const raw = localStorage.getItem(ANALYTICS_KEY);
+        const list = raw ? (JSON.parse(raw) as Array<Record<string, unknown>>) : [];
+        const highestLvl = getHighestUnlockedLevel(progress);
+        const existingIdx = list.findIndex((item) => item.id === sid);
+        const entry = {
+          id: sid,
+          name: user ? user.fullName : 'Guest Explorer',
+          isLoggedIn: Boolean(user),
+          level: highestLvl,
+          stars: progress.stars,
+          points: progress.totalPoints,
+          secondsSpent:
+            existingIdx >= 0 ? Number(list[existingIdx].secondsSpent || 0) + 10 : 10,
+          lastScreen: screen.name,
+          lastSeen: new Date().toISOString(),
+        };
+        if (existingIdx >= 0) {
+          list[existingIdx] = entry;
+        } else {
+          list.unshift(entry);
+        }
+        localStorage.setItem(ANALYTICS_KEY, JSON.stringify(list.slice(0, 50)));
+      } catch {
+        // ignore
+      }
+    };
+
+    const interval = window.setInterval(tick, 10_000);
+    return () => window.clearInterval(interval);
+  }, [user, progress.stars, progress.totalPoints, screen.name]);
+
   // Persist active screen across browser refreshes (unless welcome/auth)
   useEffect(() => {
     try {
-      if (user && screen.name !== 'welcome' && screen.name !== 'auth') {
+      if (screen.name !== 'welcome' && screen.name !== 'auth') {
         sessionStorage.setItem(ACTIVE_SCREEN_KEY, JSON.stringify(screen));
-      } else if (!user) {
-        sessionStorage.removeItem(ACTIVE_SCREEN_KEY);
       }
     } catch {
       // ignore
@@ -260,26 +321,32 @@ export function App() {
     });
   }, []);
 
-  // Guarded navigation: prevents direct URL/hash bypass to locked levels or admin
+  // Guarded navigation: prevents direct URL/hash bypass to locked levels or admin;
+  // Guest Play is allowed for Levels 01-21, while Certificate requires Login.
   const guardedSetScreen = (next: ScreenState) => {
     setRouteGuardMsg('');
+    if (next.name === 'certificate' && !user) {
+      setRouteGuardMsg(UI_STRINGS[language].loginRequiredCert);
+      setScreen({ name: 'auth', tab: 'login' });
+      return;
+    }
     if (
       next.name === 'generic_level' ||
       next.name === 'generic_lesson' ||
       next.name === 'generic_game' ||
       next.name === 'generic_final_test'
     ) {
-      if (!user || !isLevelUnlocked(progress, next.levelNumber)) {
+      if (!isLevelUnlocked(progress, next.levelNumber)) {
         setRouteGuardMsg(
           `Access Denied: Level ${String(next.levelNumber).padStart(2, '0')} is locked. Pass the previous level's Final Test with 50%+ to unlock.`
         );
-        setScreen(user ? { name: 'dashboard' } : { name: 'welcome' });
+        setScreen({ name: 'dashboard' });
         return;
       }
     }
     if (next.name === 'admin' && (!user || user.role !== 'admin')) {
       setRouteGuardMsg('Access Denied: Administrator authentication required.');
-      setScreen(user ? { name: 'dashboard' } : { name: 'welcome' });
+      setScreen({ name: 'welcome' });
       return;
     }
     setScreen(next);
@@ -341,18 +408,15 @@ export function App() {
   };
 
   const handleCompleteStage = (stage: 1 | 2 | 3) => {
-    if (!user) return;
-    setProgress(markLessonStageComplete(user.id, stage));
+    setProgress(markLessonStageComplete(effectiveUser.id, stage));
   };
 
   const handleGameComplete = (result: GameResultPayload) => {
-    if (!user) return;
-    setProgress(recordGameResult(user.id, result));
+    setProgress(recordGameResult(effectiveUser.id, result));
   };
 
   const handleFinalTestSubmit = (sessionKey: string, correct: number, total: number) => {
-    if (!user) return;
-    setProgress(recordFinalTestResult(user.id, sessionKey, correct, total));
+    setProgress(recordFinalTestResult(effectiveUser.id, sessionKey, correct, total));
   };
 
   const [appFullscreen, setAppFullscreen] = useState<boolean>(() => {
@@ -369,7 +433,8 @@ export function App() {
     screen.name === 'generic_game' ||
     screen.name === 'generic_final_test';
 
-  const isImmersive = appFullscreen || isGameFullscreen;
+  const isHomeScreen = screen.name === 'welcome';
+  const isImmersive = appFullscreen || isGameFullscreen || isHomeScreen;
 
   const toggleAppFullscreen = () => {
     setAppFullscreen((prev) => {
@@ -501,13 +566,24 @@ export function App() {
       {/* Main Content */}
       <main
         className={
-          isImmersive
+          isHomeScreen
+            ? 'flex-1 w-full h-[100dvh] overflow-hidden'
+            : isImmersive
             ? 'flex-1 w-full min-h-[100dvh] px-3 sm:px-6 py-2 sm:py-3 flex flex-col justify-center relative overflow-x-hidden'
             : 'flex-1 max-w-6xl w-full mx-auto px-4 py-4'
         }
       >
-        {isImmersive && (
+        {isImmersive && !isHomeScreen && (
           <div className="fixed top-2.5 right-3 z-40 flex items-center gap-1.5 bg-white/95 backdrop-blur border border-slate-200 rounded-full px-2.5 py-1 shadow-sm">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              className="w-7 h-7 rounded-full bg-[#E9F5EE] hover:bg-[#d7efe1] text-[#145A42] flex items-center justify-center transition"
+              title="Menu"
+              aria-label="Open Menu"
+            >
+              <Menu className="w-3.5 h-3.5" />
+            </button>
             <button
               type="button"
               onClick={() => setA11y((prev) => ({ ...prev, muted: !prev.muted }))}
@@ -564,13 +640,46 @@ export function App() {
             </button>
           </div>
         )}
-        {screen.name === 'welcome' && (
-          <WelcomeScreen
-            onStartLearning={() => setScreen({ name: 'auth', tab: 'register' })}
-            onLogin={() => setScreen({ name: 'auth', tab: 'login' })}
-            onExploreCourse={() => setScreen({ name: 'auth', tab: 'register' })}
-          />
-        )}
+        {screen.name === 'welcome' && (() => {
+          const highestLvl = getHighestUnlockedLevel(progress);
+          const openCurrentHub = () =>
+            guardedSetScreen(
+              highestLvl === 1
+                ? { name: 'level01' }
+                : { name: 'generic_level', levelNumber: highestLvl }
+            );
+          const openCurrentLearn = () =>
+            guardedSetScreen(
+              highestLvl === 1
+                ? { name: 'lesson', stage: 1 }
+                : { name: 'generic_lesson', levelNumber: highestLvl }
+            );
+          const openCurrentChallenge = () =>
+            guardedSetScreen(
+              highestLvl === 1
+                ? { name: 'final_test' }
+                : { name: 'generic_final_test', levelNumber: highestLvl }
+            );
+          return (
+            <GameHomeScreen
+              user={user}
+              progress={progress}
+              highestLevel={highestLvl}
+              language={language}
+              muted={a11y.muted}
+              isFullscreen={appFullscreen || isBrowserFullscreen}
+              onToggleMute={() => setA11y((prev) => ({ ...prev, muted: !prev.muted }))}
+              onToggleFullscreen={toggleAppFullscreen}
+              onOpenSidebar={() => setSidebarOpen(true)}
+              onPlayNow={openCurrentLearn}
+              onOpenLearn={openCurrentLearn}
+              onOpenMiniGames={openCurrentHub}
+              onOpenChallenges={openCurrentChallenge}
+              onOpenRewards={() => guardedSetScreen({ name: 'certificate' })}
+              onOpenDashboard={() => setScreen({ name: 'dashboard' })}
+            />
+          );
+        })()}
 
         {screen.name === 'auth' && (
           <AuthScreen
@@ -584,9 +693,9 @@ export function App() {
           />
         )}
 
-        {screen.name === 'dashboard' && user && user.role === 'student' && (
+        {screen.name === 'dashboard' && effectiveUser.role === 'student' && (
           <Dashboard
-            user={user}
+            user={effectiveUser}
             progress={progress}
             onOpenLevel={(lvlNum) =>
               guardedSetScreen(
@@ -606,11 +715,11 @@ export function App() {
           />
         )}
 
-        {screen.name === 'level01' && user && user.role === 'student' && (
+        {screen.name === 'level01' && effectiveUser.role === 'student' && (
           <Level01Hub
             lessons={lessons}
             progress={progress}
-            learningMode={user.learningMode}
+            learningMode={effectiveUser.learningMode}
             onBackToDashboard={() => setScreen({ name: 'dashboard' })}
             onStartLesson={(stage) => setScreen({ name: 'lesson', stage })}
             onStartGame={(gameId) => setScreen({ name: 'game', gameId })}
@@ -618,7 +727,7 @@ export function App() {
           />
         )}
 
-        {screen.name === 'lesson' && user && (
+        {screen.name === 'lesson' && (
           <LessonViewer
             stage={screen.stage}
             lessons={lessons}
@@ -626,7 +735,7 @@ export function App() {
             volume={a11y.volume}
             muted={a11y.muted}
             reducedMotion={a11y.reducedMotion}
-            learningMode={user.learningMode}
+            learningMode={effectiveUser.learningMode}
             onToggleMute={() => setA11y((prev) => ({ ...prev, muted: !prev.muted }))}
             onCompleteStage={handleCompleteStage}
             onChangeStage={(s) => guardedSetScreen({ name: 'lesson', stage: s })}
@@ -635,12 +744,12 @@ export function App() {
           />
         )}
 
-        {screen.name === 'game' && user && screen.gameId === 'harf_dekho' && (() => {
+        {screen.name === 'game' && screen.gameId === 'harf_dekho' && (() => {
           const nxt = getNextLevel01Target('harf_dekho');
           return (
             <HarfDekhoGame
               letters={letters}
-              learningMode={user.learningMode}
+              learningMode={effectiveUser.learningMode}
               volume={a11y.volume}
               muted={a11y.muted}
               reducedMotion={a11y.reducedMotion}
@@ -652,7 +761,7 @@ export function App() {
           );
         })()}
 
-        {screen.name === 'game' && user && screen.gameId === 'audio_pehchano' && (() => {
+        {screen.name === 'game' && screen.gameId === 'audio_pehchano' && (() => {
           const nxt = getNextLevel01Target('audio_pehchano');
           return (
             <AudioPehchanoGame
@@ -668,7 +777,7 @@ export function App() {
           );
         })()}
 
-        {screen.name === 'game' && user && screen.gameId === 'harf_matching' && (() => {
+        {screen.name === 'game' && screen.gameId === 'harf_matching' && (() => {
           const nxt = getNextLevel01Target('harf_matching');
           return (
             <HarfMatchingGame
@@ -684,7 +793,7 @@ export function App() {
           );
         })()}
 
-        {screen.name === 'game' && user && screen.gameId === 'missing_harf' && (() => {
+        {screen.name === 'game' && screen.gameId === 'missing_harf' && (() => {
           const nxt = getNextLevel01Target('missing_harf');
           return (
             <MissingHarfGame
@@ -700,7 +809,7 @@ export function App() {
           );
         })()}
 
-        {screen.name === 'game' && user && screen.gameId === 'harf_hunt' && (() => {
+        {screen.name === 'game' && screen.gameId === 'harf_hunt' && (() => {
           const nxt = getNextLevel01Target('harf_hunt');
           return (
             <HarfHuntGame
@@ -716,7 +825,7 @@ export function App() {
           );
         })()}
 
-        {screen.name === 'final_test' && user && (
+        {screen.name === 'final_test' && (
           <FinalTest
             letters={letters}
             volume={a11y.volume}
@@ -728,7 +837,7 @@ export function App() {
           />
         )}
 
-        {screen.name === 'generic_level' && user && (() => {
+        {screen.name === 'generic_level' && (() => {
           const lvl = getLevel02To20ByNumber(screen.levelNumber);
           if (!lvl) return null;
           return (
@@ -736,7 +845,7 @@ export function App() {
               key={`gl_${lvl.id}`}
               level={lvl}
               progress={progress}
-              learningMode={user.learningMode}
+              learningMode={effectiveUser.learningMode}
               onBackToDashboard={() => setScreen({ name: 'dashboard' })}
               onStartLesson={() => setScreen({ name: 'generic_lesson', levelNumber: lvl.levelNumber })}
               onStartActivity={(activityId) =>
@@ -749,7 +858,7 @@ export function App() {
           );
         })()}
 
-        {screen.name === 'generic_lesson' && user && (() => {
+        {screen.name === 'generic_lesson' && (() => {
           const lvl = getLevel02To20ByNumber(screen.levelNumber);
           if (!lvl) return null;
           const overrides = getAdminLevelRuleOverrides();
@@ -760,13 +869,13 @@ export function App() {
               ruleOverride={overrides[lvl.id]}
               volume={a11y.volume}
               muted={a11y.muted}
-              onCompleteLesson={() => setProgress(markGenericLessonComplete(user.id, lvl.id))}
+              onCompleteLesson={() => setProgress(markGenericLessonComplete(effectiveUser.id, lvl.id))}
               onBack={() => setScreen({ name: 'generic_level', levelNumber: lvl.levelNumber })}
             />
           );
         })()}
 
-        {screen.name === 'generic_game' && user && (() => {
+        {screen.name === 'generic_game' && (() => {
           const lvl = getLevel02To20ByNumber(screen.levelNumber);
           const actIdx = lvl ? lvl.activities.findIndex((a) => a.id === screen.activityId) : -1;
           const act = actIdx >= 0 && lvl ? lvl.activities[actIdx] : undefined;
@@ -782,7 +891,7 @@ export function App() {
               key={`${lvl.id}_${act.id}`}
               levelTitle={`Level ${String(lvl.levelNumber).padStart(2, '0')}`}
               activity={act}
-              learningMode={user.learningMode}
+              learningMode={effectiveUser.learningMode}
               volume={a11y.volume}
               muted={a11y.muted}
               reducedMotion={a11y.reducedMotion}
@@ -797,7 +906,7 @@ export function App() {
               onComplete={(sessionKey, correctCount, totalCount, starsEarned) =>
                 setProgress(
                   recordGenericActivityResult(
-                    user.id,
+                    effectiveUser.id,
                     lvl.id,
                     act.id,
                     sessionKey,
@@ -812,14 +921,14 @@ export function App() {
           );
         })()}
 
-        {screen.name === 'generic_final_test' && user && (() => {
+        {screen.name === 'generic_final_test' && (() => {
           const lvl = getLevel02To20ByNumber(screen.levelNumber);
           if (!lvl) return null;
           return (
             <GenericFinalTest
               key={`gft_${lvl.id}`}
               level={lvl}
-              studentName={user.fullName}
+              studentName={effectiveUser.fullName}
               volume={a11y.volume}
               muted={a11y.muted}
               reducedMotion={a11y.reducedMotion}
@@ -834,7 +943,7 @@ export function App() {
               }
               onSubmitTest={(sessionKey, correctCount, totalCount) =>
                 setProgress(
-                  recordGenericFinalTestResult(user.id, lvl.id, sessionKey, correctCount, totalCount)
+                  recordGenericFinalTestResult(effectiveUser.id, lvl.id, sessionKey, correctCount, totalCount)
                 )
               }
               onBack={() => guardedSetScreen({ name: 'generic_level', levelNumber: lvl.levelNumber })}
@@ -856,6 +965,26 @@ export function App() {
       </main>
 
       {!isImmersive && <FooterCredit />}
+
+      <GameSidebar
+        open={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        user={user}
+        progress={progress}
+        highestLevel={getHighestUnlockedLevel(progress)}
+        language={language}
+        onChangeLanguage={(lang) => {
+          setLanguage(lang);
+          saveAppLanguage(lang);
+        }}
+        onOpenDashboard={() => setScreen({ name: 'dashboard' })}
+        onOpenCertificate={() => guardedSetScreen({ name: 'certificate' })}
+        onOpenLogin={() => setScreen({ name: 'auth', tab: 'login' })}
+        onLogout={handleLogout}
+        onOpenSupport={() => setSupportOpen(true)}
+      />
+
+      <SupportModal open={supportOpen} onClose={() => setSupportOpen(false)} />
     </div>
   );
 }

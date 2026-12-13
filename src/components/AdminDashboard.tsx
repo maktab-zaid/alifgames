@@ -318,50 +318,109 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         );
       })()}
 
-      {/* TAB 4: STUDENT PROGRESS & RESULTS */}
-      {tab === 'students' && (
-        <div className="bg-white rounded-3xl border border-slate-200 p-6 overflow-x-auto">
-          <h3 className="font-extrabold text-[#103B2E] mb-4">
-            Registered Students & Level 01 Results ({studentRows.length})
-          </h3>
-          {studentRows.length === 0 ? (
-            <p className="text-sm text-slate-500">Abhi koi student register nahi hua hai.</p>
-          ) : (
-            <table className="w-full text-left text-xs sm:text-sm min-w-[600px]">
-              <thead>
-                <tr className="border-b border-slate-200 text-slate-500 text-xs">
-                  <th className="py-2">Student Name</th>
-                  <th className="py-2">Mode</th>
-                  <th className="py-2">Lessons</th>
-                  <th className="py-2">Games</th>
-                  <th className="py-2">Points / Stars</th>
-                  <th className="py-2">Final Test</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {studentRows.map(({ student, progress }) => (
-                  <tr key={student.id}>
-                    <td className="py-3 font-bold text-[#103B2E]">{student.fullName}</td>
-                    <td className="py-3 capitalize">{student.learningMode}</td>
-                    <td className="py-3">{progress.lessonsCompleted.length}/3</td>
-                    <td className="py-3">{Object.keys(progress.gamesCompleted).length}/5</td>
-                    <td className="py-3 font-bold">
-                      {progress.totalPoints} pts • {progress.stars} ⭐
-                    </td>
-                    <td className="py-3">
-                      {progress.finalTestResult
-                        ? `${progress.finalTestResult.scorePercentage}% (${
-                            progress.finalTestResult.passed ? 'Passed' : 'Retry'
-                          })`
-                        : 'Pending'}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
-      )}
+      {/* TAB 4: STUDENT PROGRESS & VISITOR ANALYTICS */}
+      {tab === 'students' && (() => {
+        let visitorSessions: Array<{
+          id: string;
+          name: string;
+          isLoggedIn: boolean;
+          level: number;
+          stars: number;
+          points: number;
+          secondsSpent: number;
+          lastScreen: string;
+          lastSeen: string;
+        }> = [];
+        try {
+          const raw = localStorage.getItem('qq_analytics_sessions_v1');
+          if (raw) visitorSessions = JSON.parse(raw);
+        } catch {
+          // ignore
+        }
+        return (
+          <div className="space-y-6">
+            <div className="bg-white rounded-3xl border border-slate-200 p-6 overflow-x-auto">
+              <h3 className="font-extrabold text-[#103B2E] mb-4">
+                Visitor &amp; Playtime Analytics ({visitorSessions.length} Sessions)
+              </h3>
+              {visitorSessions.length === 0 ? (
+                <p className="text-sm text-slate-500">Abhi koi visitor session record nahi hua hai.</p>
+              ) : (
+                <table className="w-full text-left text-xs sm:text-sm min-w-[600px]">
+                  <thead>
+                    <tr className="border-b border-slate-200 text-slate-500 text-xs">
+                      <th className="py-2">Player</th>
+                      <th className="py-2">Status</th>
+                      <th className="py-2">Time Spent</th>
+                      <th className="py-2">Level</th>
+                      <th className="py-2">Stars / Points</th>
+                      <th className="py-2">Last Screen</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {visitorSessions.map((v) => (
+                      <tr key={v.id}>
+                        <td className="py-2.5 font-bold text-[#103B2E]">{v.name}</td>
+                        <td className="py-2.5">{v.isLoggedIn ? 'Logged In ✅' : 'Guest'}</td>
+                        <td className="py-2.5">
+                          {Math.floor(v.secondsSpent / 60)}m {v.secondsSpent % 60}s
+                        </td>
+                        <td className="py-2.5">Level {String(v.level).padStart(2, '0')}</td>
+                        <td className="py-2.5 font-bold">
+                          {v.stars} ⭐ • {v.points} pts
+                        </td>
+                        <td className="py-2.5 text-slate-500">{v.lastScreen}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+
+            <div className="bg-white rounded-3xl border border-slate-200 p-6 overflow-x-auto">
+              <h3 className="font-extrabold text-[#103B2E] mb-4">
+                Registered Students &amp; Level 01 Results ({studentRows.length})
+              </h3>
+              {studentRows.length === 0 ? (
+                <p className="text-sm text-slate-500">Abhi koi student register nahi hua hai.</p>
+              ) : (
+                <table className="w-full text-left text-xs sm:text-sm min-w-[600px]">
+                  <thead>
+                    <tr className="border-b border-slate-200 text-slate-500 text-xs">
+                      <th className="py-2">Student Name</th>
+                      <th className="py-2">Mode</th>
+                      <th className="py-2">Lessons</th>
+                      <th className="py-2">Games</th>
+                      <th className="py-2">Points / Stars</th>
+                      <th className="py-2">Final Test</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {studentRows.map(({ student, progress }) => (
+                      <tr key={student.id}>
+                        <td className="py-3 font-bold text-[#103B2E]">{student.fullName}</td>
+                        <td className="py-3 capitalize">{student.learningMode}</td>
+                        <td className="py-3">{progress.lessonsCompleted.length}/3</td>
+                        <td className="py-3">{Object.keys(progress.gamesCompleted).length}/5</td>
+                        <td className="py-3 font-bold">
+                          {progress.totalPoints} pts • {progress.stars} ⭐
+                        </td>
+                        <td className="py-3">
+                          {progress.finalTestResult
+                            ? `${progress.finalTestResult.scorePercentage}% (${
+                                progress.finalTestResult.passed ? 'Passed' : 'Retry'
+                              })`
+                            : 'Pending'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };

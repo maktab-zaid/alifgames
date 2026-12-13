@@ -12,6 +12,7 @@ interface UseQuestionEngineOptions {
   volume?: number;
   muted?: boolean;
   learningMode?: 'kids' | 'standard' | 'advanced';
+  strictMastery?: boolean;
   onFinish: (correctCount: number, incorrectCount: number) => void;
 }
 
@@ -21,6 +22,7 @@ export function useQuestionEngine({
   volume = 0.85,
   muted = false,
   learningMode = 'kids',
+  strictMastery = true,
   onFinish,
 }: UseQuestionEngineOptions) {
   const sessionKey = storageKey ? `qq_qstate_${storageKey}` : null;
@@ -155,7 +157,8 @@ export function useQuestionEngine({
         return;
       }
 
-      // Wrong answer: speak gentle retry voice and allow up to 3 attempts before moving on
+      // Wrong answer: speak gentle retry voice.
+      // In strictMastery mode, stay on the same question until the child answers correctly!
       playTeachingAudioByKey('voice_wrong_gentle', { volume, muted }).then((res) => {
         if (res.source !== 'recorded_audio') {
           playGentleHintTone(volume, muted);
@@ -166,17 +169,19 @@ export function useQuestionEngine({
       setAttempts(nextAttempts);
       setIsTransitioning(true);
 
-      if (nextAttempts < 3) {
+      if (strictMastery || nextAttempts < 3) {
         setRevealCorrect(false);
         setFeedback({
           isCorrect: false,
-          message: `Koi baat nahi, dobara koshish karein! (${nextAttempts}/3)`,
+          message: strictMastery
+            ? `Galat! Dobara koshish karein (Try #${nextAttempts})`
+            : `Koi baat nahi, dobara koshish karein! (${nextAttempts}/3)`,
           selectedValue,
         });
         timerRef.current = window.setTimeout(() => {
           setIsTransitioning(false);
           setFeedback(null);
-        }, 1000);
+        }, 950);
         return;
       }
 
@@ -204,7 +209,7 @@ export function useQuestionEngine({
         setIsTransitioning(false);
       }
     },
-    [advanceOrFinish, answers, attempts, autoNextEnabled, clearPendingTimer, index, isTransitioning, learningMode, muted, volume]
+    [advanceOrFinish, answers, attempts, autoNextEnabled, clearPendingTimer, index, isTransitioning, learningMode, muted, strictMastery, volume]
   );
 
   const goPrevious = useCallback(() => {
