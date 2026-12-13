@@ -1,0 +1,374 @@
+import React from 'react';
+import {
+  Award,
+  CheckCircle2,
+  Gamepad2,
+  Lock,
+  Map,
+  Play,
+  Sparkles,
+  Star,
+  Trophy,
+} from 'lucide-react';
+import { ALL_50_LEVELS } from '../data/curriculum';
+import { STAR_ROADMAP_50 } from '../data/i18n';
+import { LEVEL_01_GAMES } from '../data/level01';
+import { getLevel02To20ByNumber } from '../data/levelsRegistry';
+import { isLevelUnlocked } from '../services/storageService';
+import { GameType, StudentProgress, UserProfile } from '../types/qaidah';
+
+export const ComingSoon3DView: React.FC<{
+  topic: 'quran' | 'islamic';
+  onStartQaida: () => void;
+}> = ({ topic, onStartQaida }) => {
+  const isQuran = topic === 'quran';
+  return (
+    <div className="max-w-md w-full mx-auto card-3d-bevel bg-gradient-to-b from-[#174d3d] to-[#0c2c22] border-2 border-[#D6AD55] rounded-3xl p-6 text-center space-y-4 animate-pop">
+      <div className="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-b from-amber-300 to-[#D6AD55] border-2 border-white/70 flex items-center justify-center text-3xl shadow-lg">
+        {isQuran ? '📖' : '🕌'}
+      </div>
+      <span className="inline-block text-[11px] font-extrabold uppercase tracking-widest bg-amber-400/20 text-[#FDE68A] border border-[#D6AD55]/50 px-3 py-1 rounded-full">
+        Coming Soon ✨
+      </span>
+      <h2 className="text-2xl font-extrabold text-white">
+        {isQuran ? 'Quran Learning' : 'Islamic Knowledge'}
+      </h2>
+      <p className="text-xs sm:text-sm text-emerald-100 leading-relaxed">
+        {isQuran
+          ? 'InshaAllah jald hi is section mein Chhoti Suratein aur Tajweed ke saath Quran padhne ke interactive levels aayenge!'
+          : 'InshaAllah jald hi is section mein Masnoon Duain, Kalime, aur Pyare Islami Qisse & Sawal-Jawab shuru honge!'}
+      </p>
+      <button
+        type="button"
+        onClick={onStartQaida}
+        className="btn-3d w-full bg-gradient-to-b from-emerald-400 to-green-600 border border-emerald-200 border-b-green-900 text-white font-extrabold py-3 rounded-2xl text-sm flex items-center justify-center gap-2"
+      >
+        <Play className="w-4 h-4 fill-current" /> Tab Tak Qaidah Khelein
+      </button>
+    </div>
+  );
+};
+
+export const MiniGames3DView: React.FC<{
+  highestLevel: number;
+  progress: StudentProgress;
+  onStartLevel01Game: (gameId: GameType) => void;
+  onStartGenericGame: (levelNumber: number, activityId: string) => void;
+  onOpenAllLevels: () => void;
+}> = ({
+  highestLevel,
+  progress,
+  onStartLevel01Game,
+  onStartGenericGame,
+  onOpenAllLevels,
+}) => {
+  const genericLvl = highestLevel >= 2 ? getLevel02To20ByNumber(highestLevel) : undefined;
+  const themes = [
+    'from-sky-400 to-blue-600 border-b-blue-900',
+    'from-amber-400 to-orange-600 border-b-orange-900',
+    'from-pink-400 to-rose-600 border-b-rose-900',
+    'from-emerald-400 to-teal-600 border-b-teal-900',
+    'from-violet-400 to-purple-600 border-b-purple-900',
+  ];
+
+  return (
+    <div className="max-w-2xl w-full mx-auto card-3d-bevel bg-gradient-to-b from-[#fbf5e8] to-[#ede2c8] text-[#103B2E] border-2 border-[#D6AD55] rounded-3xl p-4 sm:p-5 space-y-3 animate-pop">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <div className="w-9 h-9 rounded-xl bg-[#145A42] text-[#D6AD55] flex items-center justify-center">
+            <Gamepad2 className="w-5 h-5" />
+          </div>
+          <div>
+            <h2 className="text-base sm:text-lg font-extrabold leading-tight">
+              Mini Games • Level {String(highestLevel).padStart(2, '0')}
+            </h2>
+            <p className="text-[11px] text-slate-600">Chhote-chhote sawal-jawab &amp; quiz khelein</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={onOpenAllLevels}
+          className="text-xs font-extrabold text-[#145A42] bg-white border border-[#145A42]/30 px-3 py-1.5 rounded-xl"
+        >
+          All Levels
+        </button>
+      </div>
+
+      {highestLevel === 1 ? (
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+          {LEVEL_01_GAMES.map((g, idx) => {
+            const rec = progress.gamesCompleted[g.id];
+            return (
+              <button
+                key={g.id}
+                type="button"
+                onClick={() => onStartLevel01Game(g.id)}
+                className={`btn-3d rounded-2xl bg-gradient-to-b ${themes[idx % themes.length]} border border-white/50 text-white p-3 text-left flex flex-col justify-between min-h-[92px]`}
+              >
+                <div className="flex items-center justify-between text-[10px] font-extrabold opacity-90">
+                  <span>GAME 0{idx + 1}</span>
+                  <span>{rec ? '⭐'.repeat(rec.stars) : '☆☆☆'}</span>
+                </div>
+                <div className="text-xs sm:text-sm font-extrabold leading-tight mt-1">{g.title}</div>
+                <div className="text-[10px] font-bold bg-black/20 rounded-lg px-2 py-0.5 self-start mt-1.5">
+                  {rec ? 'Play Again ▶' : 'Khelo ▶'}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      ) : genericLvl ? (
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+          {genericLvl.activities.map((act, idx) => {
+            const rec = progress.levelsProgress?.[genericLvl.id]?.gamesCompleted?.[act.id];
+            return (
+              <button
+                key={act.id}
+                type="button"
+                onClick={() => onStartGenericGame(genericLvl.levelNumber, act.id)}
+                className={`btn-3d rounded-2xl bg-gradient-to-b ${themes[idx % themes.length]} border border-white/50 text-white p-3 text-left flex flex-col justify-between min-h-[92px]`}
+              >
+                <div className="flex items-center justify-between text-[10px] font-extrabold opacity-90">
+                  <span>GAME 0{idx + 1}</span>
+                  <span>{rec ? '⭐'.repeat(rec.stars) : '☆☆☆'}</span>
+                </div>
+                <div className="text-xs sm:text-sm font-extrabold leading-tight mt-1">{act.title}</div>
+                <div className="text-[10px] font-bold bg-black/20 rounded-lg px-2 py-0.5 self-start mt-1.5">
+                  {rec ? 'Play Again ▶' : 'Khelo ▶'}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+    </div>
+  );
+};
+
+export const ProgressMap3DView: React.FC<{
+  highestLevel: number;
+  progress: StudentProgress;
+  onOpenLevel: (levelNumber: number) => void;
+}> = ({ highestLevel, progress, onOpenLevel }) => {
+  const activeLevels = ALL_50_LEVELS.slice(0, 21);
+  return (
+    <div className="max-w-3xl w-full mx-auto card-3d-bevel bg-gradient-to-b from-[#fbf5e8] to-[#ede2c8] text-[#103B2E] border-2 border-[#D6AD55] rounded-3xl p-4 sm:p-5 space-y-3 animate-pop max-h-[74dvh] flex flex-col">
+      <div className="flex items-center justify-between gap-2 shrink-0">
+        <div className="flex items-center gap-2">
+          <div className="w-9 h-9 rounded-xl bg-[#145A42] text-[#D6AD55] flex items-center justify-center">
+            <Map className="w-5 h-5" />
+          </div>
+          <div>
+            <h2 className="text-base sm:text-lg font-extrabold leading-tight">
+              Progress Map (Level 01–50 Safar)
+            </h2>
+            <p className="text-[11px] text-slate-600">
+              Abhi aap <strong>Level {String(highestLevel).padStart(2, '0')}</strong> par hain • {progress.stars} ⭐
+            </p>
+          </div>
+        </div>
+        <span className="text-[11px] font-extrabold bg-[#145A42] text-amber-200 px-3 py-1 rounded-full">
+          Goal: 50 Levels 👑
+        </span>
+      </div>
+
+      {/* Levels 01-21 Interactive Map Grid */}
+      <div className="overflow-y-auto pr-1 space-y-3">
+        <div className="grid grid-cols-3 sm:grid-cols-7 gap-2">
+          {activeLevels.map((lvl) => {
+            const unlocked = isLevelUnlocked(progress, lvl.levelNumber);
+            const isCurrent = lvl.levelNumber === highestLevel;
+            const passed =
+              lvl.levelNumber === 1
+                ? Boolean(progress.finalTestResult?.passed)
+                : Boolean(progress.levelsProgress?.[lvl.id]?.finalTestResult?.passed);
+            return (
+              <button
+                key={lvl.id}
+                type="button"
+                disabled={!unlocked}
+                onClick={() => unlocked && onOpenLevel(lvl.levelNumber)}
+                className={`btn-3d rounded-2xl p-2 text-center border flex flex-col items-center justify-center gap-0.5 ${
+                  isCurrent
+                    ? 'bg-gradient-to-b from-amber-300 to-[#D6AD55] border-white border-b-[#8b6819] text-[#103B2E] ring-2 ring-emerald-500'
+                    : passed
+                    ? 'bg-gradient-to-b from-emerald-500 to-[#145A42] border-emerald-200 border-b-[#0a2e22] text-white'
+                    : unlocked
+                    ? 'bg-white border-slate-300 border-b-slate-400 text-[#103B2E]'
+                    : 'bg-slate-200/80 border-slate-300 border-b-slate-400 text-slate-400 cursor-not-allowed opacity-75'
+                }`}
+              >
+                <span className="text-[10px] font-extrabold">
+                  {isCurrent ? '📍 ' : ''}LVL {String(lvl.levelNumber).padStart(2, '0')}
+                </span>
+                {passed ? (
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                ) : unlocked ? (
+                  <Play className="w-3.5 h-3.5 fill-current" />
+                ) : (
+                  <Lock className="w-3.5 h-3.5" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Levels 22-50 Roadmap Milestones */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+          {STAR_ROADMAP_50.slice(4).map((m) => (
+            <div
+              key={m.levels}
+              className="rounded-xl bg-white/80 border border-[#D6AD55]/60 p-2.5 text-xs flex items-center justify-between"
+            >
+              <div>
+                <div className="font-extrabold text-[#103B2E]">
+                  {m.badge} {m.title}
+                </div>
+                <div className="text-[10px] text-slate-500">Levels {m.levels} • Coming Soon</div>
+              </div>
+              <span className="text-[10px] font-extrabold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full">
+                {m.starsRequired} ⭐
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export const Rewards3DView: React.FC<{
+  progress: StudentProgress;
+  isLoggedIn: boolean;
+  onOpenCertificate: () => void;
+}> = ({ progress, isLoggedIn, onOpenCertificate }) => {
+  const certUnlocked = progress.stars >= 200;
+  return (
+    <div className="max-w-2xl w-full mx-auto card-3d-bevel bg-gradient-to-b from-[#fbf5e8] to-[#ede2c8] text-[#103B2E] border-2 border-[#D6AD55] rounded-3xl p-4 sm:p-5 space-y-3 animate-pop">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-b from-amber-300 to-[#D6AD55] text-[#103B2E] flex items-center justify-center">
+            <Award className="w-5 h-5" />
+          </div>
+          <div>
+            <h2 className="text-base sm:text-lg font-extrabold leading-tight">Rewards Vault</h2>
+            <p className="text-[11px] text-slate-600">Aapke jeete hue Stars, Points &amp; Badges</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-1.5 text-xs font-extrabold">
+          <span className="bg-[#145A42] text-amber-200 px-2.5 py-1 rounded-full">
+            {progress.stars} ⭐
+          </span>
+          <span className="bg-white border border-slate-200 px-2.5 py-1 rounded-full">
+            {progress.totalPoints} pts
+          </span>
+        </div>
+      </div>
+
+      {/* Milestone Badges */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        {STAR_ROADMAP_50.slice(0, 4).map((m) => {
+          const got = progress.stars >= m.starsRequired;
+          return (
+            <div
+              key={m.levels}
+              className={`rounded-2xl p-2.5 border text-center ${
+                got
+                  ? 'bg-gradient-to-b from-emerald-50 to-white border-emerald-400 shadow-sm'
+                  : 'bg-white/60 border-slate-200 opacity-70'
+              }`}
+            >
+              <div className="text-xl">{got ? m.badge : '🔒'}</div>
+              <div className="text-[11px] font-extrabold mt-0.5 truncate">{m.title}</div>
+              <div className="text-[10px] font-bold text-amber-800">{m.starsRequired} ⭐</div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* 200-Star Certificate Action */}
+      <div className="bg-gradient-to-r from-[#145A42] to-[#0d3528] text-white rounded-2xl p-3.5 border border-[#D6AD55] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <div className="text-xs sm:text-sm font-extrabold flex items-center gap-1.5">
+            <Sparkles className="w-4 h-4 text-[#D6AD55]" /> Qaidah Perfect Certificate (200 ⭐)
+          </div>
+          <p className="text-[11px] text-emerald-100 mt-0.5">
+            {certUnlocked
+              ? isLoggedIn
+                ? 'Unlocked! A4 PDF Certificate download karein.'
+                : '200 Stars poore! Download karne ke liye Login karein.'
+              : `Abhi ${progress.stars} / 200 ⭐ hain — aage khel kar unlock karein!`}
+          </p>
+        </div>
+        <button
+          type="button"
+          disabled={!certUnlocked}
+          onClick={onOpenCertificate}
+          className={`btn-3d px-4 py-2 rounded-xl text-xs font-extrabold shrink-0 ${
+            certUnlocked
+              ? 'bg-gradient-to-b from-[#FDE68A] to-[#D6AD55] border border-amber-100 border-b-[#8b6819] text-[#103B2E]'
+              : 'bg-slate-600 border-b-slate-800 text-slate-300 cursor-not-allowed'
+          }`}
+        >
+          {certUnlocked ? (isLoggedIn ? 'Download PDF ➔' : 'Login & Download') : 'Locked (200 ⭐)'}
+        </button>
+      </div>
+    </div>
+  );
+};
+
+export const RankPreview3DView: React.FC<{
+  mode: 'rank' | 'challenges';
+  user: UserProfile | null;
+  progress: StudentProgress;
+  highestLevel: number;
+  onOpenLogin: () => void;
+  onPlayNow: () => void;
+}> = ({ mode, user, progress, highestLevel, onOpenLogin, onPlayNow }) => {
+  return (
+    <div className="max-w-xl w-full mx-auto card-3d-bevel bg-gradient-to-b from-[#fbf5e8] to-[#ede2c8] text-[#103B2E] border-2 border-[#D6AD55] rounded-3xl p-5 space-y-4 text-center animate-pop">
+      <div className="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-b from-amber-300 to-[#D6AD55] border-2 border-white flex items-center justify-center shadow">
+        <Trophy className="w-7 h-7 text-[#103B2E]" />
+      </div>
+      <h2 className="text-lg sm:text-xl font-extrabold">
+        {mode === 'rank' ? 'Live Global Rank Board' : 'Live Competitor Challenges'}
+      </h2>
+      <div className="bg-white rounded-2xl border border-[#D6AD55]/60 p-3.5 flex items-center justify-between">
+        <div className="text-left">
+          <div className="text-xs font-extrabold text-[#145A42]">
+            Aapka Current Status ({user ? user.fullName : 'Guest Explorer'})
+          </div>
+          <div className="text-xs text-slate-600">
+            Level {String(highestLevel).padStart(2, '0')} • {progress.stars} ⭐ • {progress.totalPoints} pts
+          </div>
+        </div>
+        <span className="inline-flex items-center gap-1 bg-amber-100 text-amber-900 font-extrabold text-xs px-3 py-1 rounded-full">
+          <Star className="w-3.5 h-3.5 fill-current text-[#D6AD55]" /> {progress.stars}
+        </span>
+      </div>
+      <p className="text-xs text-slate-600">
+        {user
+          ? 'Cloudflare D1 Global Leaderboard Step 3 mein connect hoga — aapke stars har game ke saath sync honge!'
+          : 'Apna naam aur rank Live Leaderboard par dikhane ke liye Google se Login karein.'}
+      </p>
+      <div className="flex flex-wrap justify-center gap-2.5">
+        {!user && (
+          <button
+            type="button"
+            onClick={onOpenLogin}
+            className="btn-3d bg-gradient-to-b from-[#145A42] to-[#0b3528] border border-emerald-400 border-b-[#051d15] text-white text-xs font-extrabold px-5 py-2.5 rounded-xl"
+          >
+            Login with Google
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={onPlayNow}
+          className="btn-3d bg-gradient-to-b from-emerald-400 to-green-600 border border-emerald-200 border-b-green-900 text-white text-xs font-extrabold px-5 py-2.5 rounded-xl"
+        >
+          ▶ Aur Stars Jeetein
+        </button>
+      </div>
+    </div>
+  );
+};

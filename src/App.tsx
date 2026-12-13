@@ -42,6 +42,14 @@ import { AppLanguage, getSavedLanguage, saveAppLanguage, UI_STRINGS } from './da
 import { getHighestUnlockedLevel } from './services/storageService';
 import { GameHomeScreen } from './components/GameHomeScreen';
 import { GameSidebar } from './components/GameSidebar';
+import { GameWorldShell, DockTab } from './components/GameWorldShell';
+import {
+  ComingSoon3DView,
+  MiniGames3DView,
+  ProgressMap3DView,
+  RankPreview3DView,
+  Rewards3DView,
+} from './components/GameTabViews';
 import { SupportModal } from './components/SupportModal';
 import { AuthScreen } from './components/AuthScreen';
 import { Dashboard } from './components/Dashboard';
@@ -74,6 +82,12 @@ type ScreenState =
   | { name: 'generic_lesson'; levelNumber: number }
   | { name: 'generic_game'; levelNumber: number; activityId: string }
   | { name: 'generic_final_test'; levelNumber: number }
+  | { name: 'coming_soon'; topic: 'quran' | 'islamic' }
+  | { name: 'mini_games' }
+  | { name: 'progress_map' }
+  | { name: 'rewards_vault' }
+  | { name: 'rank_board' }
+  | { name: 'challenges_board' }
   | { name: 'certificate' }
   | { name: 'admin' };
 
@@ -433,7 +447,14 @@ export function App() {
     screen.name === 'generic_game' ||
     screen.name === 'generic_final_test';
 
-  const isHomeScreen = screen.name === 'welcome';
+  const is3DTabView =
+    screen.name === 'coming_soon' ||
+    screen.name === 'mini_games' ||
+    screen.name === 'progress_map' ||
+    screen.name === 'rewards_vault' ||
+    screen.name === 'rank_board' ||
+    screen.name === 'challenges_board';
+  const isHomeScreen = screen.name === 'welcome' || is3DTabView;
   const isImmersive = appFullscreen || isGameFullscreen || isHomeScreen;
 
   const toggleAppFullscreen = () => {
@@ -642,24 +663,27 @@ export function App() {
         )}
         {screen.name === 'welcome' && (() => {
           const highestLvl = getHighestUnlockedLevel(progress);
-          const openCurrentHub = () =>
-            guardedSetScreen(
-              highestLvl === 1
-                ? { name: 'level01' }
-                : { name: 'generic_level', levelNumber: highestLvl }
-            );
           const openCurrentLearn = () =>
             guardedSetScreen(
               highestLvl === 1
                 ? { name: 'lesson', stage: 1 }
                 : { name: 'generic_lesson', levelNumber: highestLvl }
             );
-          const openCurrentChallenge = () =>
-            guardedSetScreen(
-              highestLvl === 1
-                ? { name: 'final_test' }
-                : { name: 'generic_final_test', levelNumber: highestLvl }
-            );
+          const openCurrentPlay = () => {
+            if (highestLvl === 1) {
+              const nextG = LEVEL01_GAME_ORDER.find((g) => !progress.gamesCompleted[g.id]);
+              guardedSetScreen(nextG ? { name: 'game', gameId: nextG.id } : { name: 'final_test' });
+            } else {
+              const lvl = getLevel02To20ByNumber(highestLvl);
+              const doneMap = lvl ? progress.levelsProgress?.[lvl.id]?.gamesCompleted || {} : {};
+              const nextAct = lvl?.activities.find((a) => !doneMap[a.id]);
+              guardedSetScreen(
+                nextAct
+                  ? { name: 'generic_game', levelNumber: highestLvl, activityId: nextAct.id }
+                  : { name: 'generic_final_test', levelNumber: highestLvl }
+              );
+            }
+          };
           return (
             <GameHomeScreen
               user={user}
@@ -671,13 +695,112 @@ export function App() {
               onToggleMute={() => setA11y((prev) => ({ ...prev, muted: !prev.muted }))}
               onToggleFullscreen={toggleAppFullscreen}
               onOpenSidebar={() => setSidebarOpen(true)}
-              onPlayNow={openCurrentLearn}
+              onPlayNow={openCurrentPlay}
+              onOpenAlphabet={() => guardedSetScreen({ name: 'lesson', stage: 1 })}
               onOpenLearn={openCurrentLearn}
-              onOpenMiniGames={openCurrentHub}
-              onOpenChallenges={openCurrentChallenge}
-              onOpenRewards={() => guardedSetScreen({ name: 'certificate' })}
-              onOpenDashboard={() => setScreen({ name: 'dashboard' })}
+              onOpenQuran={() => setScreen({ name: 'coming_soon', topic: 'quran' })}
+              onOpenIslamic={() => setScreen({ name: 'coming_soon', topic: 'islamic' })}
+              onOpenMiniGames={() => setScreen({ name: 'mini_games' })}
+              onOpenChallenges={() => setScreen({ name: 'challenges_board' })}
+              onOpenRewards={() => setScreen({ name: 'rewards_vault' })}
+              onOpenProgress={() => setScreen({ name: 'progress_map' })}
+              onOpenRank={() => setScreen({ name: 'rank_board' })}
             />
+          );
+        })()}
+
+        {is3DTabView && (() => {
+          const highestLvl = getHighestUnlockedLevel(progress);
+          const activeDockTab: DockTab =
+            screen.name === 'rewards_vault'
+              ? 'rewards'
+              : screen.name === 'rank_board' || screen.name === 'challenges_board'
+              ? 'rank'
+              : screen.name === 'mini_games'
+              ? 'play'
+              : 'home';
+          const openCurrentLearn = () =>
+            guardedSetScreen(
+              highestLvl === 1
+                ? { name: 'lesson', stage: 1 }
+                : { name: 'generic_lesson', levelNumber: highestLvl }
+            );
+          const openCurrentPlay = () => {
+            if (highestLvl === 1) {
+              const nextG = LEVEL01_GAME_ORDER.find((g) => !progress.gamesCompleted[g.id]);
+              guardedSetScreen(nextG ? { name: 'game', gameId: nextG.id } : { name: 'final_test' });
+            } else {
+              const lvl = getLevel02To20ByNumber(highestLvl);
+              const doneMap = lvl ? progress.levelsProgress?.[lvl.id]?.gamesCompleted || {} : {};
+              const nextAct = lvl?.activities.find((a) => !doneMap[a.id]);
+              guardedSetScreen(
+                nextAct
+                  ? { name: 'generic_game', levelNumber: highestLvl, activityId: nextAct.id }
+                  : { name: 'generic_final_test', levelNumber: highestLvl }
+              );
+            }
+          };
+          return (
+            <GameWorldShell
+              user={user}
+              progress={progress}
+              highestLevel={highestLvl}
+              language={language}
+              muted={a11y.muted}
+              isFullscreen={appFullscreen || isBrowserFullscreen}
+              activeTab={activeDockTab}
+              onToggleMute={() => setA11y((prev) => ({ ...prev, muted: !prev.muted }))}
+              onToggleFullscreen={toggleAppFullscreen}
+              onOpenSidebar={() => setSidebarOpen(true)}
+              onTabHome={() => setScreen({ name: 'welcome' })}
+              onTabLearn={openCurrentLearn}
+              onTabPlay={openCurrentPlay}
+              onTabRank={() => setScreen({ name: 'rank_board' })}
+              onTabRewards={() => setScreen({ name: 'rewards_vault' })}
+            >
+              {screen.name === 'coming_soon' && (
+                <ComingSoon3DView topic={screen.topic} onStartQaida={openCurrentPlay} />
+              )}
+              {screen.name === 'mini_games' && (
+                <MiniGames3DView
+                  highestLevel={highestLvl}
+                  progress={progress}
+                  onStartLevel01Game={(gameId) => guardedSetScreen({ name: 'game', gameId })}
+                  onStartGenericGame={(levelNumber, activityId) =>
+                    guardedSetScreen({ name: 'generic_game', levelNumber, activityId })
+                  }
+                  onOpenAllLevels={() => setScreen({ name: 'progress_map' })}
+                />
+              )}
+              {screen.name === 'progress_map' && (
+                <ProgressMap3DView
+                  highestLevel={highestLvl}
+                  progress={progress}
+                  onOpenLevel={(lvlNum) =>
+                    guardedSetScreen(
+                      lvlNum === 1 ? { name: 'level01' } : { name: 'generic_level', levelNumber: lvlNum }
+                    )
+                  }
+                />
+              )}
+              {screen.name === 'rewards_vault' && (
+                <Rewards3DView
+                  progress={progress}
+                  isLoggedIn={Boolean(user)}
+                  onOpenCertificate={() => guardedSetScreen({ name: 'certificate' })}
+                />
+              )}
+              {(screen.name === 'rank_board' || screen.name === 'challenges_board') && (
+                <RankPreview3DView
+                  mode={screen.name === 'rank_board' ? 'rank' : 'challenges'}
+                  user={user}
+                  progress={progress}
+                  highestLevel={highestLvl}
+                  onOpenLogin={() => setScreen({ name: 'auth', tab: 'login' })}
+                  onPlayNow={openCurrentPlay}
+                />
+              )}
+            </GameWorldShell>
           );
         })()}
 

@@ -22,11 +22,15 @@ interface GameHomeScreenProps {
   onToggleFullscreen: () => void;
   onOpenSidebar: () => void;
   onPlayNow: () => void;
+  onOpenAlphabet: () => void;
   onOpenLearn: () => void;
+  onOpenQuran: () => void;
+  onOpenIslamic: () => void;
   onOpenMiniGames: () => void;
   onOpenChallenges: () => void;
   onOpenRewards: () => void;
-  onOpenDashboard: () => void;
+  onOpenProgress: () => void;
+  onOpenRank: () => void;
 }
 
 export const GameHomeScreen: React.FC<GameHomeScreenProps> = ({
@@ -40,11 +44,15 @@ export const GameHomeScreen: React.FC<GameHomeScreenProps> = ({
   onToggleFullscreen,
   onOpenSidebar,
   onPlayNow,
+  onOpenAlphabet,
   onOpenLearn,
+  onOpenQuran,
+  onOpenIslamic,
   onOpenMiniGames,
   onOpenChallenges,
   onOpenRewards,
-  onOpenDashboard,
+  onOpenProgress,
+  onOpenRank,
 }) => {
   const t = UI_STRINGS[language];
 
@@ -54,7 +62,7 @@ export const GameHomeScreen: React.FC<GameHomeScreenProps> = ({
       label: t.arabicAlphabet,
       icon: <span className="font-arabic text-base sm:text-lg font-extrabold text-white">أ ب ت</span>,
       grad: 'from-sky-400 via-sky-500 to-blue-600 border-sky-200 border-b-blue-800',
-      onClick: onOpenLearn,
+      onClick: onOpenAlphabet,
     },
     {
       id: 'qaida',
@@ -68,14 +76,14 @@ export const GameHomeScreen: React.FC<GameHomeScreenProps> = ({
       label: t.quranLearning,
       icon: <span className="text-lg drop-shadow">📖</span>,
       grad: 'from-violet-400 via-violet-500 to-purple-700 border-violet-200 border-b-purple-900',
-      onClick: onPlayNow,
+      onClick: onOpenQuran,
     },
     {
       id: 'islamic',
       label: t.islamicKnowledge,
       icon: <span className="text-lg drop-shadow">🕌</span>,
       grad: 'from-emerald-400 via-emerald-500 to-teal-700 border-emerald-200 border-b-teal-900',
-      onClick: onOpenDashboard,
+      onClick: onOpenIslamic,
     },
     {
       id: 'games',
@@ -103,7 +111,7 @@ export const GameHomeScreen: React.FC<GameHomeScreenProps> = ({
       label: t.progress,
       icon: <BarChart3 className="w-5 h-5 text-white drop-shadow" />,
       grad: 'from-cyan-400 via-cyan-500 to-teal-700 border-cyan-200 border-b-teal-900',
-      onClick: onOpenDashboard,
+      onClick: onOpenProgress,
     },
   ];
 
@@ -121,8 +129,8 @@ export const GameHomeScreen: React.FC<GameHomeScreenProps> = ({
       onOpenSidebar={onOpenSidebar}
       onTabHome={onPlayNow}
       onTabLearn={onOpenLearn}
-      onTabPlay={onOpenMiniGames}
-      onTabRank={onOpenDashboard}
+      onTabPlay={onPlayNow}
+      onTabRank={onOpenRank}
       onTabRewards={onOpenRewards}
     >
       <div className="flex flex-col items-center justify-between h-full py-1 gap-2">
