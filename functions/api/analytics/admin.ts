@@ -55,6 +55,18 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
       'SELECT actor_email, action, details, created_at FROM audit_logs ORDER BY created_at DESC LIMIT 25'
     ).all<{ actor_email: string; action: string; details: string; created_at: string }>();
 
+    const achHistoryRes = await env.DB.prepare(
+      'SELECT user_key, mode, achievement_id, progress_pct, earned_at, teacher_verified, updated_at FROM student_achievements WHERE earned_at IS NOT NULL OR teacher_verified = 1 ORDER BY updated_at DESC LIMIT 25'
+    ).all<{
+      user_key: string;
+      mode: string;
+      achievement_id: string;
+      progress_pct: number;
+      earned_at: string | null;
+      teacher_verified: number;
+      updated_at: string;
+    }>();
+
     // 3. Curriculum & Difficult Questions Analytics
     const hardActivitiesRes = await env.DB.prepare(
       `SELECT mode, level_number, activity_id, COUNT(*) as attempts, ROUND(AVG(score_pct), 1) as avg_score
@@ -87,6 +99,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
       },
       loginLogs: loginLogsRes.results || [],
       auditLogs: auditLogsRes.results || [],
+      achievementHistory: achHistoryRes.results || [],
     });
   } catch (err) {
     return Response.json(

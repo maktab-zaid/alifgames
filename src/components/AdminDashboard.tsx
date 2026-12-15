@@ -63,8 +63,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     };
     loginLogs?: Array<{ user_key: string; display_name: string; role: string; logged_in_at: string }>;
     auditLogs?: Array<{ actor_email: string; action: string; details: string; created_at: string }>;
+    achievementHistory?: Array<{
+      user_key: string;
+      mode: string;
+      achievement_id: string;
+      progress_pct: number;
+      earned_at: string | null;
+      teacher_verified: number;
+      updated_at: string;
+    }>;
   } | null>(null);
   const [verifyMsg, setVerifyMsg] = useState('');
+  const [teacherNoteInput, setTeacherNoteInput] = useState('');
 
   useEffect(() => {
     if (tab !== 'students') return;
@@ -449,11 +459,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 {/* Active Cloud Students + Teacher Verification for Practical Reading */}
                 {cloudAnalytics.students.recentActivity.length > 0 && (
                   <div className="overflow-x-auto pt-2 border-t border-slate-100">
-                    <div className="flex items-center justify-between mb-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                       <h4 className="text-xs font-extrabold text-slate-600 uppercase">
                         Authenticated Students (Mode Progress &amp; Practical Reading Verification)
                       </h4>
-                      {verifyMsg && <span className="text-xs font-bold text-emerald-700">{verifyMsg}</span>}
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={teacherNoteInput}
+                          onChange={(e) => setTeacherNoteInput(e.target.value)}
+                          placeholder="Short teacher note (optional)..."
+                          className="text-xs border border-slate-200 rounded-lg px-2.5 py-1 bg-white w-52"
+                        />
+                        {verifyMsg && <span className="text-xs font-bold text-emerald-700">{verifyMsg}</span>}
+                      </div>
                     </div>
                     <table className="w-full text-left text-xs min-w-[620px]">
                       <thead>
@@ -481,12 +500,29 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                     mode: (st.mode === 'standard' || st.mode === 'advanced' ? st.mode : 'kids'),
                                     achievementId: 'reading_practice_verified',
                                     verified: true,
+                                    note: teacherNoteInput.trim() || 'Makharij & Reading Verified',
                                   });
                                   setVerifyMsg(ok ? `Verified Reading for ${st.display_name} ✅` : 'Verification failed');
                                 }}
                                 className="px-2.5 py-1 rounded-lg bg-[#E9F5EE] hover:bg-emerald-100 text-[#145A42] font-bold text-[11px]"
                               >
                                 Verify Reading ✅
+                              </button>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  const ok = await teacherVerifyAchievement({
+                                    userKey: st.user_key,
+                                    mode: (st.mode === 'standard' || st.mode === 'advanced' ? st.mode : 'kids'),
+                                    achievementId: 'reading_practice_verified',
+                                    verified: false,
+                                    note: teacherNoteInput.trim() || 'Needs Practice with Teacher',
+                                  });
+                                  setVerifyMsg(ok ? `Marked Needs Practice for ${st.display_name}` : 'Update failed');
+                                }}
+                                className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-[11px]"
+                              >
+                                Needs Practice
                               </button>
                               {st.mode === 'advanced' && (
                                 <button
@@ -497,6 +533,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                       mode: 'advanced',
                                       achievementId: 'advanced_reading_achievement',
                                       verified: true,
+                                      note: teacherNoteInput.trim() || 'Advanced Reading Verified',
                                     });
                                     setVerifyMsg(ok ? `Verified Advanced Reading for ${st.display_name} 👑` : 'Verification failed');
                                   }}
@@ -535,6 +572,39 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             <td className="py-1.5 text-slate-600">{l.user_key}</td>
                             <td className="py-1.5 capitalize">{l.role}</td>
                             <td className="py-1.5 text-slate-500">{new Date(l.logged_in_at).toLocaleString()}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+
+                {/* Achievement History */}
+                {cloudAnalytics.achievementHistory && cloudAnalytics.achievementHistory.length > 0 && (
+                  <div className="overflow-x-auto pt-2 border-t border-slate-100">
+                    <h4 className="text-xs font-extrabold text-slate-600 uppercase mb-2">
+                      Student Achievement History ({cloudAnalytics.achievementHistory.length})
+                    </h4>
+                    <table className="w-full text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-slate-200 text-slate-500">
+                          <th className="py-1.5">Student</th>
+                          <th className="py-1.5">Mode</th>
+                          <th className="py-1.5">Achievement</th>
+                          <th className="py-1.5">Status</th>
+                          <th className="py-1.5">Updated</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {cloudAnalytics.achievementHistory.map((ah, idx) => (
+                          <tr key={`${ah.user_key}_${ah.achievement_id}_${idx}`}>
+                            <td className="py-1.5 text-slate-700">{ah.user_key}</td>
+                            <td className="py-1.5 capitalize">{ah.mode}</td>
+                            <td className="py-1.5 font-mono text-[11px]">{ah.achievement_id}</td>
+                            <td className="py-1.5 font-bold">
+                              {ah.teacher_verified ? 'Teacher Verified ✅' : `${ah.progress_pct}%`}
+                            </td>
+                            <td className="py-1.5 text-slate-500">{new Date(ah.updated_at).toLocaleString()}</td>
                           </tr>
                         ))}
                       </tbody>

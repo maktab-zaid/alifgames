@@ -9,7 +9,18 @@ interface AchievementRow {
   earned_at: string | null;
   teacher_verified: number;
   verified_by: string;
+  teacher_note?: string;
   updated_at: string;
+}
+
+async function ensureTeacherNoteColumn(db: D1Database): Promise<void> {
+  try {
+    await db
+      .prepare("ALTER TABLE student_achievements ADD COLUMN teacher_note TEXT NOT NULL DEFAULT ''")
+      .run();
+  } catch {
+    // column already exists
+  }
 }
 
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
@@ -23,6 +34,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
 
   try {
     await ensurePlatformTables(env.DB);
+    await ensureTeacherNoteColumn(env.DB);
     const url = new URL(request.url);
     const mode = normalizeMode(url.searchParams.get('mode'));
     const requestedKey = url.searchParams.get('userKey');
@@ -32,7 +44,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
         : session.email.trim().toLowerCase();
 
     const { results } = await env.DB.prepare(
-      'SELECT user_key, mode, achievement_id, progress_pct, earned_at, teacher_verified, verified_by, updated_at FROM student_achievements WHERE user_key = ? AND mode = ?'
+      'SELECT user_key, mode, achievement_id, progress_pct, earned_at, teacher_verified, verified_by, teacher_note, updated_at FROM student_achievements WHERE user_key = ? AND mode = ?'
     )
       .bind(targetKey, mode)
       .all<AchievementRow>();
@@ -47,6 +59,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
         earnedAt: r.earned_at || null,
         teacherVerified: Boolean(r.teacher_verified),
         verifiedBy: r.verified_by || '',
+        teacherNote: r.teacher_note || '',
         updatedAt: r.updated_at,
       })),
     });
@@ -69,12 +82,14 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 
   try {
     await ensurePlatformTables(env.DB);
+    await ensureTeacherNoteColumn(env.DB);
     const body = (await request.json().catch(() => ({}))) as {
       action?: 'sync' | 'teacher_verify';
       mode?: string;
       userKey?: string;
       achievementId?: string;
       verified?: boolean;
+      note?: string;
       achievements?: Array<{
         achievementId: string;
         progressPct: number;
@@ -94,28 +109,30 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       const targetUser = String(body.userKey || '').trim().toLowerCase();
       const achId = String(body.achievementId || '').trim().slice(0, 60);
       const verified = body.verified ? 1 : 0;
+      const note = String(body.note || '').trim().slice(0, 200);
       if (!targetUser || !achId) {
         return Response.json({ ok: false, error: 'Missing userKey or achievementId' }, { status: 400 });
       }
 
       await env.DB.prepare(
         `INSERT INTO student_achievements
-         (user_key, mode, achievement_id, progress_pct, earned_at, teacher_verified, verified_by, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+         (user_key, mode, achievement_id, progress_pct, earned_at, teacher_verified, verified_by, teacher_note, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(user_key, mode, achievement_id) DO UPDATE SET
            teacher_verified = excluded.teacher_verified,
            verified_by = excluded.verified_by,
+           teacher_note = excluded.teacher_note,
            progress_pct = CASE WHEN excluded.teacher_verified = 1 THEN 100 ELSE student_achievements.progress_pct END,
            earned_at = CASE WHEN excluded.teacher_verified = 1 THEN COALESCE(student_achievements.earned_at, excluded.updated_at) ELSE NULL END,
            updated_at = excluded.updated_at`
       )
-        .bind(targetUser, mode, achId, verified ? 100 : 0, verified ? now : null, verified, session.email, now)
+        .bind(targetUser, mode, achId, verified ? 100 : 0, verified ? now : null, verified, session.email, note, now)
         .run();
 
       await env.DB.prepare(
         'INSERT INTO audit_logs (actor_email, action, details, created_at) VALUES (?, ?, ?, ?)'
       )
-        .bind(session.email, 'teacher_verify_achievement', `${targetUser} | ${mode} | ${achId} | verified=${verified}`, now)
+        .bind(session.email, 'teacher_verify_achievement', `${targetUser} | ${mode} | ${achId} | verified=${verified} | ${note}`, now)
         .run();
 
       return Response.json({ ok: true });

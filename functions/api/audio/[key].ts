@@ -1,4 +1,5 @@
 import { Env, getAuthenticatedSession } from '../_lib/auth';
+import { ensurePlatformTables } from '../_lib/db';
 
 function inferExtension(fileName: string, mimeType: string): { ext: string; mime: string } {
   const lower = fileName.toLowerCase();
@@ -202,6 +203,17 @@ async function handleAdminUpload(
     )
     .run();
 
+  try {
+    await ensurePlatformTables(env.DB);
+    await env.DB.prepare(
+      'INSERT INTO audit_logs (actor_email, action, details, created_at) VALUES (?, ?, ?, ?)'
+    )
+      .bind(session.email, 'audio_upload', `${itemKey} (${category}, L${levelNumber}, ${ext})`, now)
+      .run();
+  } catch {
+    // non-blocking audit log
+  }
+
   return Response.json({
     ok: true,
     storage: env.AUDIO_BUCKET ? 'r2' : 'd1',
@@ -254,6 +266,16 @@ export const onRequestDelete: PagesFunction<Env> = async ({ request, params, env
     await env.DB.prepare('DELETE FROM audio_assets WHERE item_key = ?').bind(itemKey).run();
     await ensureBlobsTable(env.DB);
     await env.DB.prepare('DELETE FROM audio_blobs WHERE item_key = ?').bind(itemKey).run();
+    try {
+      await ensurePlatformTables(env.DB);
+      await env.DB.prepare(
+        'INSERT INTO audit_logs (actor_email, action, details, created_at) VALUES (?, ?, ?, ?)'
+      )
+        .bind(session.email, 'audio_delete', itemKey, new Date().toISOString())
+        .run();
+    } catch {
+      // non-blocking audit log
+    }
   }
 
   return Response.json({ ok: true, deleted: itemKey });

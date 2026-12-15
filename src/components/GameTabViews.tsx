@@ -380,6 +380,7 @@ export const Achievements3DView: React.FC<{
                   {ach.earned && ach.earnedAt
                     ? ` • Earned ${new Date(ach.earnedAt).toLocaleDateString()}`
                     : ''}
+                  {ach.teacherNote ? ` • Note: ${ach.teacherNote}` : ''}
                 </div>
               </div>
             </div>

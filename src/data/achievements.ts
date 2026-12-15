@@ -14,6 +14,7 @@ export interface ComputedAchievement extends AchievementDefinition {
   earned: boolean;
   earnedAt: string | null;
   teacherVerified: boolean;
+  teacherNote?: string;
 }
 
 export interface ServerAchievementRecord {
@@ -22,6 +23,7 @@ export interface ServerAchievementRecord {
   earnedAt: string | null;
   teacherVerified: boolean;
   verifiedBy?: string;
+  teacherNote?: string;
 }
 
 export const ACHIEVEMENT_DEFINITIONS: AchievementDefinition[] = [
@@ -114,6 +116,22 @@ export const ACHIEVEMENT_DEFINITIONS: AchievementDefinition[] = [
     teacherRequired: false,
   },
   {
+    id: 'reading_practice_started',
+    title: 'Reading Practice Started',
+    badge: '📖',
+    description: 'Pehla reading lesson shuru kiya aur Arabic huruf ki mashq ki.',
+    requirementLabel: 'Level 01 Stage 1 Complete',
+    teacherRequired: false,
+  },
+  {
+    id: 'reading_practice_completed',
+    title: 'Reading Practice Completed',
+    badge: '📚',
+    description: 'Foundation Levels 01–20 ke saare lessons aur tests mukammal kiye.',
+    requirementLabel: 'Levels 01–20 Complete (≥ 80%)',
+    teacherRequired: false,
+  },
+  {
     id: 'reading_practice_verified',
     title: 'Reading Practice Verified',
     badge: '🎙️',
@@ -200,6 +218,12 @@ export function computeAchievements(
       case 'mode_completion':
         pct = rangePct(progress, 1, 50);
         break;
+      case 'reading_practice_started':
+        pct = progress.lessonsCompleted.includes(1) ? 100 : 0;
+        break;
+      case 'reading_practice_completed':
+        pct = rangePct(progress, 1, 20);
+        break;
       case 'reading_practice_verified':
         pct = srv?.teacherVerified ? 100 : Math.min(80, rangePct(progress, 1, 20));
         break;
@@ -223,6 +247,7 @@ export function computeAchievements(
       earned,
       earnedAt,
       teacherVerified,
+      teacherNote: srv?.teacherNote || '',
     };
   });
 }

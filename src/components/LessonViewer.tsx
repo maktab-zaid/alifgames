@@ -811,7 +811,7 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
                       </button>
                       <div className="flex items-center gap-1.5">
                         <span className="text-[11px] font-extrabold text-[#103B2E] bg-white/90 border border-[#D6AD55]/60 px-2.5 py-1 rounded-full">
-                          {stage1Page + 1} / {totalPages}
+                          Page {stage1Page + 1}/{totalPages}
                         </span>
                         {activeGridLetterId && (
                           <button

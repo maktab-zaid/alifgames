@@ -110,6 +110,7 @@ CREATE TABLE IF NOT EXISTS student_achievements (
   earned_at TEXT,
   teacher_verified INTEGER NOT NULL DEFAULT 0,
   verified_by TEXT NOT NULL DEFAULT '',
+  teacher_note TEXT NOT NULL DEFAULT '',
   updated_at TEXT NOT NULL,
   PRIMARY KEY (user_key, mode, achievement_id)
 );

@@ -45,6 +45,7 @@ export async function teacherVerifyAchievement(params: {
   mode: LearningMode;
   achievementId: string;
   verified: boolean;
+  note?: string;
 }): Promise<boolean> {
   try {
     const res = await fetch('/api/achievements', {
