@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, Award, Info, RotateCcw, Trophy, Volume2 } from '
 import { LevelCurriculum } from '../types/qaidah';
 import { useQuestionEngine } from '../hooks/useQuestionEngine';
 import { CelebrationOverlay } from './CelebrationOverlay';
-import { playTeachingAudioByKey } from '../services/voiceService';
+import { playTeachingAudioByKey, stopSpeech } from '../services/voiceService';
 import {
   clearScreenResult,
   loadScreenResult,
@@ -71,6 +71,7 @@ export const GenericFinalTest: React.FC<GenericFinalTestProps> = ({
     } else if (current) {
       playTeachingAudioByKey(current.id, { volume, muted });
     }
+    return () => stopSpeech();
   }, [Boolean(completedStats), engine.index, seed]);
 
   const handleRetry = () => {
@@ -200,9 +201,20 @@ export const GenericFinalTest: React.FC<GenericFinalTestProps> = ({
           )}
         </div>
 
-        <span className="text-xs font-extrabold bg-[#103B2E] text-[#D6AD55] px-3 py-1 rounded-full">
-          Final Test: {engine.index + 1} / {questions.length}
-        </span>
+        <div className="flex items-center gap-1.5">
+          <span
+            className={`text-xs font-extrabold px-2.5 py-1 rounded-full border ${
+              engine.secondsLeft <= 5
+                ? 'bg-rose-100 text-rose-700 border-rose-300 animate-pulse'
+                : 'bg-amber-100 text-amber-900 border-amber-300'
+            }`}
+          >
+            ⏱️ {engine.secondsLeft}s
+          </span>
+          <span className="text-xs font-extrabold bg-[#103B2E] text-[#D6AD55] px-3 py-1 rounded-full">
+            Final Test: {engine.index + 1} / {questions.length}
+          </span>
+        </div>
       </div>
 
       {current && (

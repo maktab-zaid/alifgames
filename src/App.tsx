@@ -329,6 +329,10 @@ export function App() {
   // Bootstrap: load Cloudflare R2/D1 audio registry + server-side Google OAuth session
   useEffect(() => {
     fetchCloudAudioRegistry();
+    const handleFocusRefresh = () => {
+      void fetchCloudAudioRegistry();
+    };
+    window.addEventListener('focus', handleFocusRefresh);
     trackVisitorPageView(window.location.pathname || '/');
     const params = new URLSearchParams(window.location.search);
     const err = params.get('auth_error');
@@ -362,6 +366,9 @@ export function App() {
         }
       }
     });
+    return () => {
+      window.removeEventListener('focus', handleFocusRefresh);
+    };
   }, []);
 
   // Guarded navigation: prevents direct URL/hash bypass to locked levels or admin;
@@ -424,9 +431,10 @@ export function App() {
     saveAccessibilitySettings(a11y);
   }, [a11y]);
 
-  // Step 3 & 9: Auto-sync logged-in student's stars & level to mode-specific D1 Leaderboard
+  // Step 3 & 9: Auto-sync logged-in student's (or active guest's) stars & level to mode-specific D1 Leaderboard
   useEffect(() => {
-    if (!user || user.role === 'admin') return;
+    if (user?.role === 'admin') return;
+    if (!user && progress.stars <= 0 && progress.totalPoints <= 0) return;
     const highestLvl = getHighestUnlockedLevel(progress);
     void syncMyLeaderboardProgress({
       mode: activeMode,
@@ -434,7 +442,8 @@ export function App() {
       stars: progress.stars,
       totalPoints: progress.totalPoints,
       levelsCompleted: Math.max(0, highestLvl - 1),
-      displayName: user.fullName,
+      displayName: user ? user.fullName : 'Guest Explorer',
+      hasActivity: progress.stars > 0 || progress.totalPoints > 0,
     });
   }, [user, activeMode, progress.stars, progress.totalPoints]);
 
@@ -516,7 +525,8 @@ export function App() {
       pointsEarned?: number;
     }
   ) => {
-    if (!user || user.role === 'admin') return;
+    if (user?.role === 'admin') return;
+    if (!user && !attempt && nextProg.stars <= 0 && nextProg.totalPoints <= 0) return;
     const highestLvl = getHighestUnlockedLevel(nextProg);
     void syncServerModeProgress({
       mode: activeMode,

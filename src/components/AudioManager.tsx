@@ -461,6 +461,63 @@ const AudioItemBox: React.FC<{
 
   const isUploaded = Boolean(cloudRecord) || hasLocal;
 
+  const convertBlobToWavFile = async (blob: Blob, itemKey: string): Promise<File> => {
+    try {
+      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const ctx = new AudioCtx();
+      const arrayBuffer = await blob.arrayBuffer();
+      const audioBuffer = await ctx.decodeAudioData(arrayBuffer);
+      await ctx.close().catch(() => {});
+
+      const numChannels = Math.min(audioBuffer.numberOfChannels, 2);
+      const sampleRate = audioBuffer.sampleRate;
+      const length = audioBuffer.length;
+      const buffer = new ArrayBuffer(44 + length * numChannels * 2);
+      const view = new DataView(buffer);
+
+      const writeString = (offset: number, str: string) => {
+        for (let i = 0; i < str.length; i++) {
+          view.setUint8(offset + i, str.charCodeAt(i));
+        }
+      };
+
+      writeString(0, 'RIFF');
+      view.setUint32(4, 36 + length * numChannels * 2, true);
+      writeString(8, 'WAVE');
+      writeString(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true); // PCM
+      view.setUint16(22, numChannels, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * numChannels * 2, true);
+      view.setUint16(32, numChannels * 2, true);
+      view.setUint16(34, 16, true);
+      writeString(36, 'data');
+      view.setUint32(40, length * numChannels * 2, true);
+
+      const channels: Float32Array[] = [];
+      for (let c = 0; c < numChannels; c++) {
+        channels.push(audioBuffer.getChannelData(c));
+      }
+
+      let offset = 44;
+      for (let i = 0; i < length; i++) {
+        for (let c = 0; c < numChannels; c++) {
+          const sample = Math.max(-1, Math.min(1, channels[c][i]));
+          view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
+          offset += 2;
+        }
+      }
+
+      const wavBlob = new Blob([buffer], { type: 'audio/wav' });
+      return new File([wavBlob], `${itemKey}.wav`, { type: 'audio/wav' });
+    } catch {
+      const mime = blob.type || 'audio/webm';
+      const ext = mime.includes('mp4') ? 'm4a' : mime.includes('ogg') ? 'ogg' : 'webm';
+      return new File([blob], `${itemKey}.${ext}`, { type: mime });
+    }
+  };
+
   const startRecording = async () => {
     setBoxErr('');
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -474,14 +531,13 @@ const AudioItemBox: React.FC<{
       recorder.ondataavailable = (ev) => {
         if (ev.data.size > 0) chunksRef.current.push(ev.data);
       };
-      recorder.onstop = () => {
+      recorder.onstop = async () => {
         stream.getTracks().forEach((t) => t.stop());
         const mime = recorder.mimeType || 'audio/webm';
-        const ext = mime.includes('mp4') ? 'm4a' : mime.includes('ogg') ? 'ogg' : 'webm';
-        const blob = new Blob(chunksRef.current, { type: mime });
-        const file = new File([blob], `${item.itemKey}.${ext}`, { type: mime });
-        setPendingFile(file);
-        setPreviewUrl(URL.createObjectURL(blob));
+        const rawBlob = new Blob(chunksRef.current, { type: mime });
+        const wavFile = await convertBlobToWavFile(rawBlob, item.itemKey);
+        setPendingFile(wavFile);
+        setPreviewUrl(URL.createObjectURL(wavFile));
       };
       mediaRecorderRef.current = recorder;
       recorder.start();

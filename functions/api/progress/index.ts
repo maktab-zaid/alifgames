@@ -110,15 +110,18 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   }
 };
 
+function sanitizeGuestKey(raw: string): string | null {
+  const trimmed = (raw || '').trim().toLowerCase();
+  if (!/^[a-z0-9_-]{6,64}$/.test(trimmed)) return null;
+  return trimmed.startsWith('guest_') ? trimmed : `guest_${trimmed}`;
+}
+
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   if (!env.DB) {
     return Response.json({ ok: false, error: 'D1 not configured' }, { status: 503 });
   }
 
   const session = await getAuthenticatedSession(request, env);
-  if (!session?.email) {
-    return Response.json({ ok: false, error: 'Authentication required' }, { status: 401 });
-  }
 
   try {
     await ensurePlatformTables(env.DB);
@@ -129,6 +132,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       totalPoints?: number;
       levelsCompleted?: number;
       progressJson?: unknown;
+      guestId?: string;
       attempt?: {
         levelNumber: number;
         activityId: string;
@@ -141,7 +145,15 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       };
     };
 
-    const userKey = session.email.trim().toLowerCase();
+    const guestKey = sanitizeGuestKey(body.guestId || request.headers.get('x-guest-id') || '');
+    const hasGuestActivity = Boolean(
+      guestKey && (body.attempt || Number(body.stars || 0) > 0 || Number(body.totalPoints || 0) > 0)
+    );
+    if (!session?.email && !hasGuestActivity) {
+      return Response.json({ ok: false, error: 'Authentication required' }, { status: 401 });
+    }
+
+    const userKey = session?.email ? session.email.trim().toLowerCase() : (guestKey as string);
     const mode = normalizeMode(body.mode);
     const now = new Date().toISOString();
 
@@ -220,8 +232,10 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       .run();
 
     // Keep mode-specific leaderboard in sync
-    const displayName = (session.name || session.email.split('@')[0] || 'Student').trim().slice(0, 40);
-    const avatarUrl = (session.picture || '').slice(0, 300);
+    const displayName = session?.email
+      ? (session.name || session.email.split('@')[0] || 'Student').trim().slice(0, 40)
+      : 'Guest Explorer';
+    const avatarUrl = session?.email ? (session.picture || '').slice(0, 300) : '';
     await env.DB.prepare(
       `INSERT INTO student_mode_leaderboard
        (user_key, mode, display_name, avatar_url, highest_level, stars, total_points, levels_completed, updated_at)

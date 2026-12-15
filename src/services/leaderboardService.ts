@@ -24,10 +24,27 @@ export interface LeaderboardResponse {
   error?: string;
 }
 
+export function getOrCreateVisitorId(): string {
+  try {
+    let vid = localStorage.getItem('qq_visitor_id');
+    if (!vid) {
+      vid = `v_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      localStorage.setItem('qq_visitor_id', vid);
+    }
+    return vid;
+  } catch {
+    return '';
+  }
+}
+
 export async function fetchLeaderboard(mode: LearningMode = 'kids'): Promise<LeaderboardResponse> {
   try {
-    const res = await fetch(`/api/leaderboard?mode=${encodeURIComponent(mode)}`, {
+    const guestId = getOrCreateVisitorId();
+    const qs = new URLSearchParams({ mode, _t: String(Date.now()) });
+    if (guestId) qs.set('guestId', guestId);
+    const res = await fetch(`/api/leaderboard?${qs.toString()}`, {
       credentials: 'include',
+      cache: 'no-store',
     });
     if (!res.ok) {
       return {
@@ -61,13 +78,15 @@ export async function syncMyLeaderboardProgress(payload: {
   totalPoints: number;
   levelsCompleted?: number;
   displayName?: string;
+  hasActivity?: boolean;
 }): Promise<boolean> {
   try {
+    const guestId = getOrCreateVisitorId();
     const res = await fetch('/api/leaderboard', {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ ...payload, guestId }),
     });
     return res.ok;
   } catch {
@@ -112,6 +131,7 @@ export async function syncServerModeProgress(payload: {
   };
 }): Promise<boolean> {
   try {
+    const guestId = getOrCreateVisitorId();
     const res = await fetch('/api/progress', {
       method: 'POST',
       credentials: 'include',
@@ -124,6 +144,7 @@ export async function syncServerModeProgress(payload: {
         levelsCompleted: payload.levelsCompleted,
         progressJson: payload.progress,
         attempt: payload.attempt,
+        guestId,
       }),
     });
     return res.ok;
@@ -134,11 +155,8 @@ export async function syncServerModeProgress(payload: {
 
 export function trackVisitorPageView(path: string): void {
   try {
-    let vid = localStorage.getItem('qq_visitor_id');
-    if (!vid) {
-      vid = `v_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-      localStorage.setItem('qq_visitor_id', vid);
-    }
+    const vid = getOrCreateVisitorId();
+    if (!vid) return;
     void fetch('/api/analytics/visit', {
       method: 'POST',
       credentials: 'include',

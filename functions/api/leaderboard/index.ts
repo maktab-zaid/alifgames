@@ -20,6 +20,12 @@ function sanitizeDisplayName(name: string, email: string): string {
   return prefix.slice(0, 30);
 }
 
+function sanitizeGuestKey(raw: string): string | null {
+  const trimmed = (raw || '').trim().toLowerCase();
+  if (!/^[a-z0-9_-]{6,64}$/.test(trimmed)) return null;
+  return trimmed.startsWith('guest_') ? trimmed : `guest_${trimmed}`;
+}
+
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   if (!env.DB) {
     return Response.json({
@@ -38,7 +44,10 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     const url = new URL(request.url);
     const mode = normalizeMode(url.searchParams.get('mode'));
     const session = await getAuthenticatedSession(request, env);
-    const myKey = session?.email ? session.email.trim().toLowerCase() : null;
+    const guestIdParam = url.searchParams.get('guestId') || request.headers.get('x-guest-id') || '';
+    const myKey = session?.email
+      ? session.email.trim().toLowerCase()
+      : sanitizeGuestKey(guestIdParam);
 
     const { results } = await env.DB.prepare(
       `SELECT user_key, mode, display_name, avatar_url, highest_level, stars, total_points, levels_completed, updated_at
@@ -51,8 +60,8 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
       .all<LeaderboardRow>();
 
     const rows = results || [];
-    const entries = rows.map((row, idx) => ({
-      rank: idx + 1,
+    const mapRow = (row: LeaderboardRow, rank: number) => ({
+      rank,
       mode: row.mode,
       displayName: row.display_name,
       avatarUrl: row.avatar_url || '',
@@ -63,12 +72,53 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
       completionPct: Math.min(100, Math.round((Number(row.levels_completed || 0) / 50) * 100)),
       updatedAt: row.updated_at,
       isMe: Boolean(myKey && row.user_key === myKey),
-    }));
+    });
+
+    const entries = rows.map((row, idx) => mapRow(row, idx + 1));
 
     const myIdx = myKey ? rows.findIndex((r) => r.user_key === myKey) : -1;
-    const myRank = myIdx >= 0 ? myIdx + 1 : null;
-    const myEntry = myIdx >= 0 ? entries[myIdx] : null;
+    let myRank: number | null = myIdx >= 0 ? myIdx + 1 : null;
+    let myEntry = myIdx >= 0 ? entries[myIdx] : null;
     const nextTarget = myIdx > 0 ? entries[myIdx - 1] : null;
+
+    if (myKey && myIdx < 0) {
+      const ownRow = await env.DB.prepare(
+        `SELECT user_key, mode, display_name, avatar_url, highest_level, stars, total_points, levels_completed, updated_at
+         FROM student_mode_leaderboard
+         WHERE user_key = ? AND mode = ?`
+      )
+        .bind(myKey, mode)
+        .first<LeaderboardRow>();
+      if (ownRow) {
+        const ahead = await env.DB.prepare(
+          `SELECT COUNT(*) AS cnt
+           FROM student_mode_leaderboard
+           WHERE mode = ?
+             AND (
+               stars > ?
+               OR (stars = ? AND total_points > ?)
+               OR (stars = ? AND total_points = ? AND highest_level > ?)
+               OR (stars = ? AND total_points = ? AND highest_level = ? AND updated_at < ?)
+             )`
+        )
+          .bind(
+            mode,
+            ownRow.stars,
+            ownRow.stars,
+            ownRow.total_points,
+            ownRow.stars,
+            ownRow.total_points,
+            ownRow.highest_level,
+            ownRow.stars,
+            ownRow.total_points,
+            ownRow.highest_level,
+            ownRow.updated_at
+          )
+          .first<{ cnt: number }>();
+        myRank = Number(ahead?.cnt || 0) + 1;
+        myEntry = mapRow(ownRow, myRank);
+      }
+    }
 
     return Response.json({
       configured: true,
@@ -100,9 +150,6 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   }
 
   const session = await getAuthenticatedSession(request, env);
-  if (!session || !session.email) {
-    return Response.json({ ok: false, error: 'Authentication required' }, { status: 401 });
-  }
 
   try {
     await ensurePlatformTables(env.DB);
@@ -113,15 +160,28 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       totalPoints?: number;
       levelsCompleted?: number;
       displayName?: string;
+      guestId?: string;
+      hasActivity?: boolean;
     };
 
-    const userKey = session.email.trim().toLowerCase();
+    const guestKey = sanitizeGuestKey(body.guestId || request.headers.get('x-guest-id') || '');
+    const starsNum = Math.max(0, Math.min(100000, Math.floor(Number(body.stars || 0))));
+    const pointsNum = Math.max(0, Math.min(1000000, Math.floor(Number(body.totalPoints || 0))));
+    const isGuestActive = Boolean(guestKey && (body.hasActivity || starsNum > 0 || pointsNum > 0));
+
+    if (!session?.email && !isGuestActive) {
+      return Response.json({ ok: false, error: 'Authentication or active guest progress required' }, { status: 401 });
+    }
+
+    const userKey = session?.email ? session.email.trim().toLowerCase() : (guestKey as string);
     const mode = normalizeMode(body.mode);
-    const displayName = sanitizeDisplayName(body.displayName || session.name, session.email);
-    const avatarUrl = (session.picture || '').slice(0, 300);
+    const displayName = session?.email
+      ? sanitizeDisplayName(body.displayName || session.name, session.email)
+      : 'Guest Explorer';
+    const avatarUrl = session?.email ? (session.picture || '').slice(0, 300) : '';
     const highestLevel = Math.max(1, Math.min(50, Math.floor(Number(body.highestLevel || 1))));
-    const stars = Math.max(0, Math.min(100000, Math.floor(Number(body.stars || 0))));
-    const totalPoints = Math.max(0, Math.min(1000000, Math.floor(Number(body.totalPoints || 0))));
+    const stars = starsNum;
+    const totalPoints = pointsNum;
     const levelsCompleted = Math.max(0, Math.min(50, Math.floor(Number(body.levelsCompleted ?? highestLevel - 1))));
     const now = new Date().toISOString();
 

@@ -1071,17 +1071,16 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
               </div>
             )}
 
-            <div className="mt-3 text-[11px] font-semibold">
-              {voiceSourceLabel === 'loading' ? (
-                <span className="text-slate-500">Checking audio...</span>
-              ) : voiceSourceLabel === 'recorded_audio' ? (
+            {voiceSourceLabel === 'recorded_audio' && (
+              <div className="mt-3 text-[11px] font-semibold">
                 <span className="text-emerald-700">Admin Recorded Audio Playing ✅</span>
-              ) : voiceSourceLabel === 'muted' ? (
+              </div>
+            )}
+            {voiceSourceLabel === 'muted' && (
+              <div className="mt-3 text-[11px] font-semibold">
                 <span className="text-amber-700">Audio is muted — click Unmute to listen.</span>
-              ) : (
-                <span className="text-amber-700">Audio Not Uploaded Yet</span>
-              )}
-            </div>
+              </div>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3">

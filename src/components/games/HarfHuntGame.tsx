@@ -184,9 +184,20 @@ export const HarfHuntGame: React.FC<HarfHuntGameProps> = ({
           <span className="text-xs font-extrabold uppercase tracking-wider text-[#D6AD55]">
             GAME 05 – HARF HUNT
           </span>
-          <span className="text-xs font-extrabold text-[#145A42]">
-            Round {engine.index + 1} / {rounds.length}
-          </span>
+          <div className="flex items-center gap-1.5">
+            <span
+              className={`text-xs font-extrabold px-2.5 py-0.5 rounded-full border ${
+                engine.secondsLeft <= 5
+                  ? 'bg-rose-100 text-rose-700 border-rose-300 animate-pulse'
+                  : 'bg-amber-100 text-amber-900 border-amber-300'
+              }`}
+            >
+              ⏱️ {engine.secondsLeft}s
+            </span>
+            <span className="text-xs font-extrabold text-[#145A42]">
+              Round {engine.index + 1} / {rounds.length}
+            </span>
+          </div>
         </div>
 
         <div className="bg-[#E9F5EE] border border-[#145A42]/20 rounded-2xl p-4 text-center">

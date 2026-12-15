@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { playGentleHintTone, playTeachingAudioByKey } from '../services/voiceService';
+import { getOrCreateVisitorId } from '../services/leaderboardService';
+import { playGentleHintTone, playTeachingAudioByKey, stopSpeech } from '../services/voiceService';
 
 export interface QuestionAnswerRecord {
   selectedValue: string;
   isCorrect: boolean;
 }
+
+const QUESTION_DURATION_SEC = 20;
 
 interface UseQuestionEngineOptions {
   totalQuestions: number;
@@ -13,7 +16,24 @@ interface UseQuestionEngineOptions {
   muted?: boolean;
   learningMode?: 'kids' | 'standard' | 'advanced';
   strictMastery?: boolean;
+  enableTimer?: boolean;
   onFinish: (correctCount: number, incorrectCount: number) => void;
+}
+
+interface PersistedQState {
+  index?: number;
+  answers?: Record<number, QuestionAnswerRecord>;
+  startedAt?: number;
+}
+
+function readPersistedState(sessionKey: string | null): PersistedQState | null {
+  if (!sessionKey) return null;
+  try {
+    const raw = sessionStorage.getItem(sessionKey);
+    return raw ? (JSON.parse(raw) as PersistedQState) : null;
+  } catch {
+    return null;
+  }
 }
 
 export function useQuestionEngine({
@@ -23,39 +43,43 @@ export function useQuestionEngine({
   muted = false,
   learningMode = 'kids',
   strictMastery = true,
+  enableTimer = true,
   onFinish,
 }: UseQuestionEngineOptions) {
   const sessionKey = storageKey ? `qq_qstate_${storageKey}` : null;
 
   const [index, setIndex] = useState<number>(() => {
-    if (!sessionKey) return 0;
-    try {
-      const raw = sessionStorage.getItem(sessionKey);
-      if (raw) {
-        const parsed = JSON.parse(raw) as { index?: number };
-        if (typeof parsed.index === 'number' && parsed.index >= 0 && parsed.index < totalQuestions) {
-          return parsed.index;
-        }
-      }
-    } catch {
-      // ignore
+    const parsed = readPersistedState(sessionKey);
+    if (parsed && typeof parsed.index === 'number' && parsed.index >= 0 && parsed.index < totalQuestions) {
+      return parsed.index;
     }
     return 0;
   });
 
   const [answers, setAnswers] = useState<Record<number, QuestionAnswerRecord>>(() => {
-    if (!sessionKey) return {};
-    try {
-      const raw = sessionStorage.getItem(sessionKey);
-      if (raw) {
-        const parsed = JSON.parse(raw) as { answers?: Record<number, QuestionAnswerRecord> };
-        if (parsed.answers) return parsed.answers;
-      }
-    } catch {
-      // ignore
-    }
-    return {};
+    const parsed = readPersistedState(sessionKey);
+    return parsed?.answers || {};
   });
+
+  const [questionStartedAt, setQuestionStartedAt] = useState<number>(() => {
+    const parsed = readPersistedState(sessionKey);
+    if (parsed && typeof parsed.startedAt === 'number' && parsed.startedAt > 0) {
+      return parsed.startedAt;
+    }
+    return Date.now();
+  });
+
+  const computeRemainingSec = useCallback((startedAtMs: number) => {
+    const elapsedSec = Math.floor((Date.now() - startedAtMs) / 1000);
+    return Math.max(0, QUESTION_DURATION_SEC - elapsedSec);
+  }, []);
+
+  const [secondsLeft, setSecondsLeft] = useState<number>(() =>
+    enableTimer ? computeRemainingSec(questionStartedAt) : QUESTION_DURATION_SEC
+  );
+  const [isTimedOut, setIsTimedOut] = useState<boolean>(() =>
+    enableTimer ? computeRemainingSec(questionStartedAt) <= 0 : false
+  );
 
   const [autoNextEnabled, setAutoNextEnabled] = useState(true);
   const [isTransitioning, setIsTransitioning] = useState(false);
@@ -71,7 +95,6 @@ export function useQuestionEngine({
   const timerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    // Clear browser focus on question change so previous option never stays highlighted
     try {
       (document.activeElement as HTMLElement | null)?.blur?.();
     } catch {
@@ -79,11 +102,42 @@ export function useQuestionEngine({
     }
     if (!sessionKey) return;
     try {
-      sessionStorage.setItem(sessionKey, JSON.stringify({ index, answers }));
+      sessionStorage.setItem(
+        sessionKey,
+        JSON.stringify({ index, answers, startedAt: questionStartedAt })
+      );
     } catch {
       // ignore
     }
-  }, [sessionKey, index, answers]);
+  }, [sessionKey, index, answers, questionStartedAt]);
+
+  // Server-verified timer resume across refreshes (prevents timer reset)
+  useEffect(() => {
+    if (!sessionKey || !enableTimer) return;
+    let cancelled = false;
+    const guestId = getOrCreateVisitorId();
+    void fetch('/api/progress/timer', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sessionKey, questionIndex: index, guestId }),
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { ok?: boolean; remainingSec?: number } | null) => {
+        if (cancelled || !data?.ok || typeof data.remainingSec !== 'number') return;
+        const clamped = Math.max(0, Math.min(QUESTION_DURATION_SEC, data.remainingSec));
+        const alignedStart = Date.now() - (QUESTION_DURATION_SEC - clamped) * 1000;
+        setQuestionStartedAt((prev) => Math.min(prev, alignedStart));
+        setSecondsLeft((prev) => Math.min(prev, clamped));
+        if (clamped <= 0) setIsTimedOut(true);
+      })
+      .catch(() => {
+        // Offline / local fallback already handled by sessionStorage
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [sessionKey, index, enableTimer]);
 
   const clearPendingTimer = useCallback(() => {
     if (timerRef.current !== null) {
@@ -93,18 +147,26 @@ export function useQuestionEngine({
   }, []);
 
   useEffect(() => {
-    return () => clearPendingTimer();
+    return () => {
+      clearPendingTimer();
+      stopSpeech();
+    };
   }, [clearPendingTimer]);
 
   const advanceOrFinish = useCallback(
     (latestAnswers: Record<number, QuestionAnswerRecord>) => {
       clearPendingTimer();
+      stopSpeech();
       setIsTransitioning(false);
       setFeedback(null);
       setAttempts(0);
       setRevealCorrect(false);
+      setIsTimedOut(false);
 
       if (index < totalQuestions - 1) {
+        const now = Date.now();
+        setQuestionStartedAt(now);
+        setSecondsLeft(QUESTION_DURATION_SEC);
         setIndex((i) => i + 1);
       } else {
         if (sessionKey) {
@@ -123,12 +185,56 @@ export function useQuestionEngine({
     [clearPendingTimer, index, onFinish, sessionKey, totalQuestions]
   );
 
+  // 20-Second Per-Question Countdown (never resets on re-render or wrong answer)
+  useEffect(() => {
+    if (!enableTimer || isTransitioning || feedback?.isCorrect || isTimedOut) return;
+
+    const tick = () => {
+      const rem = computeRemainingSec(questionStartedAt);
+      setSecondsLeft(rem);
+      if (rem <= 0) {
+        stopSpeech();
+        setIsTimedOut(true);
+        setIsTransitioning(true);
+        const nextAnswers: Record<number, QuestionAnswerRecord> = {
+          ...answers,
+          [index]: answers[index] || { selectedValue: '__timeout__', isCorrect: false },
+        };
+        setAnswers(nextAnswers);
+        setRevealCorrect(true);
+        setFeedback({
+          isCorrect: false,
+          message: '⏱️ Time Up! (20s) Agla sawal khul raha hai...',
+          selectedValue: '__timeout__',
+        });
+        timerRef.current = window.setTimeout(() => {
+          advanceOrFinish(nextAnswers);
+        }, 1200);
+      }
+    };
+
+    tick();
+    const interval = window.setInterval(tick, 500);
+    return () => window.clearInterval(interval);
+  }, [
+    enableTimer,
+    questionStartedAt,
+    isTransitioning,
+    feedback?.isCorrect,
+    isTimedOut,
+    computeRemainingSec,
+    answers,
+    index,
+    advanceOrFinish,
+  ]);
+
   const submitAnswer = useCallback(
     (selectedValue: string, isCorrect: boolean) => {
-      if (isTransitioning) return;
+      if (isTransitioning || isTimedOut) return;
       clearPendingTimer();
 
       if (isCorrect) {
+        stopSpeech();
         const firstTry = attempts === 0;
         const nextAnswers: Record<number, QuestionAnswerRecord> = {
           ...answers,
@@ -157,8 +263,7 @@ export function useQuestionEngine({
         return;
       }
 
-      // Wrong answer: speak gentle retry voice.
-      // In strictMastery mode, stay on the same question until the child answers correctly!
+      // Wrong answer: speak gentle retry voice without resetting the 20s timer.
       playTeachingAudioByKey('voice_wrong_gentle', { volume, muted }).then((res) => {
         if (res.source !== 'recorded_audio') {
           playGentleHintTone(volume, muted);
@@ -185,7 +290,6 @@ export function useQuestionEngine({
         return;
       }
 
-      // 3rd wrong attempt: show correct answer, award 0 points, and advance
       const nextAnswers: Record<number, QuestionAnswerRecord> = {
         ...answers,
         [index]: { selectedValue, isCorrect: false },
@@ -209,25 +313,44 @@ export function useQuestionEngine({
         setIsTransitioning(false);
       }
     },
-    [advanceOrFinish, answers, attempts, autoNextEnabled, clearPendingTimer, index, isTransitioning, learningMode, muted, strictMastery, volume]
+    [
+      advanceOrFinish,
+      answers,
+      attempts,
+      autoNextEnabled,
+      clearPendingTimer,
+      index,
+      isTimedOut,
+      isTransitioning,
+      learningMode,
+      muted,
+      strictMastery,
+      volume,
+    ]
   );
 
   const goPrevious = useCallback(() => {
     if (index <= 0) return;
     clearPendingTimer();
+    stopSpeech();
     setIsTransitioning(false);
     setFeedback(null);
     setAttempts(0);
     setRevealCorrect(false);
+    setIsTimedOut(false);
+    setQuestionStartedAt(Date.now());
+    setSecondsLeft(QUESTION_DURATION_SEC);
     setIndex((i) => i - 1);
   }, [clearPendingTimer, index]);
 
   const goNextManual = useCallback(() => {
+    stopSpeech();
     advanceOrFinish(answers);
   }, [advanceOrFinish, answers]);
 
   const resetEngine = useCallback(() => {
     clearPendingTimer();
+    stopSpeech();
     if (sessionKey) {
       try {
         sessionStorage.removeItem(sessionKey);
@@ -241,6 +364,9 @@ export function useQuestionEngine({
     setFeedback(null);
     setAttempts(0);
     setRevealCorrect(false);
+    setIsTimedOut(false);
+    setQuestionStartedAt(Date.now());
+    setSecondsLeft(QUESTION_DURATION_SEC);
     setCelebrationKey(0);
   }, [clearPendingTimer, sessionKey]);
 
@@ -257,6 +383,8 @@ export function useQuestionEngine({
     isTransitioning,
     feedback,
     celebrationKey,
+    secondsLeft,
+    isTimedOut,
     autoNextEnabled,
     setAutoNextEnabled,
     submitAnswer,

@@ -435,14 +435,15 @@ export const RankPreview3DView: React.FC<{
 
   const loadBoard = useCallback(async () => {
     setLoading(true);
-    if (user) {
+    if (user || progress.stars > 0 || progress.totalPoints > 0) {
       await syncMyLeaderboardProgress({
         mode: learningMode,
         highestLevel,
         stars: progress.stars,
         totalPoints: progress.totalPoints,
         levelsCompleted: Math.max(0, highestLevel - 1),
-        displayName: user.fullName,
+        displayName: user ? user.fullName : 'Guest Explorer',
+        hasActivity: progress.stars > 0 || progress.totalPoints > 0,
       });
     }
     const data = await fetchLeaderboard(learningMode);
@@ -476,7 +477,7 @@ export const RankPreview3DView: React.FC<{
                 : `Live Challenges (${learningMode.toUpperCase()})`}
             </h2>
             <p className="text-[11px] text-slate-600">
-              {myRank ? `Aapka Live Rank: #${myRank}` : 'Real Students Leaderboard (Cloudflare D1)'}
+              {myRank ? `Aapka Live Rank: #${myRank}` : 'Global Students Ranking'}
             </p>
           </div>
         </div>
@@ -546,10 +547,8 @@ export const RankPreview3DView: React.FC<{
             </div>
           </div>
         ) : (
-          board.entries.slice(0, mode === 'challenges' ? 10 : 25).map((entry) => {
-            const medal =
-              entry.rank === 1 ? '🥇' : entry.rank === 2 ? '🥈' : entry.rank === 3 ? '🥉' : `#${entry.rank}`;
-            return (
+          <>
+            {board.entries.slice(0, 50).map((entry) => (
               <div
                 key={`${entry.rank}-${entry.displayName}`}
                 className={`rounded-2xl px-3 py-2 border flex items-center justify-between gap-2 ${
@@ -559,7 +558,19 @@ export const RankPreview3DView: React.FC<{
                 }`}
               >
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="w-6 text-center font-extrabold text-sm shrink-0">{medal}</span>
+                  <span
+                    className={`min-w-[2.1rem] text-center font-extrabold text-xs px-1.5 py-0.5 rounded-lg shrink-0 ${
+                      entry.rank === 1
+                        ? 'bg-amber-200 text-amber-950'
+                        : entry.rank === 2
+                          ? 'bg-slate-200 text-slate-800'
+                          : entry.rank === 3
+                            ? 'bg-orange-200 text-orange-950'
+                            : 'bg-slate-100 text-slate-700'
+                    }`}
+                  >
+                    #{entry.rank}
+                  </span>
                   {entry.avatarUrl ? (
                     <img
                       src={entry.avatarUrl}
@@ -589,8 +600,28 @@ export const RankPreview3DView: React.FC<{
                   ⭐ {entry.stars}
                 </span>
               </div>
-            );
-          })
+            ))}
+            {board.myEntry && !board.entries.slice(0, 50).some((e) => e.isMe) && (
+              <div className="rounded-2xl px-3 py-2 border bg-emerald-50 border-emerald-500 ring-1 ring-emerald-400 flex items-center justify-between gap-2 mt-1">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="min-w-[2.1rem] text-center font-extrabold text-xs px-1.5 py-0.5 rounded-lg bg-emerald-600 text-white shrink-0">
+                    #{board.myEntry.rank}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-xs font-extrabold text-[#103B2E] truncate">
+                      {board.myEntry.displayName} (Aap)
+                    </div>
+                    <div className="text-[10px] text-slate-500">
+                      Lvl {String(board.myEntry.highestLevel).padStart(2, '0')} ({board.myEntry.completionPct}%) • {board.myEntry.totalPoints} pts
+                    </div>
+                  </div>
+                </div>
+                <span className="inline-flex items-center gap-1 bg-amber-100 text-amber-900 font-extrabold text-[11px] px-2.5 py-0.5 rounded-full shrink-0">
+                  ⭐ {board.myEntry.stars}
+                </span>
+              </div>
+            )}
+          </>
         )}
       </div>
 

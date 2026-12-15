@@ -123,3 +123,13 @@ CREATE TABLE IF NOT EXISTS student_login_logs (
   role TEXT NOT NULL DEFAULT 'student',
   logged_in_at TEXT NOT NULL
 );
+
+-- Server-timestamped per-question timer sessions (prevents timer reset on refresh)
+CREATE TABLE IF NOT EXISTS question_sessions (
+  user_key TEXT NOT NULL,
+  session_key TEXT NOT NULL,
+  question_index INTEGER NOT NULL,
+  started_at INTEGER NOT NULL,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (user_key, session_key, question_index)
+);

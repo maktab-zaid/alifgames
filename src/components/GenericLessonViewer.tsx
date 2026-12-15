@@ -54,7 +54,7 @@ export const GenericLessonViewer: React.FC<GenericLessonViewerProps> = ({
     setVoiceNotice('');
     const res = await playTeachingAudioByKey(id, { volume, muted });
     if (res.source === 'not_uploaded') {
-      setVoiceNotice('Audio Not Uploaded Yet');
+      setVoiceNotice('');
     }
   };
 
@@ -77,7 +77,7 @@ export const GenericLessonViewer: React.FC<GenericLessonViewerProps> = ({
             onClick={async () => {
               setIsPaused(false);
               const res = await playTeachingAudioByKey(lessonAudioKey, { volume, muted });
-              if (res.source === 'not_uploaded') setVoiceNotice('Audio Not Uploaded Yet');
+              if (res.source === 'not_uploaded') setVoiceNotice('');
             }}
             className="inline-flex items-center gap-1 text-xs font-bold bg-[#E9F5EE] text-[#145A42] px-3 py-1.5 rounded-xl"
           >

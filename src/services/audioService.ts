@@ -113,7 +113,10 @@ export async function fetchCloudAudioRegistry(): Promise<{
   items: Record<string, CloudAudioRecord>;
 }> {
   try {
-    const res = await fetch('/api/audio', { credentials: 'include' });
+    const res = await fetch(`/api/audio?_t=${Date.now()}`, {
+      credentials: 'include',
+      cache: 'no-store',
+    });
     if (!res.ok) {
       cloudConfigured = false;
       return { configured: false, items: cloudAudioCache };

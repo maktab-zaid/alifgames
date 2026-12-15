@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, Info, Lock, RotateCcw, Trophy, Volume2 } from 'l
 import { QaidahLetter } from '../types/qaidah';
 import { useQuestionEngine } from '../hooks/useQuestionEngine';
 import { CelebrationOverlay } from './CelebrationOverlay';
-import { playTeachingAudioByKey } from '../services/voiceService';
+import { playTeachingAudioByKey, stopSpeech } from '../services/voiceService';
 import {
   clearScreenResult,
   loadScreenResult,
@@ -120,6 +120,7 @@ export const FinalTest: React.FC<FinalTestProps> = ({
     } else if (Math.round((completedStats.correct / questions.length) * 100) >= 80) {
       playTeachingAudioByKey('voice_alhamdulillah_next_level', { volume, muted });
     }
+    return () => stopSpeech();
   }, [Boolean(completedStats), engine.index, seed]);
 
   const handleRetry = () => {
@@ -239,9 +240,20 @@ export const FinalTest: React.FC<FinalTestProps> = ({
           )}
         </div>
 
-        <span className="text-xs font-extrabold bg-[#103B2E] text-[#D6AD55] px-3 py-1 rounded-full">
-          Final Test: {engine.index + 1} / {questions.length}
-        </span>
+        <div className="flex items-center gap-1.5">
+          <span
+            className={`text-xs font-extrabold px-2.5 py-1 rounded-full border ${
+              engine.secondsLeft <= 5
+                ? 'bg-rose-100 text-rose-700 border-rose-300 animate-pulse'
+                : 'bg-amber-100 text-amber-900 border-amber-300'
+            }`}
+          >
+            ⏱️ {engine.secondsLeft}s
+          </span>
+          <span className="text-xs font-extrabold bg-[#103B2E] text-[#D6AD55] px-3 py-1 rounded-full">
+            Final Test: {engine.index + 1} / {questions.length}
+          </span>
+        </div>
       </div>
 
       <div className="card-3d-bevel bg-gradient-to-b from-[#FFFDF7] to-[#F4ECD8] text-[#103B2E] rounded-3xl border-2 border-[#D6AD55] p-4 sm:p-5 shadow-2xl space-y-3.5">
