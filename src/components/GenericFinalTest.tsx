@@ -86,86 +86,82 @@ export const GenericFinalTest: React.FC<GenericFinalTestProps> = ({
     const isGrandLevel50 = level.levelNumber === 50;
 
     return (
-      <div className="max-w-xl mx-auto card-3d-bevel bg-gradient-to-b from-[#FFFDF7] to-[#F4ECD8] text-[#103B2E] rounded-3xl border-2 border-[#D6AD55] shadow-2xl p-5 md:p-7 text-center animate-pop space-y-4">
-        <div
-          className={`w-16 h-16 rounded-2xl mx-auto flex items-center justify-center ${
-            passed ? 'bg-[#E9F5EE] text-[#145A42]' : 'bg-amber-50 text-amber-700'
-          }`}
-        >
-          <Trophy className="w-8 h-8" />
+      <div className="max-w-lg mx-auto card-3d-bevel bg-gradient-to-b from-[#FFFDF7] to-[#F4ECD8] text-[#103B2E] rounded-3xl border-2 border-[#D6AD55] shadow-2xl p-4 sm:p-5 text-center animate-pop space-y-3">
+        <div className="flex items-center justify-center gap-2">
+          <span
+            className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+              passed ? 'bg-[#E9F5EE] text-[#145A42]' : 'bg-amber-50 text-amber-700'
+            }`}
+          >
+            <Trophy className="w-4 h-4" />
+          </span>
+          <div className="text-left">
+            <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#D6AD55] leading-none">
+              LEVEL {String(level.levelNumber).padStart(2, '0')} – FINAL ASSESSMENT
+            </div>
+            <h2 className={`text-base sm:text-lg font-extrabold leading-tight ${passed ? 'text-[#103B2E]' : 'text-amber-900'}`}>
+              {passed ? 'MashaAllah! Passed!' : 'Keep Practicing!'}
+            </h2>
+          </div>
         </div>
 
-        <span className="text-xs font-extrabold uppercase tracking-wider text-[#D6AD55]">
-          LEVEL {String(level.levelNumber).padStart(2, '0')} – FINAL ASSESSMENT
-        </span>
+        <p className={`text-xs font-semibold ${passed ? 'text-[#145A42]' : 'text-amber-800'}`}>
+          {passed
+            ? isGrandLevel50
+              ? 'Levels 01–50 (Takhti 1–19) mukammal ho gaye!'
+              : `Level ${String(level.levelNumber).padStart(2, '0')} pass! Agla Level ab unlock ho gaya hai.`
+            : 'Pass karne ke liye 80% zaroori hai — dobara koshish karein.'}
+        </p>
 
-        {passed ? (
-          <>
-            <h2 className="text-2xl font-extrabold text-[#103B2E]">MashaAllah! Congratulations!</h2>
-            <p className="text-sm font-semibold text-[#145A42]">
-              {isGrandLevel50
-                ? 'Aapne QURANI QAIDAH Complete Course (Levels 01–50, Takhti 1–19) mukammal kar liya hai!'
-                : `Aapne Level ${String(level.levelNumber).padStart(2, '0')} pass kar liya hai. Agla Level ab unlock ho gaya hai!`}
-            </p>
-          </>
-        ) : (
-          <>
-            <h2 className="text-2xl font-extrabold text-amber-900">Keep Practicing!</h2>
-            <p className="text-sm font-semibold text-amber-800">
-              Abhi Thodi Aur Practice Ki Zaroorat Hai. Pass karne ke liye 80% zaroori hai.
-            </p>
-          </>
-        )}
-
-        <div className="grid grid-cols-2 gap-3 text-left">
-          <div className="bg-[#F7F9F6] rounded-2xl p-3.5 border border-slate-200">
-            <div className="text-xs text-slate-500">Score</div>
-            <div className="text-xl font-extrabold text-[#103B2E]">
-              {completedStats.correct} / {questions.length}
+        <div className="grid grid-cols-3 gap-2 text-center">
+          <div className="bg-white/90 rounded-xl p-2 border border-slate-200">
+            <div className="text-[10px] text-slate-500 font-semibold">Score</div>
+            <div className="text-sm sm:text-base font-extrabold text-[#103B2E]">
+              {completedStats.correct}/{questions.length}
             </div>
           </div>
-          <div className="bg-[#F7F9F6] rounded-2xl p-3.5 border border-slate-200">
-            <div className="text-xs text-slate-500">Accuracy (80% Passing)</div>
-            <div className="text-xl font-extrabold text-[#145A42]">{accuracy}%</div>
+          <div className="bg-white/90 rounded-xl p-2 border border-slate-200">
+            <div className="text-[10px] text-slate-500 font-semibold">Accuracy (80%)</div>
+            <div className="text-sm sm:text-base font-extrabold text-[#145A42]">{accuracy}%</div>
+          </div>
+          <div className="bg-[#103B2E] text-white rounded-xl p-2">
+            <div className="text-[10px] text-emerald-100 font-semibold">Points</div>
+            <div className="text-sm sm:text-base font-extrabold text-[#D6AD55]">+{completedStats.correct * 10}</div>
           </div>
         </div>
 
         {/* Completion Certificate for Level 50 */}
         {isGrandLevel50 && passed && (
-          <div className="bg-gradient-to-br from-[#145A42] to-[#103B2E] text-white rounded-2xl p-5 border-2 border-[#D6AD55] space-y-2">
-            <Award className="w-8 h-8 text-[#D6AD55] mx-auto" />
-            <div className="text-xs uppercase tracking-widest text-[#D6AD55] font-bold">
-              Level 50 Completion Certificate
+          <div className="bg-gradient-to-br from-[#145A42] to-[#103B2E] text-white rounded-2xl p-3 border-2 border-[#D6AD55] space-y-1">
+            <div className="text-xs uppercase tracking-widest text-[#D6AD55] font-bold flex items-center justify-center gap-1">
+              <Award className="w-4 h-4" /> Level 50 Completion Certificate
             </div>
-            <div className="text-lg font-extrabold">{studentName || 'Student'}</div>
-            <div className="text-xs text-emerald-100">
-              Completed Qurani Qaidah Levels 01–50 (Takhti 1–19) • {completedStats.dateStr}
-            </div>
-            <div className="text-[11px] text-amber-200 pt-1">
-              Note: Yeh digital certificate qawaid ki pehchan ke liye hai; sahih Quranic Qirat aur Makharij ke liye qualified teacher ke saamne sunana zaroori hai.
+            <div className="text-sm font-extrabold">{studentName || 'Student'} • {completedStats.dateStr}</div>
+            <div className="text-[10px] text-amber-200">
+              Note: Sahih Qirat aur Makharij ke liye qualified teacher ke saamne sunana zaroori hai.
             </div>
           </div>
         )}
 
-        <div className="flex flex-col sm:flex-row gap-3">
+        <div className="flex flex-col sm:flex-row gap-2">
           {passed && !isGrandLevel50 && onNextLevel && (
             <button
               onClick={() => {
                 clearScreenResult(resultKey);
                 onNextLevel();
               }}
-              className="flex-1 inline-flex items-center justify-center gap-2.5 bg-gradient-to-r from-[#145A42] to-emerald-600 hover:from-[#103B2E] hover:to-[#145A42] text-white font-extrabold py-4 rounded-2xl shadow-xl ring-4 ring-[#D6AD55]/80 animate-next-wiggle"
+              className="flex-1 inline-flex items-center justify-center gap-2 bg-gradient-to-r from-[#145A42] to-emerald-600 hover:from-[#103B2E] hover:to-[#145A42] text-white font-extrabold py-2.5 px-3 rounded-xl shadow-lg ring-2 ring-[#D6AD55]/80 animate-next-wiggle text-xs sm:text-sm"
             >
-              <span className="animate-hand-point text-2xl" aria-hidden="true">👆</span>
-              <span className="text-base">Next Level (Level {String(level.levelNumber + 1).padStart(2, '0')})</span>
-              <ArrowRight className="w-5 h-5" />
+              <span className="animate-hand-point text-lg" aria-hidden="true">👆</span>
+              <span>Next Level (Level {String(level.levelNumber + 1).padStart(2, '0')})</span>
+              <ArrowRight className="w-4 h-4" />
             </button>
           )}
           <button
             onClick={handleRetry}
-            className="flex-1 inline-flex items-center justify-center gap-2 bg-[#E9F5EE] hover:bg-[#d7efe1] text-[#103B2E] border border-[#145A42]/20 font-bold py-3.5 rounded-xl"
+            className="flex-1 inline-flex items-center justify-center gap-1.5 bg-white hover:bg-[#E9F5EE] text-[#103B2E] border border-[#145A42]/25 font-bold py-2.5 px-3 rounded-xl text-xs sm:text-sm"
           >
-            <RotateCcw className="w-4 h-4" /> Play Again
+            <RotateCcw className="w-3.5 h-3.5" /> Play Again
           </button>
         </div>
 
@@ -174,7 +170,7 @@ export const GenericFinalTest: React.FC<GenericFinalTestProps> = ({
             clearScreenResult(resultKey);
             onBack();
           }}
-          className="text-xs font-bold text-slate-500 hover:text-[#145A42] underline"
+          className="text-xs font-bold text-slate-600 hover:text-[#145A42] underline"
         >
           Level Menu
         </button>

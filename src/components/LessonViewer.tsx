@@ -1122,21 +1122,25 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
       {stage === 3 && (
         <div className="card-3d-bevel bg-gradient-to-b from-[#FFFDF7] to-[#F4ECD8] text-[#103B2E] rounded-3xl border-2 border-[#D6AD55] p-4 sm:p-6 shadow-2xl space-y-5">
           {revCompleted ? (
-            <div className="text-center py-6 space-y-4">
-              <CheckCircle2 className="w-12 h-12 text-[#145A42] mx-auto" />
-              <h3 className="text-2xl font-extrabold text-[#103B2E]">
-                MashaAllah! Quick Revision Complete!
-              </h3>
-              <p className="text-sm text-slate-600">
-                Score: {revEngine.correctSoFar} / {revisionPool.length}
-              </p>
-              <div className="flex flex-col sm:flex-row justify-center gap-3 pt-2">
+            <div className="text-center py-2.5 space-y-2.5">
+              <div className="flex items-center justify-center gap-2">
+                <CheckCircle2 className="w-7 h-7 text-[#145A42] shrink-0" />
+                <div className="text-left">
+                  <h3 className="text-base sm:text-lg font-extrabold text-[#103B2E] leading-tight">
+                    MashaAllah! Revision Complete!
+                  </h3>
+                  <p className="text-xs font-bold text-[#145A42]">
+                    Score: {revEngine.correctSoFar} / {revisionPool.length}
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-col sm:flex-row justify-center gap-2 pt-1">
                 {onStartFirstGame && (
                   <button
                     onClick={onStartFirstGame}
-                    className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#145A42] hover:bg-[#103B2E] text-white font-extrabold text-sm shadow-lg ring-2 ring-[#D6AD55]"
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#145A42] hover:bg-[#103B2E] text-white font-extrabold text-xs sm:text-sm shadow-lg ring-2 ring-[#D6AD55]"
                   >
-                    <span className="animate-hand-point text-lg" aria-hidden="true">👆</span>
+                    <span className="animate-hand-point text-base" aria-hidden="true">👆</span>
                     <span>Next: Game 01 (Harf Dekho)</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
@@ -1146,7 +1150,7 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
                     setRevCompleted(false);
                     revEngine.resetEngine();
                   }}
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#E9F5EE] text-[#103B2E] border border-[#145A42]/20 font-bold text-sm"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-white text-[#103B2E] border border-[#145A42]/25 font-bold text-xs sm:text-sm"
                 >
                   <RotateCcw className="w-4 h-4" /> Play Again
                 </button>

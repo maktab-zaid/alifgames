@@ -135,86 +135,72 @@ export const FinalTest: React.FC<FinalTestProps> = ({
     const stars = passed ? 5 : 0;
 
     return (
-      <div className="max-w-xl mx-auto card-3d-bevel bg-gradient-to-b from-[#FFFDF7] to-[#F4ECD8] text-[#103B2E] rounded-3xl border-2 border-[#D6AD55] shadow-2xl p-5 md:p-7 text-center animate-pop space-y-4">
-        <div
-          className={`w-16 h-16 rounded-2xl mx-auto flex items-center justify-center ${
-            passed ? 'bg-[#E9F5EE] text-[#145A42]' : 'bg-amber-50 text-amber-700'
-          }`}
-        >
-          <Trophy className="w-8 h-8" />
+      <div className="max-w-lg mx-auto card-3d-bevel bg-gradient-to-b from-[#FFFDF7] to-[#F4ECD8] text-[#103B2E] rounded-3xl border-2 border-[#D6AD55] shadow-2xl p-4 sm:p-5 text-center animate-pop space-y-3">
+        <div className="flex items-center justify-center gap-2">
+          <span
+            className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+              passed ? 'bg-[#E9F5EE] text-[#145A42]' : 'bg-amber-50 text-amber-700'
+            }`}
+          >
+            <Trophy className="w-4 h-4" />
+          </span>
+          <div className="text-left">
+            <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#D6AD55] leading-none">
+              ALIF EXPLORER – FINAL CHALLENGE
+            </div>
+            <h2 className={`text-base sm:text-lg font-extrabold leading-tight ${passed ? 'text-[#103B2E]' : 'text-amber-900'}`}>
+              {passed ? 'Congratulations! Level 01 Complete' : 'Keep Practicing!'}
+            </h2>
+          </div>
         </div>
 
-        <span className="text-xs font-extrabold uppercase tracking-wider text-[#D6AD55]">
-          ALIF EXPLORER – FINAL CHALLENGE
-        </span>
-
-        {passed ? (
-          <>
-            <h2 className="text-2xl font-extrabold text-[#103B2E]">Congratulations!</h2>
-            <p className="text-sm font-semibold text-[#145A42]">
-              You have completed Level 01 – Alif Explorer.
-            </p>
-          </>
-        ) : (
-          <>
-            <h2 className="text-2xl font-extrabold text-amber-900">Keep Practicing!</h2>
-            <p className="text-sm font-semibold text-amber-800">
-              Abhi Thodi Aur Practice Ki Zaroorat Hai. Aap Dobara Koshish Kar Sakte Hain.
-            </p>
-          </>
-        )}
-
-        <div className="grid grid-cols-2 gap-3 text-left">
-          <div className="bg-[#F7F9F6] rounded-2xl p-3.5 border border-slate-200">
-            <div className="text-xs text-slate-500">Score</div>
-            <div className="text-xl font-extrabold text-[#103B2E]">
-              {completedStats.correct} / {questions.length}
+        <div className="grid grid-cols-3 gap-2 text-center">
+          <div className="bg-white/90 rounded-xl p-2 border border-slate-200">
+            <div className="text-[10px] text-slate-500 font-semibold">Score</div>
+            <div className="text-sm sm:text-base font-extrabold text-[#103B2E]">
+              {completedStats.correct}/{questions.length}
             </div>
           </div>
-          <div className="bg-[#F7F9F6] rounded-2xl p-3.5 border border-slate-200">
-            <div className="text-xs text-slate-500">Accuracy (50% Passing)</div>
-            <div className="text-xl font-extrabold text-[#145A42]">{accuracy}%</div>
+          <div className="bg-white/90 rounded-xl p-2 border border-slate-200">
+            <div className="text-[10px] text-slate-500 font-semibold">Accuracy (80%)</div>
+            <div className="text-sm sm:text-base font-extrabold text-[#145A42]">{accuracy}%</div>
           </div>
-          <div className="bg-[#F7F9F6] rounded-2xl p-3.5 border border-slate-200">
-            <div className="text-xs text-slate-500">Points Earned</div>
-            <div className="text-xl font-extrabold text-[#103B2E]">+{completedStats.correct * 10}</div>
-          </div>
-          <div className="bg-[#F7F9F6] rounded-2xl p-3.5 border border-slate-200">
-            <div className="text-xs text-slate-500">Stars & Date</div>
-            <div className="text-sm font-extrabold text-[#D6AD55]">
-              {stars} ⭐ • {completedStats.dateStr}
+          <div className="bg-[#103B2E] text-white rounded-xl p-2">
+            <div className="text-[10px] text-emerald-100 font-semibold">Earned</div>
+            <div className="text-sm sm:text-base font-extrabold text-[#D6AD55]">
+              {stars} ⭐ • +{completedStats.correct * 10}
             </div>
           </div>
         </div>
 
-        <div className={`border rounded-2xl p-3 flex items-center justify-center gap-2 text-xs font-bold ${
+        <div className={`border rounded-xl p-2 flex items-center justify-center gap-1.5 text-xs font-bold ${
           passed
             ? 'bg-[#E9F5EE] border-[#145A42]/30 text-[#145A42]'
-            : 'bg-slate-50 border-slate-200 text-slate-600'
+            : 'bg-white/80 border-slate-200 text-slate-600'
         }`}>
-          {!passed && <Lock className="w-4 h-4 text-slate-400" />}
-          <span>{passed ? 'Level 02 Unlocked! ✅' : '50%+ accuracy par Level 02 unlock ho jayega'}</span>
+          {!passed && <Lock className="w-3.5 h-3.5 text-slate-400" />}
+          <span>{passed ? 'Level 02 Unlocked! ✅' : '80%+ accuracy par Level 02 unlock hoga'}</span>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-3">
+        <div className="flex flex-col sm:flex-row gap-2">
           {passed && onNextLevel && (
             <button
               onClick={() => {
                 clearScreenResult('final_test_01');
                 onNextLevel();
               }}
-              className="flex-1 inline-flex items-center justify-center gap-2.5 bg-gradient-to-r from-[#145A42] to-emerald-600 hover:from-[#103B2E] hover:to-[#145A42] text-white font-extrabold py-4 rounded-2xl shadow-xl ring-4 ring-[#D6AD55]/80 animate-next-wiggle"
+              className="flex-1 inline-flex items-center justify-center gap-2 bg-gradient-to-r from-[#145A42] to-emerald-600 hover:from-[#103B2E] hover:to-[#145A42] text-white font-extrabold py-2.5 px-3 rounded-xl shadow-lg ring-2 ring-[#D6AD55]/80 animate-next-wiggle text-xs sm:text-sm"
             >
-              <span className="animate-hand-point text-2xl" aria-hidden="true">👆</span>
-              <span className="text-base">Next Level (Level 02)</span>
-              <ArrowRight className="w-5 h-5" />
+              <span className="animate-hand-point text-lg" aria-hidden="true">👆</span>
+              <span>Next Level (Level 02)</span>
+              <ArrowRight className="w-4 h-4" />
             </button>
           )}
           <button
             onClick={handleRetry}
-            className="flex-1 inline-flex items-center justify-center gap-2 bg-[#E9F5EE] hover:bg-[#d7efe1] text-[#103B2E] border border-[#145A42]/20 font-bold py-3.5 rounded-xl"
+            className="flex-1 inline-flex items-center justify-center gap-1.5 bg-white hover:bg-[#E9F5EE] text-[#103B2E] border border-[#145A42]/25 font-bold py-2.5 px-3 rounded-xl text-xs sm:text-sm"
           >
-            <RotateCcw className="w-4 h-4" /> Play Again
+            <RotateCcw className="w-3.5 h-3.5" /> Play Again
           </button>
         </div>
 
@@ -223,7 +209,7 @@ export const FinalTest: React.FC<FinalTestProps> = ({
             clearScreenResult('final_test_01');
             onBack();
           }}
-          className="text-xs font-bold text-slate-500 hover:text-[#145A42] underline"
+          className="text-xs font-bold text-slate-600 hover:text-[#145A42] underline"
         >
           Level Menu
         </button>
