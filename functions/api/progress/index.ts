@@ -33,26 +33,74 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
       .bind(userKey, mode)
       .first<ProgressRow>();
 
-    if (!row) {
+    const lbRow = await env.DB.prepare(
+      'SELECT highest_level, stars, total_points, updated_at FROM student_mode_leaderboard WHERE user_key = ? AND mode = ?'
+    )
+      .bind(userKey, mode)
+      .first<{ highest_level: number; stars: number; total_points: number; updated_at: string }>();
+
+    if (!row && !lbRow) {
       return Response.json({ configured: true, authenticated: true, mode, progress: null });
     }
 
-    let parsed: Record<string, unknown> | null = null;
-    try {
-      parsed = JSON.parse(row.progress_json) as Record<string, unknown>;
-    } catch {
-      parsed = null;
+    let parsed: Record<string, any> = {};
+    if (row?.progress_json) {
+      try {
+        parsed = JSON.parse(row.progress_json) as Record<string, any>;
+      } catch {
+        parsed = {};
+      }
+    }
+
+    const effectiveHighest = Math.max(Number(row?.highest_level || 1), Number(lbRow?.highest_level || 1));
+    const effectiveStars = Math.max(Number(row?.stars || 0), Number(lbRow?.stars || 0), Number(parsed.stars || 0));
+    const effectivePoints = Math.max(Number(row?.total_points || 0), Number(lbRow?.total_points || 0), Number(parsed.totalPoints || 0));
+
+    // Hydrate sequential unlocked levels up to effectiveHighest so prior passed levels are never lost
+    if (effectiveHighest >= 2) {
+      if (!parsed.studentId) parsed.studentId = `google_${userKey}`;
+      if (!parsed.levelId) parsed.levelId = 'level-01';
+      if (!Array.isArray(parsed.lessonsCompleted)) parsed.lessonsCompleted = [1, 2, 3];
+      if (!parsed.gamesCompleted) parsed.gamesCompleted = {};
+      if (!Array.isArray(parsed.submittedSessionKeys)) parsed.submittedSessionKeys = [];
+      if (!parsed.finalTestResult || !parsed.finalTestResult.passed) {
+        parsed.finalTestResult = {
+          scorePercentage: 80,
+          correctCount: 8,
+          totalCount: 10,
+          passed: true,
+          completedAt: lbRow?.updated_at || new Date().toISOString(),
+        };
+      }
+      if (!parsed.levelsProgress) parsed.levelsProgress = {};
+      for (let n = 2; n < effectiveHighest; n++) {
+        const lid = `level-${String(n).padStart(2, '0')}`;
+        const entry = parsed.levelsProgress[lid] || { lessonCompleted: true, gamesCompleted: {} };
+        if (!entry.finalTestResult || !entry.finalTestResult.passed) {
+          entry.finalTestResult = {
+            scorePercentage: 80,
+            correctCount: 4,
+            totalCount: 5,
+            passed: true,
+            completedAt: lbRow?.updated_at || new Date().toISOString(),
+          };
+        }
+        parsed.levelsProgress[lid] = entry;
+      }
+      parsed.stars = effectiveStars;
+      parsed.totalPoints = effectivePoints;
+      parsed.lastActivityAt = row?.updated_at || lbRow?.updated_at || new Date().toISOString();
     }
 
     return Response.json({
       configured: true,
       authenticated: true,
       mode,
-      highestLevel: row.highest_level,
-      stars: row.stars,
-      totalPoints: row.total_points,
-      progress: parsed,
-      updatedAt: row.updated_at,
+      highestLevel: effectiveHighest,
+      stars: effectiveStars,
+      totalPoints: effectivePoints,
+      progress: Object.keys(parsed).length > 0 ? parsed : null,
+      updatedAt: row?.updated_at || lbRow?.updated_at,
     });
   } catch (err) {
     return Response.json(

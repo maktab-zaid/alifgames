@@ -203,18 +203,19 @@ export function getStudentProgress(
     }
     if (raw) {
       const parsed = JSON.parse(raw) as StudentProgress;
-      // Enforce 80% passing integrity on final tests
+      // Enforce 80% passing on new records while preserving legacy already-passed (50%+) levels
       if (parsed.finalTestResult) {
-        parsed.finalTestResult.passed = parsed.finalTestResult.scorePercentage >= FINAL_TEST_PASS_PERCENT;
-        if (!parsed.finalTestResult.passed && parsed.completionStatus === 'completed') {
-          parsed.completionStatus = 'in_progress';
-        }
+        parsed.finalTestResult.passed =
+          Boolean(parsed.finalTestResult.passed) ||
+          parsed.finalTestResult.scorePercentage >= FINAL_TEST_PASS_PERCENT;
       }
       if (parsed.levelsProgress) {
         for (const key of Object.keys(parsed.levelsProgress)) {
           const entry = parsed.levelsProgress[key];
           if (entry?.finalTestResult) {
-            entry.finalTestResult.passed = entry.finalTestResult.scorePercentage >= FINAL_TEST_PASS_PERCENT;
+            entry.finalTestResult.passed =
+              Boolean(entry.finalTestResult.passed) ||
+              entry.finalTestResult.scorePercentage >= FINAL_TEST_PASS_PERCENT;
           }
         }
       }

@@ -345,7 +345,20 @@ export function App() {
           return res.user!.role === 'admin' ? { name: 'admin' } : { name: 'dashboard' };
         });
         if (res.user.role === 'student') {
-          setProgress(getStudentProgress(res.user.id));
+          const currentMode = getActiveLearningMode();
+          const localProg = getStudentProgress(res.user.id, currentMode);
+          setProgress(localProg);
+          void fetchServerModeProgress(currentMode).then((srv) => {
+            if (
+              srv &&
+              (getHighestUnlockedLevel(srv) > getHighestUnlockedLevel(localProg) ||
+                srv.stars > localProg.stars ||
+                srv.totalPoints > localProg.totalPoints)
+            ) {
+              saveStudentProgress(srv, currentMode);
+              setProgress(srv);
+            }
+          });
         }
       }
     });
@@ -433,7 +446,12 @@ export function App() {
       const localProg = getStudentProgress(loggedUser.id, activeMode);
       setProgress(localProg);
       void fetchServerModeProgress(activeMode).then((srv) => {
-        if (srv && (srv.stars > localProg.stars || srv.totalPoints > localProg.totalPoints)) {
+        if (
+          srv &&
+          (getHighestUnlockedLevel(srv) > getHighestUnlockedLevel(localProg) ||
+            srv.stars > localProg.stars ||
+            srv.totalPoints > localProg.totalPoints)
+        ) {
           saveStudentProgress(srv, activeMode);
           setProgress(srv);
         }
@@ -463,7 +481,12 @@ export function App() {
     setProgress(localProg);
     if (user && user.role !== 'admin') {
       void fetchServerModeProgress(mode).then((srv) => {
-        if (srv && (srv.stars > localProg.stars || srv.totalPoints > localProg.totalPoints)) {
+        if (
+          srv &&
+          (getHighestUnlockedLevel(srv) > getHighestUnlockedLevel(localProg) ||
+            srv.stars > localProg.stars ||
+            srv.totalPoints > localProg.totalPoints)
+        ) {
           saveStudentProgress(srv, mode);
           setProgress(srv);
         }
