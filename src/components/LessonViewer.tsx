@@ -91,10 +91,10 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
   const currentLesson = lessons.find((l) => l.stageNumber === stage);
   const currentLetter = activeLetters[letterIndex] || activeLetters[0];
 
-  // Sync 6-letter page with auto-loop index when not showing all
+  // Sync 4-letter page with auto-loop index when not showing all
   useEffect(() => {
     if (stage === 1 && isLoopingAll && !showAllLetters) {
-      setStage1Page(Math.floor(loopIdx / 6));
+      setStage1Page(Math.floor(loopIdx / 4));
     }
   }, [stage, isLoopingAll, loopIdx, showAllLetters]);
 
@@ -804,7 +804,12 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
                       <button
                         type="button"
                         disabled={stage1Page === 0}
-                        onClick={() => setStage1Page((p) => Math.max(0, p - 1))}
+                        onClick={() => {
+                          stopSpeech();
+                          const nextPage = Math.max(0, stage1Page - 1);
+                          setStage1Page(nextPage);
+                          if (isLoopingAll) setLoopIdx(nextPage * perPage);
+                        }}
                         className="text-xs font-extrabold bg-white border border-slate-300 px-3 py-1.5 rounded-xl disabled:opacity-40 text-[#103B2E]"
                       >
                         ◀ Prev
@@ -830,8 +835,11 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
                       <button
                         type="button"
                         onClick={() => {
+                          stopSpeech();
                           if (stage1Page < totalPages - 1) {
-                            setStage1Page((p) => p + 1);
+                            const nextPage = stage1Page + 1;
+                            setStage1Page(nextPage);
+                            if (isLoopingAll) setLoopIdx(nextPage * perPage);
                           } else {
                             setShowAllLetters(true);
                           }

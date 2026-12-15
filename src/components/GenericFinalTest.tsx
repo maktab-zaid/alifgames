@@ -202,6 +202,15 @@ export const GenericFinalTest: React.FC<GenericFinalTestProps> = ({
         </div>
 
         <div className="flex items-center gap-1.5">
+          {engine.isTimedOut && (
+            <button
+              type="button"
+              onClick={engine.retryQuestion}
+              className="text-xs font-extrabold bg-rose-600 hover:bg-rose-700 text-white px-3 py-1 rounded-full border border-rose-300 shadow-sm animate-bounce"
+            >
+              🔄 Retry
+            </button>
+          )}
           <span
             className={`text-xs font-extrabold px-2.5 py-1 rounded-full border ${
               engine.secondsLeft <= 5

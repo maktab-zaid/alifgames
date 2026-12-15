@@ -27,6 +27,7 @@ const STORE_NAME = 'audio_files';
 let cloudAudioCache: Record<string, CloudAudioRecord> = {};
 let cloudConfigured = false;
 let currentAudioElement: HTMLAudioElement | null = null;
+let activePlaybackToken = 0;
 const AUDIO_ALIAS_KEY = 'qq_audio_aliases_v1';
 const CUSTOM_PAGE_AUDIO_KEY = 'qq_custom_page_audio_v1';
 
@@ -289,8 +290,11 @@ export async function hasAudioForKey(itemKey: string): Promise<boolean> {
 }
 
 export function stopActiveAudio(): void {
+  activePlaybackToken += 1;
   if (currentAudioElement) {
     try {
+      currentAudioElement.onended = null;
+      currentAudioElement.onerror = null;
       currentAudioElement.pause();
       currentAudioElement.currentTime = 0;
     } catch {
@@ -323,7 +327,7 @@ export function resumeActiveAudio(): void {
 export async function playRecordedAudioByKey(
   itemKey: string,
   options: { volume?: number; muted?: boolean; onEnded?: () => void } = {}
-): Promise<{ played: boolean; reason?: 'muted' | 'not_uploaded' | 'error' }> {
+): Promise<{ played: boolean; reason?: 'muted' | 'not_uploaded' | 'error' | 'cancelled' }> {
   const { volume = 0.85, muted = false, onEnded } = options;
   if (muted || volume <= 0) {
     stopActiveAudio();
@@ -331,6 +335,7 @@ export async function playRecordedAudioByKey(
   }
 
   stopActiveAudio();
+  const myToken = activePlaybackToken;
 
   const baseResolvedKey = resolveAudioItemKey(itemKey);
   const modeKey = getModeAudioKey(baseResolvedKey, getActiveLearningMode());
@@ -346,6 +351,10 @@ export async function playRecordedAudioByKey(
     sourceUrl = await getUploadedAudioUrl(modeKey);
   }
 
+  if (myToken !== activePlaybackToken) {
+    return { played: false, reason: 'cancelled' };
+  }
+
   if (!sourceUrl) {
     return { played: false, reason: 'not_uploaded' };
   }
@@ -354,10 +363,19 @@ export async function playRecordedAudioByKey(
     const audio = new Audio(sourceUrl);
     audio.volume = Math.max(0, Math.min(1, volume));
     if (onEnded) {
-      audio.onended = () => onEnded();
+      audio.onended = () => {
+        if (myToken === activePlaybackToken) {
+          onEnded();
+        }
+      };
     }
     currentAudioElement = audio;
     await audio.play();
+    if (myToken !== activePlaybackToken) {
+      audio.onended = null;
+      audio.pause();
+      return { played: false, reason: 'cancelled' };
+    }
     return { played: true };
   } catch {
     return { played: false, reason: 'error' };
@@ -371,6 +389,6 @@ export function isOfficialAudioAvailable(letter: QaidahLetter): boolean {
 export async function playLetterAudio(
   letter: QaidahLetter,
   volume = 0.85
-): Promise<{ played: boolean; reason?: 'muted' | 'not_uploaded' | 'error' }> {
+): Promise<{ played: boolean; reason?: 'muted' | 'not_uploaded' | 'error' | 'cancelled' }> {
   return playRecordedAudioByKey(letter.id, { volume, muted: false });
 }

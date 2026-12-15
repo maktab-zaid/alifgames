@@ -185,7 +185,7 @@ export function useQuestionEngine({
     [clearPendingTimer, index, onFinish, sessionKey, totalQuestions]
   );
 
-  // 20-Second Per-Question Countdown (never resets on re-render or wrong answer)
+  // 20-Second Per-Question Countdown (stays on same question on timeout; never resets on re-render or wrong answer)
   useEffect(() => {
     if (!enableTimer || isTransitioning || feedback?.isCorrect || isTimedOut) return;
 
@@ -193,23 +193,16 @@ export function useQuestionEngine({
       const rem = computeRemainingSec(questionStartedAt);
       setSecondsLeft(rem);
       if (rem <= 0) {
+        clearPendingTimer();
         stopSpeech();
         setIsTimedOut(true);
-        setIsTransitioning(true);
-        const nextAnswers: Record<number, QuestionAnswerRecord> = {
-          ...answers,
-          [index]: answers[index] || { selectedValue: '__timeout__', isCorrect: false },
-        };
-        setAnswers(nextAnswers);
-        setRevealCorrect(true);
+        setIsTransitioning(false);
+        setRevealCorrect(false);
         setFeedback({
           isCorrect: false,
-          message: '⏱️ Time Up! (20s) Agla sawal khul raha hai...',
+          message: '⏱️ Time Up (20s)! Upar Retry button dabakar phir koshish karein.',
           selectedValue: '__timeout__',
         });
-        timerRef.current = window.setTimeout(() => {
-          advanceOrFinish(nextAnswers);
-        }, 1200);
       }
     };
 
@@ -223,14 +216,12 @@ export function useQuestionEngine({
     feedback?.isCorrect,
     isTimedOut,
     computeRemainingSec,
-    answers,
-    index,
-    advanceOrFinish,
+    clearPendingTimer,
   ]);
 
   const submitAnswer = useCallback(
     (selectedValue: string, isCorrect: boolean) => {
-      if (isTransitioning || isTimedOut) return;
+      if (isTransitioning || isTimedOut || answers[index]?.isCorrect) return;
       clearPendingTimer();
 
       if (isCorrect) {
@@ -348,6 +339,28 @@ export function useQuestionEngine({
     advanceOrFinish(answers);
   }, [advanceOrFinish, answers]);
 
+  const retryQuestion = useCallback(() => {
+    clearPendingTimer();
+    stopSpeech();
+    const now = Date.now();
+    setIsTimedOut(false);
+    setIsTransitioning(false);
+    setFeedback(null);
+    setRevealCorrect(false);
+    setAttempts((a) => a + 1);
+    setQuestionStartedAt(now);
+    setSecondsLeft(QUESTION_DURATION_SEC);
+    if (sessionKey && enableTimer) {
+      const guestId = getOrCreateVisitorId();
+      void fetch('/api/progress/timer', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionKey, questionIndex: index, guestId, reset: true }),
+      }).catch(() => {});
+    }
+  }, [clearPendingTimer, enableTimer, index, sessionKey]);
+
   const resetEngine = useCallback(() => {
     clearPendingTimer();
     stopSpeech();
@@ -356,6 +369,15 @@ export function useQuestionEngine({
         sessionStorage.removeItem(sessionKey);
       } catch {
         // ignore
+      }
+      if (enableTimer) {
+        const guestId = getOrCreateVisitorId();
+        void fetch('/api/progress/timer', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sessionKey, questionIndex: 0, guestId, reset: true }),
+        }).catch(() => {});
       }
     }
     setIndex(0);
@@ -368,7 +390,7 @@ export function useQuestionEngine({
     setQuestionStartedAt(Date.now());
     setSecondsLeft(QUESTION_DURATION_SEC);
     setCelebrationKey(0);
-  }, [clearPendingTimer, sessionKey]);
+  }, [clearPendingTimer, enableTimer, sessionKey]);
 
   const currentPreviousRecord = answers[index] || null;
   const correctSoFar = Object.values(answers).filter((a) => a.isCorrect).length;
@@ -388,6 +410,7 @@ export function useQuestionEngine({
     autoNextEnabled,
     setAutoNextEnabled,
     submitAnswer,
+    retryQuestion,
     goPrevious,
     goNextManual,
     resetEngine,
