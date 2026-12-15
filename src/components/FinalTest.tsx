@@ -117,7 +117,7 @@ export const FinalTest: React.FC<FinalTestProps> = ({
   useEffect(() => {
     if (!completedStats) {
       playTeachingAudioByKey('inst_final_test_01', { volume, muted });
-    } else if (Math.round((completedStats.correct / questions.length) * 100) >= 50) {
+    } else if (Math.round((completedStats.correct / questions.length) * 100) >= 80) {
       playTeachingAudioByKey('voice_alhamdulillah_next_level', { volume, muted });
     }
   }, [Boolean(completedStats), engine.index, seed]);
@@ -131,7 +131,7 @@ export const FinalTest: React.FC<FinalTestProps> = ({
 
   if (completedStats) {
     const accuracy = Math.round((completedStats.correct / questions.length) * 100);
-    const passed = accuracy >= 50;
+    const passed = accuracy >= 80;
     const stars = passed ? 5 : 0;
 
     return (

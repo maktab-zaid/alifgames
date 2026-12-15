@@ -1,4 +1,11 @@
-import { QaidahLetter, UserProfile } from '../types/qaidah';
+import { LearningMode, QaidahLetter, UserProfile } from '../types/qaidah';
+import { getActiveLearningMode } from './storageService';
+
+export function getModeAudioKey(itemKey: string, mode: LearningMode = 'kids'): string {
+  if (mode === 'standard') return `std__${itemKey}`;
+  if (mode === 'advanced') return `adv__${itemKey}`;
+  return itemKey;
+}
 
 export interface CloudAudioRecord {
   item_key: string;
@@ -322,17 +329,18 @@ export async function playRecordedAudioByKey(
 
   stopActiveAudio();
 
-  const resolvedKey = resolveAudioItemKey(itemKey);
+  const baseResolvedKey = resolveAudioItemKey(itemKey);
+  const modeKey = getModeAudioKey(baseResolvedKey, getActiveLearningMode());
 
-  // 1. Check Cloudflare R2 / D1 registry
+  // 1. Check Cloudflare R2 / D1 registry for the active learning mode
   let sourceUrl: string | null = null;
-  if (cloudAudioCache[resolvedKey]) {
-    sourceUrl = `/api/audio/${encodeURIComponent(resolvedKey)}?v=${encodeURIComponent(
-      cloudAudioCache[resolvedKey].updated_at
+  if (cloudAudioCache[modeKey]) {
+    sourceUrl = `/api/audio/${encodeURIComponent(modeKey)}?v=${encodeURIComponent(
+      cloudAudioCache[modeKey].updated_at
     )}`;
   } else {
     // 2. Check local IndexedDB fallback
-    sourceUrl = await getUploadedAudioUrl(resolvedKey);
+    sourceUrl = await getUploadedAudioUrl(modeKey);
   }
 
   if (!sourceUrl) {

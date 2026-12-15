@@ -1,16 +1,22 @@
+import { LearningMode, StudentProgress } from '../types/qaidah';
+
 export interface LeaderboardEntry {
   rank: number;
+  mode: LearningMode;
   displayName: string;
   avatarUrl: string;
   highestLevel: number;
   stars: number;
   totalPoints: number;
+  levelsCompleted: number;
+  completionPct: number;
   updatedAt: string;
   isMe: boolean;
 }
 
 export interface LeaderboardResponse {
   configured: boolean;
+  mode: LearningMode;
   entries: LeaderboardEntry[];
   myRank: number | null;
   myEntry: LeaderboardEntry | null;
@@ -18,12 +24,15 @@ export interface LeaderboardResponse {
   error?: string;
 }
 
-export async function fetchLeaderboard(): Promise<LeaderboardResponse> {
+export async function fetchLeaderboard(mode: LearningMode = 'kids'): Promise<LeaderboardResponse> {
   try {
-    const res = await fetch('/api/leaderboard', { credentials: 'include' });
+    const res = await fetch(`/api/leaderboard?mode=${encodeURIComponent(mode)}`, {
+      credentials: 'include',
+    });
     if (!res.ok) {
       return {
         configured: false,
+        mode,
         entries: [],
         myRank: null,
         myEntry: null,
@@ -35,6 +44,7 @@ export async function fetchLeaderboard(): Promise<LeaderboardResponse> {
   } catch (err) {
     return {
       configured: false,
+      mode,
       entries: [],
       myRank: null,
       myEntry: null,
@@ -45,9 +55,11 @@ export async function fetchLeaderboard(): Promise<LeaderboardResponse> {
 }
 
 export async function syncMyLeaderboardProgress(payload: {
+  mode: LearningMode;
   highestLevel: number;
   stars: number;
   totalPoints: number;
+  levelsCompleted?: number;
   displayName?: string;
 }): Promise<boolean> {
   try {
@@ -60,5 +72,80 @@ export async function syncMyLeaderboardProgress(payload: {
     return res.ok;
   } catch {
     return false;
+  }
+}
+
+export async function fetchServerModeProgress(
+  mode: LearningMode
+): Promise<StudentProgress | null> {
+  try {
+    const res = await fetch(`/api/progress?mode=${encodeURIComponent(mode)}`, {
+      credentials: 'include',
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      authenticated?: boolean;
+      progress?: StudentProgress | null;
+    };
+    return data.authenticated && data.progress ? data.progress : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function syncServerModeProgress(payload: {
+  mode: LearningMode;
+  highestLevel: number;
+  stars: number;
+  totalPoints: number;
+  levelsCompleted: number;
+  progress: StudentProgress;
+  attempt?: {
+    levelNumber: number;
+    activityId: string;
+    isFinalTest?: boolean;
+    correctCount: number;
+    totalCount: number;
+    starsEarned?: number;
+    pointsEarned?: number;
+    timeTakenMs?: number;
+  };
+}): Promise<boolean> {
+  try {
+    const res = await fetch('/api/progress', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        mode: payload.mode,
+        highestLevel: payload.highestLevel,
+        stars: payload.stars,
+        totalPoints: payload.totalPoints,
+        levelsCompleted: payload.levelsCompleted,
+        progressJson: payload.progress,
+        attempt: payload.attempt,
+      }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export function trackVisitorPageView(path: string): void {
+  try {
+    let vid = localStorage.getItem('qq_visitor_id');
+    if (!vid) {
+      vid = `v_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      localStorage.setItem('qq_visitor_id', vid);
+    }
+    void fetch('/api/analytics/visit', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ visitorId: vid, path }),
+    });
+  } catch {
+    // ignore
   }
 }

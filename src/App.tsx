@@ -14,6 +14,7 @@ import {
 import {
   fetchServerAuthSession,
   getAccessibilitySettings,
+  getActiveLearningMode,
   getAdminLevelRuleOverrides,
   getCurrentUser,
   getLevel01Lessons,
@@ -29,6 +30,8 @@ import {
   recordGenericActivityResult,
   recordGenericFinalTestResult,
   saveAccessibilitySettings,
+  saveActiveLearningMode,
+  saveStudentProgress,
   updateUserLearningMode,
 } from './services/storageService';
 import {
@@ -69,7 +72,12 @@ import { UniversalQuizGame } from './components/games/UniversalQuizGame';
 import { GenericFinalTest } from './components/GenericFinalTest';
 import { FooterCredit } from './components/FooterCredit';
 import { CertificateView } from './components/CertificateView';
-import { syncMyLeaderboardProgress } from './services/leaderboardService';
+import {
+  fetchServerModeProgress,
+  syncMyLeaderboardProgress,
+  syncServerModeProgress,
+  trackVisitorPageView,
+} from './services/leaderboardService';
 
 type ScreenState =
   | { name: 'welcome' }
@@ -124,6 +132,7 @@ function loadSavedScreen(existingUser: UserProfile | null): ScreenState {
 
 export function App() {
   const [user, setUser] = useState<UserProfile | null>(() => getCurrentUser());
+  const [activeMode, setActiveMode] = useState<LearningMode>(() => getActiveLearningMode());
   const [screen, setScreen] = useState<ScreenState>(() => loadSavedScreen(getCurrentUser()));
   const [language, setLanguage] = useState<AppLanguage>(() => getSavedLanguage());
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -133,7 +142,7 @@ export function App() {
     id: 'guest',
     fullName: 'Explorer',
     contact: '',
-    learningMode: 'kids',
+    learningMode: activeMode,
     preferredLanguage: 'Roman Urdu',
     role: 'student',
     isDemoAccount: false,
@@ -144,7 +153,7 @@ export function App() {
   const [lessons, setLessons] = useState<QaidahLesson[]>(() => getLevel01Lessons());
   const [questions, setQuestions] = useState<QaidahQuestion[]>(() => getLevel01Questions());
   const [progress, setProgress] = useState<StudentProgress>(() =>
-    getStudentProgress(getCurrentUser()?.id || 'guest')
+    getStudentProgress(getCurrentUser()?.id || 'guest', getActiveLearningMode())
   );
   const [a11y, setA11y] = useState<AccessibilitySettings>(() => getAccessibilitySettings());
   const [showA11y, setShowA11y] = useState(false);
@@ -324,6 +333,7 @@ export function App() {
   // Bootstrap: load Cloudflare R2/D1 audio registry + server-side Google OAuth session
   useEffect(() => {
     fetchCloudAudioRegistry();
+    trackVisitorPageView(window.location.pathname || '/');
     const params = new URLSearchParams(window.location.search);
     const err = params.get('auth_error');
     if (err) {
@@ -362,7 +372,7 @@ export function App() {
     ) {
       if (!isLevelUnlocked(progress, next.levelNumber)) {
         setRouteGuardMsg(
-          `Access Denied: Level ${String(next.levelNumber).padStart(2, '0')} is locked. Pass the previous level's Final Test with 50%+ to unlock.`
+          `Access Denied: Level ${String(next.levelNumber).padStart(2, '0')} is locked. Pass the previous level's Final Test with 80%+ to unlock.`
         );
         setScreen({ name: 'progress_map' });
         return;
@@ -405,24 +415,33 @@ export function App() {
     saveAccessibilitySettings(a11y);
   }, [a11y]);
 
-  // Step 3: Auto-sync logged-in student's stars & level to D1 Leaderboard
+  // Step 3 & 9: Auto-sync logged-in student's stars & level to mode-specific D1 Leaderboard
   useEffect(() => {
     if (!user || user.role === 'admin') return;
     const highestLvl = getHighestUnlockedLevel(progress);
     void syncMyLeaderboardProgress({
+      mode: activeMode,
       highestLevel: highestLvl,
       stars: progress.stars,
       totalPoints: progress.totalPoints,
+      levelsCompleted: Math.max(0, highestLvl - 1),
       displayName: user.fullName,
     });
-  }, [user, progress.stars, progress.totalPoints]);
+  }, [user, activeMode, progress.stars, progress.totalPoints]);
 
   const handleAuthSuccess = (loggedUser: UserProfile) => {
     setUser(loggedUser);
     if (loggedUser.role === 'admin') {
       setScreen({ name: 'admin' });
     } else {
-      setProgress(getStudentProgress(loggedUser.id));
+      const localProg = getStudentProgress(loggedUser.id, activeMode);
+      setProgress(localProg);
+      void fetchServerModeProgress(activeMode).then((srv) => {
+        if (srv && (srv.stars > localProg.stars || srv.totalPoints > localProg.totalPoints)) {
+          saveStudentProgress(srv, activeMode);
+          setProgress(srv);
+        }
+      });
       setScreen({ name: 'dashboard' });
     }
   };
@@ -435,25 +454,94 @@ export function App() {
     }
     await logoutServerAndLocal();
     setUser(null);
-    setProgress(getStudentProgress('guest'));
+    setProgress(getStudentProgress('guest', activeMode));
     setScreen({ name: 'welcome' });
   };
 
   const handleChangeMode = (mode: LearningMode) => {
+    saveActiveLearningMode(mode);
+    setActiveMode(mode);
     const updated = updateUserLearningMode(mode);
     if (updated) setUser(updated);
+    const localProg = getStudentProgress(effectiveUser.id, mode);
+    setProgress(localProg);
+    if (user && user.role !== 'admin') {
+      void fetchServerModeProgress(mode).then((srv) => {
+        if (srv && (srv.stars > localProg.stars || srv.totalPoints > localProg.totalPoints)) {
+          saveStudentProgress(srv, mode);
+          setProgress(srv);
+        }
+      });
+    }
+    if (
+      screen.name === 'lesson' ||
+      screen.name === 'generic_lesson' ||
+      screen.name === 'game' ||
+      screen.name === 'generic_game' ||
+      screen.name === 'final_test' ||
+      screen.name === 'generic_final_test'
+    ) {
+      setScreen({ name: 'welcome' });
+    }
+  };
+
+  const pushAttemptToServer = (
+    nextProg: StudentProgress,
+    attempt?: {
+      levelNumber: number;
+      activityId: string;
+      isFinalTest?: boolean;
+      correctCount: number;
+      totalCount: number;
+      starsEarned?: number;
+      pointsEarned?: number;
+    }
+  ) => {
+    if (!user || user.role === 'admin') return;
+    const highestLvl = getHighestUnlockedLevel(nextProg);
+    void syncServerModeProgress({
+      mode: activeMode,
+      highestLevel: highestLvl,
+      stars: nextProg.stars,
+      totalPoints: nextProg.totalPoints,
+      levelsCompleted: Math.max(0, highestLvl - 1),
+      progress: nextProg,
+      attempt,
+    });
   };
 
   const handleCompleteStage = (stage: 1 | 2 | 3) => {
-    setProgress(markLessonStageComplete(effectiveUser.id, stage));
+    const next = markLessonStageComplete(effectiveUser.id, stage, activeMode);
+    setProgress(next);
+    pushAttemptToServer(next);
   };
 
   const handleGameComplete = (result: GameResultPayload) => {
-    setProgress(recordGameResult(effectiveUser.id, result));
+    const next = recordGameResult(effectiveUser.id, result, activeMode);
+    setProgress(next);
+    pushAttemptToServer(next, {
+      levelNumber: 1,
+      activityId: result.gameId,
+      isFinalTest: false,
+      correctCount: result.correctAnswers,
+      totalCount: result.totalQuestions,
+      starsEarned: result.starsEarned,
+      pointsEarned: result.pointsEarned,
+    });
   };
 
   const handleFinalTestSubmit = (sessionKey: string, correct: number, total: number) => {
-    setProgress(recordFinalTestResult(effectiveUser.id, sessionKey, correct, total));
+    const next = recordFinalTestResult(effectiveUser.id, sessionKey, correct, total, activeMode);
+    setProgress(next);
+    pushAttemptToServer(next, {
+      levelNumber: 1,
+      activityId: 'level01_final_test',
+      isFinalTest: true,
+      correctCount: correct,
+      totalCount: total,
+      starsEarned: Math.round((correct / Math.max(1, total)) * 100) >= 80 ? 5 : 0,
+      pointsEarned: correct * 10,
+    });
   };
 
   const [appFullscreen, setAppFullscreen] = useState<boolean>(() => {
@@ -616,7 +704,7 @@ export function App() {
               const nextG = LEVEL01_GAME_ORDER.find((g) => !progress.gamesCompleted[g.id]);
               guardedSetScreen(nextG ? { name: 'game', gameId: nextG.id } : { name: 'final_test' });
             } else {
-              const lvl = getLevel02To20ByNumber(highestLvl);
+              const lvl = getLevel02To20ByNumber(highestLvl, activeMode);
               const doneMap = lvl ? progress.levelsProgress?.[lvl.id]?.gamesCompleted || {} : {};
               const nextAct = lvl?.activities.find((a) => !doneMap[a.id]);
               guardedSetScreen(
@@ -632,8 +720,10 @@ export function App() {
               progress={progress}
               highestLevel={highestLvl}
               language={language}
+              learningMode={activeMode}
               muted={a11y.muted}
               isFullscreen={appFullscreen || isBrowserFullscreen}
+              onSwitchMode={handleChangeMode}
               onToggleMute={() => setA11y((prev) => ({ ...prev, muted: !prev.muted }))}
               onToggleFullscreen={toggleAppFullscreen}
               onOpenSidebar={() => setSidebarOpen(true)}
@@ -680,7 +770,7 @@ export function App() {
               const nextG = LEVEL01_GAME_ORDER.find((g) => !progress.gamesCompleted[g.id]);
               guardedSetScreen(nextG ? { name: 'game', gameId: nextG.id } : { name: 'final_test' });
             } else {
-              const lvl = getLevel02To20ByNumber(highestLvl);
+              const lvl = getLevel02To20ByNumber(highestLvl, activeMode);
               const doneMap = lvl ? progress.levelsProgress?.[lvl.id]?.gamesCompleted || {} : {};
               const nextAct = lvl?.activities.find((a) => !doneMap[a.id]);
               guardedSetScreen(
@@ -706,6 +796,8 @@ export function App() {
               muted={a11y.muted}
               isFullscreen={appFullscreen || isBrowserFullscreen}
               activeTab={activeDockTab}
+              learningMode={activeMode}
+              onSwitchMode={handleChangeMode}
               dimBackground={
                 screen.name === 'lesson' ||
                 screen.name === 'generic_lesson' ||
@@ -753,6 +845,7 @@ export function App() {
                 screen.name === 'generic_level') && (
                 <MiniGames3DView
                   highestLevel={selectedMiniLevel}
+                  learningMode={activeMode}
                   progress={progress}
                   onStartLevel01Game={(gameId) => guardedSetScreen({ name: 'game', gameId })}
                   onStartGenericGame={(levelNumber, activityId) =>
@@ -770,6 +863,7 @@ export function App() {
               {(screen.name === 'progress_map' || screen.name === 'dashboard') && (
                 <ProgressMap3DView
                   highestLevel={highestLvl}
+                  learningMode={activeMode}
                   progress={progress}
                   onOpenLevel={(lvlNum) =>
                     guardedSetScreen(
@@ -795,6 +889,7 @@ export function App() {
               {(screen.name === 'rank_board' || screen.name === 'challenges_board') && (
                 <RankPreview3DView
                   mode={screen.name === 'rank_board' ? 'rank' : 'challenges'}
+                  learningMode={activeMode}
                   user={user}
                   progress={progress}
                   highestLevel={highestLvl}
@@ -821,6 +916,7 @@ export function App() {
                 <div className="max-w-3xl mx-auto py-1">
                   <CertificateView
                     user={user}
+                    learningMode={activeMode}
                     progress={progress}
                     onBack={() => guardedSetScreen({ name: 'rewards_vault' })}
                   />
@@ -952,18 +1048,22 @@ export function App() {
               )}
 
               {screen.name === 'generic_lesson' && (() => {
-                const lvl = getLevel02To20ByNumber(screen.levelNumber);
+                const lvl = getLevel02To20ByNumber(screen.levelNumber, activeMode);
                 if (!lvl) return null;
                 const overrides = getAdminLevelRuleOverrides();
                 return (
                   <div className="max-w-4xl mx-auto py-1">
                     <GenericLessonViewer
-                      key={`gles_${lvl.id}`}
+                      key={`gles_${lvl.id}_${activeMode}`}
                       level={lvl}
                       ruleOverride={overrides[lvl.id]}
                       volume={a11y.volume}
                       muted={a11y.muted}
-                      onCompleteLesson={() => setProgress(markGenericLessonComplete(effectiveUser.id, lvl.id))}
+                      onCompleteLesson={() => {
+                        const next = markGenericLessonComplete(effectiveUser.id, lvl.id, activeMode);
+                        setProgress(next);
+                        pushAttemptToServer(next);
+                      }}
                       onStartFirstGame={
                         lvl.activities[0]
                           ? () =>
@@ -981,7 +1081,7 @@ export function App() {
               })()}
 
               {screen.name === 'generic_game' && (() => {
-                const lvl = getLevel02To20ByNumber(screen.levelNumber);
+                const lvl = getLevel02To20ByNumber(screen.levelNumber, activeMode);
                 const actIdx = lvl ? lvl.activities.findIndex((a) => a.id === screen.activityId) : -1;
                 const act = actIdx >= 0 && lvl ? lvl.activities[actIdx] : undefined;
                 if (!lvl || !act) return null;
@@ -1009,19 +1109,28 @@ export function App() {
                             : { name: 'generic_final_test', levelNumber: lvl.levelNumber }
                         )
                       }
-                      onComplete={(sessionKey, correctCount, totalCount, starsEarned) =>
-                        setProgress(
-                          recordGenericActivityResult(
-                            effectiveUser.id,
-                            lvl.id,
-                            act.id,
-                            sessionKey,
-                            correctCount,
-                            totalCount,
-                            starsEarned
-                          )
-                        )
-                      }
+                      onComplete={(sessionKey, correctCount, totalCount, starsEarned) => {
+                        const next = recordGenericActivityResult(
+                          effectiveUser.id,
+                          lvl.id,
+                          act.id,
+                          sessionKey,
+                          correctCount,
+                          totalCount,
+                          starsEarned,
+                          activeMode
+                        );
+                        setProgress(next);
+                        pushAttemptToServer(next, {
+                          levelNumber: lvl.levelNumber,
+                          activityId: act.id,
+                          isFinalTest: false,
+                          correctCount,
+                          totalCount,
+                          starsEarned,
+                          pointsEarned: correctCount * 10,
+                        });
+                      }}
                       onBack={() => guardedSetScreen({ name: 'mini_games' })}
                     />
                   </div>
@@ -1029,19 +1138,19 @@ export function App() {
               })()}
 
               {screen.name === 'generic_final_test' && (() => {
-                const lvl = getLevel02To20ByNumber(screen.levelNumber);
+                const lvl = getLevel02To20ByNumber(screen.levelNumber, activeMode);
                 if (!lvl) return null;
                 return (
                   <div className="max-w-4xl mx-auto py-1">
                     <GenericFinalTest
-                      key={`gft_${lvl.id}`}
+                      key={`gft_${lvl.id}_${activeMode}`}
                       level={lvl}
                       studentName={effectiveUser.fullName}
                       volume={a11y.volume}
                       muted={a11y.muted}
                       reducedMotion={a11y.reducedMotion}
                       onNextLevel={
-                        lvl.levelNumber < 20 || (lvl.levelNumber === 20 && progress.stars >= 500)
+                        lvl.levelNumber < 50
                           ? () =>
                               guardedSetScreen({
                                 name: 'generic_level',
@@ -1049,11 +1158,26 @@ export function App() {
                               })
                           : undefined
                       }
-                      onSubmitTest={(sessionKey, correctCount, totalCount) =>
-                        setProgress(
-                          recordGenericFinalTestResult(effectiveUser.id, lvl.id, sessionKey, correctCount, totalCount)
-                        )
-                      }
+                      onSubmitTest={(sessionKey, correctCount, totalCount) => {
+                        const next = recordGenericFinalTestResult(
+                          effectiveUser.id,
+                          lvl.id,
+                          sessionKey,
+                          correctCount,
+                          totalCount,
+                          activeMode
+                        );
+                        setProgress(next);
+                        pushAttemptToServer(next, {
+                          levelNumber: lvl.levelNumber,
+                          activityId: `ft_${lvl.id}`,
+                          isFinalTest: true,
+                          correctCount,
+                          totalCount,
+                          starsEarned: Math.round((correctCount / Math.max(1, totalCount)) * 100) >= 80 ? 5 : 0,
+                          pointsEarned: correctCount * 10,
+                        });
+                      }}
                       onBack={() => guardedSetScreen({ name: 'progress_map' })}
                     />
                   </div>

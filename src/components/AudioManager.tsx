@@ -19,13 +19,14 @@ import {
   QUESTION_AUDIO_ITEMS,
   WORD_AUDIO_ITEMS,
 } from '../data/audioCatalog';
-import { UserProfile } from '../types/qaidah';
+import { LearningMode, UserProfile } from '../types/qaidah';
 import {
   CloudAudioRecord,
   CustomPageAudioRule,
   deleteAudioFromCloudOrLocal,
   fetchCloudAudioRegistry,
   getCustomPageAudioRules,
+  getModeAudioKey,
   getUploadedAudioUrl,
   saveCustomPageAudioRules,
   TargetAudioScreen,
@@ -37,6 +38,7 @@ interface AudioManagerProps {
 }
 
 export const AudioManager: React.FC<AudioManagerProps> = ({ user }) => {
+  const [audioMode, setAudioMode] = useState<LearningMode>('kids');
   const [section, setSection] = useState<'all' | 'letter' | 'lesson' | 'word' | 'instruction' | 'question' | 'custom'>('letter');
   const [modeGroup, setModeGroup] = useState<'all' | 'learn' | 'play' | 'app'>('all');
   const [levelFilter, setLevelFilter] = useState<'all' | number>('all');
@@ -64,8 +66,11 @@ export const AudioManager: React.FC<AudioManagerProps> = ({ user }) => {
       ...INSTRUCTION_AUDIO_ITEMS,
       ...QUESTION_AUDIO_ITEMS,
     ]) {
-      const url = await getUploadedAudioUrl(item.itemKey);
-      if (url) localMap[item.itemKey] = true;
+      for (const m of ['kids', 'standard', 'advanced'] as const) {
+        const mk = getModeAudioKey(item.itemKey, m);
+        const url = await getUploadedAudioUrl(mk);
+        if (url) localMap[mk] = true;
+      }
     }
     setLocalPresence(localMap);
   };
@@ -83,7 +88,10 @@ export const AudioManager: React.FC<AudioManagerProps> = ({ user }) => {
     subtitle: `Page: ${r.targetScreen}`,
   }));
 
-  const isItemReady = (key: string) => Boolean(cloudItems[key]) || Boolean(localPresence[key]);
+  const isItemReady = (key: string) => {
+    const mk = getModeAudioKey(key, audioMode);
+    return Boolean(cloudItems[mk]) || Boolean(localPresence[mk]);
+  };
   const allCatalogWithCustom = [...ALL_AUDIO_CATALOG_ITEMS, ...customCatalogItems];
 
   const getModeOfItem = (it: AudioCatalogItem): 'learn' | 'play' | 'app' => {
@@ -174,6 +182,33 @@ export const AudioManager: React.FC<AudioManagerProps> = ({ user }) => {
         >
           <RefreshCw className="w-3.5 h-3.5" /> Refresh List
         </button>
+      </div>
+
+      {/* 3 Independent Mode Audio Sections */}
+      <div className="bg-white rounded-2xl border border-[#D6AD55]/60 p-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="text-xs font-extrabold text-[#103B2E]">
+          Select Mode Audio Bank:
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {([
+            { id: 'kids', label: '🧒 Kids Mode Audio (Levels 01–50)' },
+            { id: 'standard', label: '📘 Standard Mode Audio (Levels 01–50)' },
+            { id: 'advanced', label: '🎓 Advanced Mode Audio (Levels 01–50)' },
+          ] as const).map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => setAudioMode(m.id)}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold border transition ${
+                audioMode === m.id
+                  ? 'bg-[#145A42] text-amber-200 border-[#145A42] shadow'
+                  : 'bg-[#F7F9F6] text-[#103B2E] border-slate-200 hover:border-[#D6AD55]'
+              }`}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {statusMsg && (
@@ -386,19 +421,22 @@ export const AudioManager: React.FC<AudioManagerProps> = ({ user }) => {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {items.map((item) => (
-            <AudioItemBox
-              key={item.itemKey}
-              user={user}
-              item={item}
-              cloudRecord={cloudItems[item.itemKey]}
-              hasLocal={Boolean(localPresence[item.itemKey])}
-              onSaved={(msg) => {
-                setStatusMsg(msg);
-                refreshRegistry();
-              }}
-            />
-          ))}
+          {items.map((item) => {
+            const effectiveKey = getModeAudioKey(item.itemKey, audioMode);
+            return (
+              <AudioItemBox
+                key={`${audioMode}_${item.itemKey}`}
+                user={user}
+                item={{ ...item, itemKey: effectiveKey }}
+                cloudRecord={cloudItems[effectiveKey]}
+                hasLocal={Boolean(localPresence[effectiveKey])}
+                onSaved={(msg) => {
+                  setStatusMsg(msg);
+                  refreshRegistry();
+                }}
+              />
+            );
+          })}
         </div>
       )}
     </div>

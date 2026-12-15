@@ -22,7 +22,7 @@ import {
   syncMyLeaderboardProgress,
 } from '../services/leaderboardService';
 import { isLevelUnlocked } from '../services/storageService';
-import { GameType, StudentProgress, UserProfile } from '../types/qaidah';
+import { GameType, LearningMode, StudentProgress, UserProfile } from '../types/qaidah';
 
 export const ComingSoon3DView: React.FC<{
   topic: 'quran' | 'islamic';
@@ -58,6 +58,7 @@ export const ComingSoon3DView: React.FC<{
 
 export const MiniGames3DView: React.FC<{
   highestLevel: number;
+  learningMode?: LearningMode;
   progress: StudentProgress;
   onStartLevel01Game: (gameId: GameType) => void;
   onStartGenericGame: (levelNumber: number, activityId: string) => void;
@@ -65,13 +66,14 @@ export const MiniGames3DView: React.FC<{
   onOpenAllLevels: () => void;
 }> = ({
   highestLevel,
+  learningMode = 'kids',
   progress,
   onStartLevel01Game,
   onStartGenericGame,
   onStartFinalTest,
   onOpenAllLevels,
 }) => {
-  const genericLvl = highestLevel >= 2 ? getLevel02To20ByNumber(highestLevel) : undefined;
+  const genericLvl = highestLevel >= 2 ? getLevel02To20ByNumber(highestLevel, learningMode) : undefined;
   const themes = [
     'from-sky-400 to-blue-600 border-b-blue-900',
     'from-amber-400 to-orange-600 border-b-orange-900',
@@ -164,7 +166,7 @@ export const MiniGames3DView: React.FC<{
                 Final Test • Level {String(highestLevel).padStart(2, '0')}
               </div>
               <div className="text-[10px] text-emerald-100">
-                50%+ score laayein aur agla level turant unlock karein!
+                80%+ score laayein aur agla level turant unlock karein!
               </div>
             </div>
           </div>
@@ -179,12 +181,13 @@ export const MiniGames3DView: React.FC<{
 
 export const ProgressMap3DView: React.FC<{
   highestLevel: number;
+  learningMode?: LearningMode;
   progress: StudentProgress;
   defaultAction?: 'play' | 'learn';
   onOpenLevel: (levelNumber: number) => void;
   onLearnLevel?: (levelNumber: number) => void;
-}> = ({ highestLevel, progress, defaultAction = 'play', onOpenLevel, onLearnLevel }) => {
-  const activeLevels = ALL_50_LEVELS.slice(0, 21);
+}> = ({ highestLevel, learningMode = 'kids', progress, defaultAction = 'play', onOpenLevel, onLearnLevel }) => {
+  const activeLevels = ALL_50_LEVELS;
   const [actionMode, setActionMode] = React.useState<'play' | 'learn'>(defaultAction);
   return (
     <div className="max-w-3xl w-full mx-auto card-3d-bevel bg-gradient-to-b from-[#fbf5e8] to-[#ede2c8] text-[#103B2E] border-2 border-[#D6AD55] rounded-3xl p-4 sm:p-5 space-y-3 animate-pop max-h-[76dvh] flex flex-col">
@@ -195,10 +198,10 @@ export const ProgressMap3DView: React.FC<{
           </div>
           <div>
             <h2 className="text-base sm:text-lg font-extrabold leading-tight">
-              Levels & Progress Map
+              Levels 01–50 ({learningMode.toUpperCase()})
             </h2>
             <p className="text-[11px] text-slate-600">
-              Current: <strong>Level {String(highestLevel).padStart(2, '0')}</strong> • {progress.stars} ⭐
+              Current: <strong>Level {String(highestLevel).padStart(2, '0')}</strong> • {progress.stars} ⭐ • 80% Test = Unlock
             </p>
           </div>
         </div>
@@ -378,12 +381,13 @@ export const Rewards3DView: React.FC<{
 
 export const RankPreview3DView: React.FC<{
   mode: 'rank' | 'challenges';
+  learningMode?: LearningMode;
   user: UserProfile | null;
   progress: StudentProgress;
   highestLevel: number;
   onOpenLogin: () => void;
   onPlayNow: () => void;
-}> = ({ mode, user, progress, highestLevel, onOpenLogin, onPlayNow }) => {
+}> = ({ mode, learningMode = 'kids', user, progress, highestLevel, onOpenLogin, onPlayNow }) => {
   const [board, setBoard] = useState<LeaderboardResponse | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -391,16 +395,18 @@ export const RankPreview3DView: React.FC<{
     setLoading(true);
     if (user) {
       await syncMyLeaderboardProgress({
+        mode: learningMode,
         highestLevel,
         stars: progress.stars,
         totalPoints: progress.totalPoints,
+        levelsCompleted: Math.max(0, highestLevel - 1),
         displayName: user.fullName,
       });
     }
-    const data = await fetchLeaderboard();
+    const data = await fetchLeaderboard(learningMode);
     setBoard(data);
     setLoading(false);
-  }, [user, highestLevel, progress.stars, progress.totalPoints]);
+  }, [user, learningMode, highestLevel, progress.stars, progress.totalPoints]);
 
   useEffect(() => {
     void loadBoard();
@@ -423,7 +429,9 @@ export const RankPreview3DView: React.FC<{
           </div>
           <div>
             <h2 className="text-base sm:text-lg font-extrabold leading-tight">
-              {mode === 'rank' ? 'Live Global Rank Board' : 'Live Competitor Challenges'}
+              {mode === 'rank'
+                ? `Live Global Rank (${learningMode.toUpperCase()})`
+                : `Live Challenges (${learningMode.toUpperCase()})`}
             </h2>
             <p className="text-[11px] text-slate-600">
               {myRank ? `Aapka Live Rank: #${myRank}` : 'Real Students Leaderboard (Cloudflare D1)'}
@@ -515,7 +523,7 @@ export const RankPreview3DView: React.FC<{
                       {entry.displayName} {entry.isMe ? '(Aap)' : ''}
                     </div>
                     <div className="text-[10px] text-slate-500">
-                      Level {String(entry.highestLevel).padStart(2, '0')} • {entry.totalPoints} pts
+                      Lvl {String(entry.highestLevel).padStart(2, '0')} ({entry.completionPct}%) • {entry.totalPoints} pts
                     </div>
                   </div>
                 </div>

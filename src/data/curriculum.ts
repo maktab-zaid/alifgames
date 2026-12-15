@@ -8,7 +8,7 @@ export const COURSE_METADATA = {
   totalLevels: 50,
 };
 
-const FOUNDATION_TITLES: Record<number, { title: string; takhti: number }> = {
+const LEVEL_TITLES: Record<number, { title: string; takhti: number }> = {
   1: { title: 'Alif Explorer – Hurufe Tahajji', takhti: 1 },
   2: { title: 'Harf Aur Huruf', takhti: 1 },
   3: { title: 'Hamza vs Alif', takhti: 1 },
@@ -29,51 +29,58 @@ const FOUNDATION_TITLES: Record<number, { title: string; takhti: number }> = {
   18: { title: 'Khadi Harkaat Master', takhti: 4 },
   19: { title: 'Huruf-e-Leen Master', takhti: 5 },
   20: { title: 'Grand Foundation Challenge', takhti: 5 },
+  // Takhti 6–10 (Levels 21–30)
+  21: { title: 'Takhti 1–5 Mastery Template', takhti: 6 },
+  22: { title: 'Tanvin – Do Zabar, Do Zer, Do Pesh', takhti: 6 },
+  23: { title: 'Tanvin Reading Practice', takhti: 6 },
+  24: { title: 'Tanvin wa Noon Sakin', takhti: 7 },
+  25: { title: 'Noon Sakin Joining Rule', takhti: 7 },
+  26: { title: 'Izhaar – Huroofe Halqi (6)', takhti: 8 },
+  27: { title: 'Izhaar Practice & Examples', takhti: 8 },
+  28: { title: 'Ikhfa – Huroofe Ikhfa (15)', takhti: 9 },
+  29: { title: 'Ikhfa Ghunna Practice', takhti: 9 },
+  30: { title: 'Sukun & Qalqala (5 Letters)', takhti: 10 },
+  // Takhti 11–15 (Levels 31–40)
+  31: { title: 'Tashdeed – Double Letter Power', takhti: 11 },
+  32: { title: 'Noon & Meem Mushaddad (Ghunna)', takhti: 11 },
+  33: { title: 'Raa Sakina – Pur & Bareek', takhti: 12 },
+  34: { title: 'Raa Mutaharrik & Mushaddad', takhti: 12 },
+  35: { title: 'Huroofe Qamri (14)', takhti: 13 },
+  36: { title: 'Huroofe Shamsi (14)', takhti: 13 },
+  37: { title: 'Lafz-e-Allah – Pur & Bareek', takhti: 14 },
+  38: { title: 'Waqf – Aayat & Stopping Rules', takhti: 15 },
+  39: { title: 'Waqf on Gol Taa & Do Zabar', takhti: 15 },
+  40: { title: 'Takhti 11–15 Mega Revision', takhti: 15 },
+  // Takhti 16–19 (Levels 41–50)
+  41: { title: 'Madde Muttasil (3 Alif)', takhti: 16 },
+  42: { title: 'Madde Munfasil (2 Alif)', takhti: 16 },
+  43: { title: 'Madde Laazim (5 Alif)', takhti: 16 },
+  44: { title: 'Meem Sakin – Izhaar-e-Shafwi', takhti: 17 },
+  45: { title: 'Meem Sakin – Ikhfa & Idghaam Shafwi', takhti: 17 },
+  46: { title: 'Iqlaab – Noon to Meem Rule', takhti: 18 },
+  47: { title: 'Idghaam Yarmalun – Overview', takhti: 19 },
+  48: { title: 'Idghaam Bila Ghunna (Raa & Laam)', takhti: 19 },
+  49: { title: 'Idghaam Ma’al Ghunna (Yaa, Noon, Meem, Waaw)', takhti: 19 },
+  50: { title: 'Grand Khatm-e-Qaidah Final Mastery', takhti: 19 },
 };
 
-function getTakhtiForLevel(levelNumber: number): { takhtiNumber: number; rangeLabel: string } {
-  if (levelNumber <= 20) {
-    const takhti = FOUNDATION_TITLES[levelNumber]?.takhti ?? 1;
-    return { takhtiNumber: takhti, rangeLabel: 'Takhti 1–5 (Level 01–20)' };
-  }
-  if (levelNumber <= 30) {
-    const takhti = 6 + Math.floor((levelNumber - 21) / 2);
-    return { takhtiNumber: takhti, rangeLabel: 'Takhti 6–10 (Level 21–30)' };
-  }
-  if (levelNumber <= 40) {
-    const takhti = 11 + Math.floor((levelNumber - 31) / 2);
-    return { takhtiNumber: takhti, rangeLabel: 'Takhti 11–15 (Level 31–40)' };
-  }
-  const takhti = Math.min(19, 16 + Math.floor((levelNumber - 41) / 3));
-  return { takhtiNumber: takhti, rangeLabel: 'Takhti 16–19 (Level 41–50)' };
+function getTakhtiRangeLabel(levelNumber: number): string {
+  if (levelNumber <= 20) return 'Takhti 1–5 (Level 01–20)';
+  if (levelNumber <= 30) return 'Takhti 6–10 (Level 21–30)';
+  if (levelNumber <= 40) return 'Takhti 11–15 (Level 31–40)';
+  return 'Takhti 16–19 (Level 41–50)';
 }
 
-/**
- * 50-Level Navigation Structure:
- * Levels 01–20 (Takhti 1–5) are part of the Foundation Course (unlocked progressively via 80% Final Test).
- * Levels 21–50 remain locked placeholders ("Coming Soon") without fabricated lessons.
- */
 export const ALL_50_LEVELS: LevelSummary[] = Array.from({ length: 50 }, (_, idx) => {
   const num = idx + 1;
-  const { takhtiNumber, rangeLabel } = getTakhtiForLevel(num);
-  if (num <= 20) {
-    return {
-      id: `level-${String(num).padStart(2, '0')}`,
-      levelNumber: num,
-      title: FOUNDATION_TITLES[num].title,
-      takhtiNumber,
-      takhtiRangeLabel: rangeLabel,
-      status: 'active',
-      passingPercentage: 50,
-    };
-  }
+  const info = LEVEL_TITLES[num] || { title: `Level ${String(num).padStart(2, '0')}`, takhti: 19 };
   return {
     id: `level-${String(num).padStart(2, '0')}`,
     levelNumber: num,
-    title: `Level ${String(num).padStart(2, '0')} – Coming Soon`,
-    takhtiNumber,
-    takhtiRangeLabel: rangeLabel,
-    status: 'locked',
-    passingPercentage: 50,
+    title: info.title,
+    takhtiNumber: info.takhti,
+    takhtiRangeLabel: getTakhtiRangeLabel(num),
+    status: 'active',
+    passingPercentage: 80,
   };
 });

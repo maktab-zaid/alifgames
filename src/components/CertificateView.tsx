@@ -2,17 +2,19 @@ import React, { useRef, useState } from 'react';
 import { ArrowLeft, Award, Download, Heart, Pencil, Printer, Star, Trophy } from 'lucide-react';
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
-import { StudentProgress, UserProfile } from '../types/qaidah';
+import { LearningMode, StudentProgress, UserProfile } from '../types/qaidah';
 import { SupportModal } from './SupportModal';
 
 interface CertificateViewProps {
   user: UserProfile;
+  learningMode?: LearningMode;
   progress: StudentProgress;
   onBack: () => void;
 }
 
 export const CertificateView: React.FC<CertificateViewProps> = ({
   user,
+  learningMode = 'kids',
   progress,
   onBack,
 }) => {
@@ -23,12 +25,18 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
 
   const completedLevelNumbers: number[] = [];
   if (progress.finalTestResult?.passed) completedLevelNumbers.push(1);
-  for (let n = 2; n <= 21; n++) {
+  for (let n = 2; n <= 50; n++) {
     const id = `level-${String(n).padStart(2, '0')}`;
     if (progress.levelsProgress?.[id]?.finalTestResult?.passed) {
       completedLevelNumbers.push(n);
     }
   }
+  const modeLabel =
+    learningMode === 'advanced'
+      ? 'Advanced Mode'
+      : learningMode === 'standard'
+      ? 'Standard Mode'
+      : 'Kids Mode';
 
   const displayName = editableName.trim() || 'Student';
   const today = new Date().toLocaleDateString();
@@ -140,7 +148,7 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
             <p className="text-xs sm:text-base text-slate-700 max-w-2xl mx-auto leading-relaxed">
               For dedication, effort, and earning{' '}
               <strong className="text-[#145A42]">{progress.stars} Stars ⭐</strong> in the{' '}
-              <strong>Qaidah Perfect – Interactive Qurani Qaidah</strong> learning program.
+              <strong>Qaidah Perfect – {modeLabel} (Levels 01–50)</strong> learning program.
             </p>
 
             <div className="grid grid-cols-3 gap-3 sm:gap-4 max-w-2xl mx-auto pt-1">
@@ -150,7 +158,7 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
                 </div>
                 <div className="text-base sm:text-xl font-extrabold text-[#103B2E] mt-1">
                   {completedLevelNumbers.length > 0
-                    ? `${completedLevelNumbers.length} / 21`
+                    ? `${completedLevelNumbers.length} / 50`
                     : 'Level 01'}
                 </div>
                 {completedLevelNumbers.length > 0 && (

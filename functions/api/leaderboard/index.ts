@@ -1,35 +1,16 @@
 import { Env, getAuthenticatedSession } from '../_lib/auth';
+import { ensurePlatformTables, normalizeMode } from '../_lib/db';
 
 interface LeaderboardRow {
   user_key: string;
+  mode: string;
   display_name: string;
   avatar_url: string;
   highest_level: number;
   stars: number;
   total_points: number;
+  levels_completed: number;
   updated_at: string;
-}
-
-async function ensureLeaderboardTable(db: D1Database): Promise<void> {
-  await db
-    .prepare(
-      `CREATE TABLE IF NOT EXISTS student_leaderboard (
-        user_key TEXT PRIMARY KEY,
-        display_name TEXT NOT NULL,
-        avatar_url TEXT NOT NULL DEFAULT '',
-        highest_level INTEGER NOT NULL DEFAULT 1,
-        stars INTEGER NOT NULL DEFAULT 0,
-        total_points INTEGER NOT NULL DEFAULT 0,
-        updated_at TEXT NOT NULL
-      )`
-    )
-    .run();
-  await db
-    .prepare(
-      `CREATE INDEX IF NOT EXISTS idx_leaderboard_rank
-       ON student_leaderboard(stars DESC, total_points DESC, highest_level DESC)`
-    )
-    .run();
 }
 
 function sanitizeDisplayName(name: string, email: string): string {
@@ -43,6 +24,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   if (!env.DB) {
     return Response.json({
       configured: false,
+      mode: 'kids',
       entries: [],
       myRank: null,
       myEntry: null,
@@ -52,25 +34,33 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   }
 
   try {
-    await ensureLeaderboardTable(env.DB);
+    await ensurePlatformTables(env.DB);
+    const url = new URL(request.url);
+    const mode = normalizeMode(url.searchParams.get('mode'));
     const session = await getAuthenticatedSession(request, env);
     const myKey = session?.email ? session.email.trim().toLowerCase() : null;
 
     const { results } = await env.DB.prepare(
-      `SELECT user_key, display_name, avatar_url, highest_level, stars, total_points, updated_at
-       FROM student_leaderboard
+      `SELECT user_key, mode, display_name, avatar_url, highest_level, stars, total_points, levels_completed, updated_at
+       FROM student_mode_leaderboard
+       WHERE mode = ? AND (stars > 0 OR total_points > 0)
        ORDER BY stars DESC, total_points DESC, highest_level DESC, updated_at ASC
        LIMIT 50`
-    ).all<LeaderboardRow>();
+    )
+      .bind(mode)
+      .all<LeaderboardRow>();
 
     const rows = results || [];
     const entries = rows.map((row, idx) => ({
       rank: idx + 1,
+      mode: row.mode,
       displayName: row.display_name,
       avatarUrl: row.avatar_url || '',
       highestLevel: Number(row.highest_level || 1),
       stars: Number(row.stars || 0),
       totalPoints: Number(row.total_points || 0),
+      levelsCompleted: Number(row.levels_completed || 0),
+      completionPct: Math.min(100, Math.round((Number(row.levels_completed || 0) / 50) * 100)),
       updatedAt: row.updated_at,
       isMe: Boolean(myKey && row.user_key === myKey),
     }));
@@ -82,6 +72,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
 
     return Response.json({
       configured: true,
+      mode,
       entries,
       myRank,
       myEntry,
@@ -91,6 +82,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     return Response.json(
       {
         configured: true,
+        mode: 'kids',
         entries: [],
         myRank: null,
         myEntry: null,
@@ -113,37 +105,43 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   }
 
   try {
-    await ensureLeaderboardTable(env.DB);
+    await ensurePlatformTables(env.DB);
     const body = (await request.json().catch(() => ({}))) as {
+      mode?: string;
       highestLevel?: number;
       stars?: number;
       totalPoints?: number;
+      levelsCompleted?: number;
       displayName?: string;
     };
 
     const userKey = session.email.trim().toLowerCase();
+    const mode = normalizeMode(body.mode);
     const displayName = sanitizeDisplayName(body.displayName || session.name, session.email);
     const avatarUrl = (session.picture || '').slice(0, 300);
     const highestLevel = Math.max(1, Math.min(50, Math.floor(Number(body.highestLevel || 1))));
     const stars = Math.max(0, Math.min(100000, Math.floor(Number(body.stars || 0))));
     const totalPoints = Math.max(0, Math.min(1000000, Math.floor(Number(body.totalPoints || 0))));
+    const levelsCompleted = Math.max(0, Math.min(50, Math.floor(Number(body.levelsCompleted ?? highestLevel - 1))));
     const now = new Date().toISOString();
 
     await env.DB.prepare(
-      `INSERT INTO student_leaderboard (user_key, display_name, avatar_url, highest_level, stars, total_points, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(user_key) DO UPDATE SET
+      `INSERT INTO student_mode_leaderboard
+       (user_key, mode, display_name, avatar_url, highest_level, stars, total_points, levels_completed, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(user_key, mode) DO UPDATE SET
          display_name = excluded.display_name,
-         avatar_url = CASE WHEN excluded.avatar_url != '' THEN excluded.avatar_url ELSE student_leaderboard.avatar_url END,
-         highest_level = MAX(student_leaderboard.highest_level, excluded.highest_level),
-         stars = MAX(student_leaderboard.stars, excluded.stars),
-         total_points = MAX(student_leaderboard.total_points, excluded.total_points),
+         avatar_url = CASE WHEN excluded.avatar_url != '' THEN excluded.avatar_url ELSE student_mode_leaderboard.avatar_url END,
+         highest_level = MAX(student_mode_leaderboard.highest_level, excluded.highest_level),
+         stars = MAX(student_mode_leaderboard.stars, excluded.stars),
+         total_points = MAX(student_mode_leaderboard.total_points, excluded.total_points),
+         levels_completed = MAX(student_mode_leaderboard.levels_completed, excluded.levels_completed),
          updated_at = excluded.updated_at`
     )
-      .bind(userKey, displayName, avatarUrl, highestLevel, stars, totalPoints, now)
+      .bind(userKey, mode, displayName, avatarUrl, highestLevel, stars, totalPoints, levelsCompleted, now)
       .run();
 
-    return Response.json({ ok: true });
+    return Response.json({ ok: true, mode });
   } catch (err) {
     return Response.json(
       { ok: false, error: err instanceof Error ? err.message : 'Failed to sync leaderboard' },

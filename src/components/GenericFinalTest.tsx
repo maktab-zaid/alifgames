@@ -64,8 +64,8 @@ export const GenericFinalTest: React.FC<GenericFinalTestProps> = ({
 
   useEffect(() => {
     if (completedStats) {
-      const passed = Math.round((completedStats.correct / questions.length) * 100) >= 50;
-      if (passed && level.levelNumber < 20) {
+      const passed = Math.round((completedStats.correct / questions.length) * 100) >= 80;
+      if (passed && level.levelNumber < 50) {
         playTeachingAudioByKey('voice_alhamdulillah_next_level', { volume, muted });
       }
     } else if (current) {
@@ -82,8 +82,8 @@ export const GenericFinalTest: React.FC<GenericFinalTestProps> = ({
 
   if (completedStats) {
     const accuracy = Math.round((completedStats.correct / questions.length) * 100);
-    const passed = accuracy >= 50;
-    const isGrandLevel20 = level.levelNumber === 20;
+    const passed = accuracy >= 80;
+    const isGrandLevel50 = level.levelNumber === 50;
 
     return (
       <div className="max-w-xl mx-auto card-3d-bevel bg-gradient-to-b from-[#FFFDF7] to-[#F4ECD8] text-[#103B2E] rounded-3xl border-2 border-[#D6AD55] shadow-2xl p-5 md:p-7 text-center animate-pop space-y-4">
@@ -103,8 +103,8 @@ export const GenericFinalTest: React.FC<GenericFinalTestProps> = ({
           <>
             <h2 className="text-2xl font-extrabold text-[#103B2E]">MashaAllah! Congratulations!</h2>
             <p className="text-sm font-semibold text-[#145A42]">
-              {isGrandLevel20
-                ? 'Aapne QURANI QAIDAH Foundation Course (Levels 01–20, Takhti 1–5) mukammal kar liya hai!'
+              {isGrandLevel50
+                ? 'Aapne QURANI QAIDAH Complete Course (Levels 01–50, Takhti 1–19) mukammal kar liya hai!'
                 : `Aapne Level ${String(level.levelNumber).padStart(2, '0')} pass kar liya hai. Agla Level ab unlock ho gaya hai!`}
             </p>
           </>
@@ -112,7 +112,7 @@ export const GenericFinalTest: React.FC<GenericFinalTestProps> = ({
           <>
             <h2 className="text-2xl font-extrabold text-amber-900">Keep Practicing!</h2>
             <p className="text-sm font-semibold text-amber-800">
-              Abhi Thodi Aur Practice Ki Zaroorat Hai. Pass karne ke liye 50% zaroori hai.
+              Abhi Thodi Aur Practice Ki Zaroorat Hai. Pass karne ke liye 80% zaroori hai.
             </p>
           </>
         )}
@@ -125,30 +125,30 @@ export const GenericFinalTest: React.FC<GenericFinalTestProps> = ({
             </div>
           </div>
           <div className="bg-[#F7F9F6] rounded-2xl p-3.5 border border-slate-200">
-            <div className="text-xs text-slate-500">Accuracy (50% Passing)</div>
+            <div className="text-xs text-slate-500">Accuracy (80% Passing)</div>
             <div className="text-xl font-extrabold text-[#145A42]">{accuracy}%</div>
           </div>
         </div>
 
-        {/* Foundation Completion Certificate for Level 20 */}
-        {isGrandLevel20 && passed && (
+        {/* Completion Certificate for Level 50 */}
+        {isGrandLevel50 && passed && (
           <div className="bg-gradient-to-br from-[#145A42] to-[#103B2E] text-white rounded-2xl p-5 border-2 border-[#D6AD55] space-y-2">
             <Award className="w-8 h-8 text-[#D6AD55] mx-auto" />
             <div className="text-xs uppercase tracking-widest text-[#D6AD55] font-bold">
-              Foundation Completion Certificate
+              Level 50 Completion Certificate
             </div>
             <div className="text-lg font-extrabold">{studentName || 'Student'}</div>
             <div className="text-xs text-emerald-100">
-              Completed Qurani Qaidah Foundation Levels 01–20 (Takhti 1–5) • {completedStats.dateStr}
+              Completed Qurani Qaidah Levels 01–50 (Takhti 1–19) • {completedStats.dateStr}
             </div>
             <div className="text-[11px] text-amber-200 pt-1">
-              Note: Yeh digital certificate buniyadi pehchan ke liye hai; sahih Quranic Qirat ke liye qualified Qaidah teacher ke saamne padhna zaroori hai.
+              Note: Yeh digital certificate qawaid ki pehchan ke liye hai; sahih Quranic Qirat aur Makharij ke liye qualified teacher ke saamne sunana zaroori hai.
             </div>
           </div>
         )}
 
         <div className="flex flex-col sm:flex-row gap-3">
-          {passed && !isGrandLevel20 && onNextLevel && (
+          {passed && !isGrandLevel50 && onNextLevel && (
             <button
               onClick={() => {
                 clearScreenResult(resultKey);

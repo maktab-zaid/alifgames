@@ -14,7 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { AppLanguage, UI_STRINGS } from '../data/i18n';
-import { StudentProgress, UserProfile } from '../types/qaidah';
+import { LearningMode, StudentProgress, UserProfile } from '../types/qaidah';
 
 export type DockTab = 'home' | 'learn' | 'play' | 'rank' | 'rewards';
 
@@ -28,6 +28,8 @@ interface GameWorldShellProps {
   activeTab?: DockTab;
   showDock?: boolean;
   dimBackground?: boolean;
+  learningMode?: LearningMode;
+  onSwitchMode?: (mode: LearningMode) => void;
   onToggleMute: () => void;
   onToggleFullscreen: () => void;
   onOpenSidebar: () => void;
@@ -52,6 +54,8 @@ export const GameWorldShell: React.FC<GameWorldShellProps> = ({
   activeTab = 'home',
   showDock = true,
   dimBackground = false,
+  learningMode = 'kids',
+  onSwitchMode,
   onToggleMute,
   onToggleFullscreen,
   onOpenSidebar,
@@ -66,6 +70,29 @@ export const GameWorldShell: React.FC<GameWorldShellProps> = ({
   const t = UI_STRINGS[language];
   const isRtl = language === 'ur' || language === 'ar';
   const lvlPct = Math.min(100, Math.round((highestLevel / 50) * 100));
+
+  const [showModeModal, setShowModeModal] = useState(false);
+  const modeMeta: Record<LearningMode, { label: string; badge: string; desc: string; grad: string }> = {
+    kids: {
+      label: 'Kids Mode',
+      badge: '🧒 Kids',
+      desc: 'Level 01–50 • Easy lessons, short quizzes & fun rewards',
+      grad: 'from-amber-400 to-orange-500 border-amber-200',
+    },
+    standard: {
+      label: 'Standard Mode',
+      badge: '📘 Standard',
+      desc: 'Level 01–50 • Medium depth, 1.5x questions & reading practice',
+      grad: 'from-sky-400 to-blue-600 border-sky-200',
+    },
+    advanced: {
+      label: 'Advanced Mode',
+      badge: '🎓 Advanced',
+      desc: 'Level 01–50 • Ages 10–12+ • Detailed rules & Arabic application',
+      grad: 'from-purple-500 to-indigo-700 border-purple-200',
+    },
+  };
+  const currentModeInfo = modeMeta[learningMode];
 
   const [showFsGuide, setShowFsGuide] = useState<boolean>(() => {
     try {
@@ -147,6 +174,19 @@ export const GameWorldShell: React.FC<GameWorldShellProps> = ({
         </button>
 
         <div className="relative flex items-center gap-1 sm:gap-1.5">
+          {/* Prominent Learning Mode Switcher Button */}
+          {onSwitchMode && (
+            <button
+              type="button"
+              onClick={() => setShowModeModal(true)}
+              className={`btn-3d inline-flex items-center gap-1 bg-gradient-to-b ${currentModeInfo.grad} border border-b-black/40 rounded-full px-2.5 py-1 text-[10px] sm:text-[11px] font-extrabold text-white shadow`}
+              title="Switch Learning Mode (Kids / Standard / Advanced)"
+            >
+              <span>{currentModeInfo.badge}</span>
+              <span className="text-[9px] opacity-90">▾</span>
+            </button>
+          )}
+
           {/* Stars & Points Pills */}
           <span className="inline-flex items-center gap-1 bg-black/45 border border-[#D6AD55]/60 rounded-full px-2 py-1 text-[11px] font-extrabold text-amber-200 shadow">
             <Star className="w-3 h-3 fill-current text-[#D6AD55]" /> {progress.stars}
@@ -234,6 +274,70 @@ export const GameWorldShell: React.FC<GameWorldShellProps> = ({
       <main className="relative z-10 flex-1 min-h-0 w-full max-w-4xl mx-auto px-2.5 sm:px-4 py-2 overflow-y-auto flex flex-col">
         {children}
       </main>
+
+      {/* 3-Mode Learning Selector Modal */}
+      {showModeModal && onSwitchMode && (
+        <div
+          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setShowModeModal(false)}
+        >
+          <div
+            className="max-w-md w-full card-3d-bevel bg-gradient-to-b from-[#FFFDF7] to-[#F4ECD8] text-[#103B2E] border-2 border-[#D6AD55] rounded-3xl p-5 space-y-3 shadow-2xl animate-pop"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-base sm:text-lg font-extrabold">Select Learning Mode</h3>
+                <p className="text-[11px] text-slate-600">
+                  Har mode ka apna independent Level 01–50 progress, audio &amp; rank hota hai.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowModeModal(false)}
+                className="w-7 h-7 rounded-full bg-slate-200 hover:bg-slate-300 flex items-center justify-center"
+                aria-label="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="space-y-2.5">
+              {(['kids', 'standard', 'advanced'] as const).map((m) => {
+                const info = modeMeta[m];
+                const active = learningMode === m;
+                return (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => {
+                      setShowModeModal(false);
+                      if (m !== learningMode) onSwitchMode(m);
+                    }}
+                    className={`w-full text-left rounded-2xl p-3.5 border-2 transition flex items-center justify-between gap-3 ${
+                      active
+                        ? 'bg-emerald-50 border-[#145A42] ring-2 ring-[#D6AD55]'
+                        : 'bg-white border-slate-200 hover:border-[#D6AD55]'
+                    }`}
+                  >
+                    <div>
+                      <div className="text-sm font-extrabold text-[#103B2E] flex items-center gap-2">
+                        <span>{info.label}</span>
+                        {active && (
+                          <span className="text-[10px] bg-[#145A42] text-white px-2 py-0.5 rounded-full">
+                            Active
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[11px] text-slate-600 mt-0.5">{info.desc}</div>
+                    </div>
+                    <span className="text-lg shrink-0">{info.badge.split(' ')[0]}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Sticky Golden-Pill Bottom 5-Tab 3D Game Dock */}
       {showDock && (

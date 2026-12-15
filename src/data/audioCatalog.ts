@@ -42,6 +42,14 @@ export const LESSON_AUDIO_ITEMS: AudioCatalogItem[] = [
   { itemKey: 'lesson_khadi_harkaat', category: 'lesson', levelNumber: 18, arabicText: 'بٰ بٖ بٗ', title: 'Khadi Harkaat', subtitle: 'Level 18' },
   { itemKey: 'lesson_huruf_e_leen', category: 'lesson', levelNumber: 19, arabicText: 'بَيْ بَوْ', title: 'Huruf-e-Leen', subtitle: 'Level 19' },
   { itemKey: 'lesson_grand_challenge', category: 'lesson', levelNumber: 20, arabicText: '١–٢٠', title: 'Grand Foundation Challenge', subtitle: 'Level 20' },
+  ...LEVELS_02_TO_20.filter((l) => l.levelNumber >= 21).map((l) => ({
+    itemKey: `lesson_${l.id.replace('-', '_')}`,
+    category: 'lesson' as const,
+    levelNumber: l.levelNumber,
+    arabicText: l.examples[0]?.arabic || `L${l.levelNumber}`,
+    title: l.title,
+    subtitle: `Level ${String(l.levelNumber).padStart(2, '0')} • Takhti ${l.takhtiNumber}`,
+  })),
 ];
 
 export const WORD_AUDIO_ITEMS: AudioCatalogItem[] = [

@@ -24,7 +24,28 @@ const KEYS = {
   QUESTIONS: 'qq_admin_questions_l01',
   LEVEL_RULES_OVERRIDES: 'qq_admin_level_rules',
   A11Y: 'qq_accessibility',
+  ACTIVE_MODE: 'qq_active_learning_mode',
 };
+
+export const FINAL_TEST_PASS_PERCENT = 80;
+
+export function getActiveLearningMode(): LearningMode {
+  try {
+    const raw = localStorage.getItem(KEYS.ACTIVE_MODE);
+    if (raw === 'kids' || raw === 'standard' || raw === 'advanced') return raw;
+  } catch {
+    // ignore
+  }
+  return 'kids';
+}
+
+export function saveActiveLearningMode(mode: LearningMode): void {
+  try {
+    localStorage.setItem(KEYS.ACTIVE_MODE, mode);
+  } catch {
+    // ignore
+  }
+}
 
 // Server-side Google OAuth session check (never stores admin secrets in frontend)
 export async function fetchServerAuthSession(): Promise<{
@@ -165,14 +186,26 @@ export function getAllUsersMap(): Record<string, UserProfile> {
   }
 }
 
-export function getStudentProgress(studentId: string): StudentProgress {
+export function getStudentProgress(
+  studentId: string,
+  mode: LearningMode = getActiveLearningMode()
+): StudentProgress {
+  const modeKey = `${KEYS.PROGRESS_PREFIX}${studentId}_${mode}`;
   try {
-    const raw = localStorage.getItem(KEYS.PROGRESS_PREFIX + studentId);
+    let raw = localStorage.getItem(modeKey);
+    // Safe one-time migration of legacy Kids progress without losing any student data
+    if (!raw && mode === 'kids') {
+      const legacyRaw = localStorage.getItem(KEYS.PROGRESS_PREFIX + studentId);
+      if (legacyRaw) {
+        localStorage.setItem(modeKey, legacyRaw);
+        raw = legacyRaw;
+      }
+    }
     if (raw) {
       const parsed = JSON.parse(raw) as StudentProgress;
-      // Enforce 50% passing integrity even on cached localStorage records
+      // Enforce 80% passing integrity on final tests
       if (parsed.finalTestResult) {
-        parsed.finalTestResult.passed = parsed.finalTestResult.scorePercentage >= 50;
+        parsed.finalTestResult.passed = parsed.finalTestResult.scorePercentage >= FINAL_TEST_PASS_PERCENT;
         if (!parsed.finalTestResult.passed && parsed.completionStatus === 'completed') {
           parsed.completionStatus = 'in_progress';
         }
@@ -181,7 +214,7 @@ export function getStudentProgress(studentId: string): StudentProgress {
         for (const key of Object.keys(parsed.levelsProgress)) {
           const entry = parsed.levelsProgress[key];
           if (entry?.finalTestResult) {
-            entry.finalTestResult.passed = entry.finalTestResult.scorePercentage >= 50;
+            entry.finalTestResult.passed = entry.finalTestResult.scorePercentage >= FINAL_TEST_PASS_PERCENT;
           }
         }
       }
@@ -203,13 +236,20 @@ export function getStudentProgress(studentId: string): StudentProgress {
   };
 }
 
-export function saveStudentProgress(progress: StudentProgress): void {
+export function saveStudentProgress(
+  progress: StudentProgress,
+  mode: LearningMode = getActiveLearningMode()
+): void {
   progress.lastActivityAt = new Date().toISOString();
-  localStorage.setItem(KEYS.PROGRESS_PREFIX + progress.studentId, JSON.stringify(progress));
+  localStorage.setItem(`${KEYS.PROGRESS_PREFIX}${progress.studentId}_${mode}`, JSON.stringify(progress));
 }
 
-export function markLessonStageComplete(studentId: string, stageNumber: number): StudentProgress {
-  const progress = getStudentProgress(studentId);
+export function markLessonStageComplete(
+  studentId: string,
+  stageNumber: number,
+  mode: LearningMode = getActiveLearningMode()
+): StudentProgress {
+  const progress = getStudentProgress(studentId, mode);
   if (!progress.lessonsCompleted.includes(stageNumber)) {
     progress.lessonsCompleted = [...progress.lessonsCompleted, stageNumber].sort((a, b) => a - b);
     progress.totalPoints += 15;
@@ -217,7 +257,7 @@ export function markLessonStageComplete(studentId: string, stageNumber: number):
   if (progress.completionStatus === 'not_started') {
     progress.completionStatus = 'in_progress';
   }
-  saveStudentProgress(progress);
+  saveStudentProgress(progress, mode);
   return progress;
 }
 
@@ -225,8 +265,12 @@ export function markLessonStageComplete(studentId: string, stageNumber: number):
  * Idempotent score submission:
  * Prevents duplicate score submissions when a result screen is refreshed.
  */
-export function recordGameResult(studentId: string, result: GameResultPayload): StudentProgress {
-  const progress = getStudentProgress(studentId);
+export function recordGameResult(
+  studentId: string,
+  result: GameResultPayload,
+  mode: LearningMode = getActiveLearningMode()
+): StudentProgress {
+  const progress = getStudentProgress(studentId, mode);
   if (progress.submittedSessionKeys.includes(result.sessionKey)) {
     return progress;
   }
@@ -250,7 +294,7 @@ export function recordGameResult(studentId: string, result: GameResultPayload): 
   if (progress.completionStatus === 'not_started') {
     progress.completionStatus = 'in_progress';
   }
-  saveStudentProgress(progress);
+  saveStudentProgress(progress, mode);
   return progress;
 }
 
@@ -258,16 +302,17 @@ export function recordFinalTestResult(
   studentId: string,
   sessionKey: string,
   correctCount: number,
-  totalCount: number
+  totalCount: number,
+  mode: LearningMode = getActiveLearningMode()
 ): StudentProgress {
-  const progress = getStudentProgress(studentId);
+  const progress = getStudentProgress(studentId, mode);
   if (progress.submittedSessionKeys.includes(sessionKey)) {
     return progress;
   }
   progress.submittedSessionKeys = [...progress.submittedSessionKeys, sessionKey];
 
   const pct = Math.round((correctCount / totalCount) * 100);
-  const passed = pct >= 50;
+  const passed = pct >= FINAL_TEST_PASS_PERCENT;
   const bonusPoints = correctCount * 10;
 
   progress.totalPoints += bonusPoints;
@@ -283,7 +328,7 @@ export function recordFinalTestResult(
     completedAt: new Date().toISOString(),
   };
   progress.completionStatus = passed ? 'completed' : 'in_progress';
-  saveStudentProgress(progress);
+  saveStudentProgress(progress, mode);
   return progress;
 }
 
@@ -369,14 +414,10 @@ export function saveLevel01Questions(requester: UserProfile | null, questions: Q
 
 export function isLevelUnlocked(progress: StudentProgress, levelNumber: number): boolean {
   if (levelNumber <= 1) return true;
-  if (levelNumber === 21) {
-    return isLevelUnlocked(progress, 20) && Boolean(progress.levelsProgress?.['level-20']?.finalTestResult?.passed) && progress.stars >= 500;
-  }
-  if (levelNumber > 21) return false;
-  // Strict sequential rule: Level 01 must be passed first
+  if (levelNumber > 50) return false;
+  // Strict sequential rule: Level 01 must be passed (>= 80%) first
   if (!progress.finalTestResult?.passed) return false;
   if (levelNumber === 2) return true;
-  // Every intermediate level from 02 up to (levelNumber - 1) must be passed sequentially
   for (let n = 2; n < levelNumber; n++) {
     const prevId = `level-${String(n).padStart(2, '0')}`;
     if (!progress.levelsProgress?.[prevId]?.finalTestResult?.passed) {
@@ -388,12 +429,9 @@ export function isLevelUnlocked(progress: StudentProgress, levelNumber: number):
 
 export function getHighestUnlockedLevel(progress: StudentProgress): number {
   let highest = 1;
-  for (let n = 2; n <= 20; n++) {
+  for (let n = 2; n <= 50; n++) {
     if (isLevelUnlocked(progress, n)) highest = n;
     else break;
-  }
-  if (isLevelUnlocked(progress, 21)) {
-    highest = 21;
   }
   return highest;
 }
@@ -423,8 +461,12 @@ export function clearScreenResult(key: string): void {
   }
 }
 
-export function markGenericLessonComplete(studentId: string, levelId: string): StudentProgress {
-  const progress = getStudentProgress(studentId);
+export function markGenericLessonComplete(
+  studentId: string,
+  levelId: string,
+  mode: LearningMode = getActiveLearningMode()
+): StudentProgress {
+  const progress = getStudentProgress(studentId, mode);
   const map = { ...(progress.levelsProgress || {}) };
   const entry = map[levelId] || { lessonCompleted: false, gamesCompleted: {} };
   if (!entry.lessonCompleted) {
@@ -433,7 +475,7 @@ export function markGenericLessonComplete(studentId: string, levelId: string): S
   }
   map[levelId] = entry;
   progress.levelsProgress = map;
-  saveStudentProgress(progress);
+  saveStudentProgress(progress, mode);
   return progress;
 }
 
@@ -444,9 +486,10 @@ export function recordGenericActivityResult(
   sessionKey: string,
   correctCount: number,
   totalCount: number,
-  starsEarned: number
+  starsEarned: number,
+  mode: LearningMode = getActiveLearningMode()
 ): StudentProgress {
-  const progress = getStudentProgress(studentId);
+  const progress = getStudentProgress(studentId, mode);
   if (progress.submittedSessionKeys.includes(sessionKey)) {
     return progress;
   }
@@ -474,7 +517,7 @@ export function recordGenericActivityResult(
   };
   map[levelId] = entry;
   progress.levelsProgress = map;
-  saveStudentProgress(progress);
+  saveStudentProgress(progress, mode);
   return progress;
 }
 
@@ -483,16 +526,17 @@ export function recordGenericFinalTestResult(
   levelId: string,
   sessionKey: string,
   correctCount: number,
-  totalCount: number
+  totalCount: number,
+  mode: LearningMode = getActiveLearningMode()
 ): StudentProgress {
-  const progress = getStudentProgress(studentId);
+  const progress = getStudentProgress(studentId, mode);
   if (progress.submittedSessionKeys.includes(sessionKey)) {
     return progress;
   }
   progress.submittedSessionKeys = [...progress.submittedSessionKeys, sessionKey];
 
   const pct = Math.round((correctCount / Math.max(1, totalCount)) * 100);
-  const passed = pct >= 50;
+  const passed = pct >= FINAL_TEST_PASS_PERCENT;
   progress.totalPoints += correctCount * 10;
 
   const map = { ...(progress.levelsProgress || {}) };
@@ -509,7 +553,7 @@ export function recordGenericFinalTestResult(
   };
   map[levelId] = entry;
   progress.levelsProgress = map;
-  saveStudentProgress(progress);
+  saveStudentProgress(progress, mode);
   return progress;
 }
 

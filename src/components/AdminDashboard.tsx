@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   BookOpen,
   HelpCircle,
@@ -49,6 +49,28 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [ruleOverrides, setRuleOverrides] = useState<Record<string, string>>(() =>
     getAdminLevelRuleOverrides()
   );
+  const [cloudAnalytics, setCloudAnalytics] = useState<{
+    visitors: { totalVisits: number; uniqueVisitors: number; todayVisits: number; monthVisits: number; returningVisitors: number };
+    students: {
+      totalRegistered: number;
+      byMode: Array<{ mode: string; students: number; total_stars: number; avg_level: number }>;
+      recentActivity: Array<{ display_name: string; mode: string; highest_level: number; stars: number; total_points: number; levels_completed: number; updated_at: string }>;
+    };
+    curriculum: {
+      difficultActivities: Array<{ mode: string; level_number: number; activity_id: string; attempts: number; avg_score: number }>;
+      uploadedAudioAssets: number;
+    };
+  } | null>(null);
+
+  useEffect(() => {
+    if (tab !== 'students') return;
+    fetch('/api/analytics/admin', { credentials: 'include' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.ok) setCloudAnalytics(data);
+      })
+      .catch(() => {});
+  }, [tab]);
 
   // Question creation state
   const [newQText, setNewQText] = useState('Is Harf Ko Pehchano');
@@ -339,6 +361,90 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         }
         return (
           <div className="space-y-6">
+            {cloudAnalytics && (
+              <div className="bg-white rounded-3xl border border-slate-200 p-6 space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-extrabold text-[#103B2E]">
+                    Cloudflare D1 Live Platform Analytics (Real Collected Data)
+                  </h3>
+                  <span className="text-xs font-bold bg-[#E9F5EE] text-[#145A42] px-3 py-1 rounded-full">
+                    Uploaded Audios: {cloudAnalytics.curriculum.uploadedAudioAssets}
+                  </span>
+                </div>
+
+                {/* Visitor Analytics */}
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                  {[
+                    { label: 'Total Visits', val: cloudAnalytics.visitors.totalVisits },
+                    { label: 'Unique Visitors', val: cloudAnalytics.visitors.uniqueVisitors },
+                    { label: 'Today Visits', val: cloudAnalytics.visitors.todayVisits },
+                    { label: 'Monthly Visits', val: cloudAnalytics.visitors.monthVisits },
+                    { label: 'Returning Visitors', val: cloudAnalytics.visitors.returningVisitors },
+                  ].map((s) => (
+                    <div key={s.label} className="bg-[#F7F9F6] rounded-2xl p-3 border border-slate-200">
+                      <div className="text-[11px] font-bold text-slate-500">{s.label}</div>
+                      <div className="text-xl font-extrabold text-[#103B2E] mt-0.5">{s.val}</div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Mode-Wise Student Counts */}
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                  <div className="bg-emerald-50 rounded-2xl p-3 border border-emerald-200">
+                    <div className="text-[11px] font-bold text-emerald-800">Active Registered Students</div>
+                    <div className="text-xl font-extrabold text-[#103B2E] mt-0.5">
+                      {cloudAnalytics.students.totalRegistered}
+                    </div>
+                  </div>
+                  {(['kids', 'standard', 'advanced'] as const).map((m) => {
+                    const row = cloudAnalytics.students.byMode.find((r) => r.mode === m);
+                    return (
+                      <div key={m} className="bg-white rounded-2xl p-3 border border-slate-200">
+                        <div className="text-[11px] font-bold text-slate-500 uppercase">{m} Mode</div>
+                        <div className="text-sm font-extrabold text-[#103B2E] mt-0.5">
+                          {row ? `${row.students} students • Avg Lvl ${Math.round(row.avg_level)}` : '0 students'}
+                        </div>
+                        <div className="text-[11px] text-amber-700 font-bold">
+                          {row ? `${row.total_stars} ⭐ earned` : '0 ⭐'}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Difficult Questions / Activities */}
+                {cloudAnalytics.curriculum.difficultActivities.length > 0 && (
+                  <div className="overflow-x-auto">
+                    <h4 className="text-xs font-extrabold text-slate-600 uppercase mb-2">
+                      Curriculum Difficulty (Lowest Avg Score Activities)
+                    </h4>
+                    <table className="w-full text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-slate-200 text-slate-500">
+                          <th className="py-1.5">Mode</th>
+                          <th className="py-1.5">Level</th>
+                          <th className="py-1.5">Activity</th>
+                          <th className="py-1.5">Attempts</th>
+                          <th className="py-1.5">Avg Score</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {cloudAnalytics.curriculum.difficultActivities.map((d, idx) => (
+                          <tr key={`${d.mode}_${d.level_number}_${d.activity_id}_${idx}`}>
+                            <td className="py-2 capitalize font-bold">{d.mode}</td>
+                            <td className="py-2">Level {String(d.level_number).padStart(2, '0')}</td>
+                            <td className="py-2 font-mono text-[11px]">{d.activity_id}</td>
+                            <td className="py-2">{d.attempts}</td>
+                            <td className="py-2 font-bold text-amber-700">{d.avg_score}%</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            )}
+
             <div className="bg-white rounded-3xl border border-slate-200 p-6 overflow-x-auto">
               <h3 className="font-extrabold text-[#103B2E] mb-4">
                 Visitor &amp; Playtime Analytics ({visitorSessions.length} Sessions)

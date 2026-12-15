@@ -117,7 +117,7 @@ export interface LevelCurriculum {
   id: string;
   levelNumber: number;
   title: string;
-  takhtiNumber: 1 | 2 | 3 | 4 | 5;
+  takhtiNumber: number;
   topic: string;
   objectives: string[];
   ruleText: string;

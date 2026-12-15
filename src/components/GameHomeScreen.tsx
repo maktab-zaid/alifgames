@@ -9,7 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import { AppLanguage, UI_STRINGS } from '../data/i18n';
-import { StudentProgress, UserProfile } from '../types/qaidah';
+import { LearningMode, StudentProgress, UserProfile } from '../types/qaidah';
 import { GameWorldShell } from './GameWorldShell';
 
 interface GameHomeScreenProps {
@@ -17,8 +17,10 @@ interface GameHomeScreenProps {
   progress: StudentProgress;
   highestLevel: number;
   language: AppLanguage;
+  learningMode: LearningMode;
   muted: boolean;
   isFullscreen: boolean;
+  onSwitchMode: (mode: LearningMode) => void;
   onToggleMute: () => void;
   onToggleFullscreen: () => void;
   onOpenSidebar: () => void;
@@ -39,8 +41,10 @@ export const GameHomeScreen: React.FC<GameHomeScreenProps> = ({
   progress,
   highestLevel,
   language,
+  learningMode,
   muted,
   isFullscreen,
+  onSwitchMode,
   onToggleMute,
   onToggleFullscreen,
   onOpenSidebar,
@@ -147,6 +151,8 @@ export const GameHomeScreen: React.FC<GameHomeScreenProps> = ({
       muted={muted}
       isFullscreen={isFullscreen}
       activeTab="home"
+      learningMode={learningMode}
+      onSwitchMode={onSwitchMode}
       onToggleMute={onToggleMute}
       onToggleFullscreen={onToggleFullscreen}
       onOpenSidebar={onOpenSidebar}
