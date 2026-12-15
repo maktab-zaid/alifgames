@@ -97,10 +97,24 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     const mode = normalizeMode(body.mode);
     const now = new Date().toISOString();
 
-    // Server-side validation of attempt & 80% pass rule
+    // Server-side validation of attempt, sequential level unlock & 80% pass rule
     let attemptPassed: boolean | null = null;
     if (body.attempt) {
       const lvl = Math.max(1, Math.min(50, Math.floor(Number(body.attempt.levelNumber || 1))));
+      if (lvl > 1) {
+        const existingProg = await env.DB.prepare(
+          'SELECT highest_level FROM student_mode_progress WHERE user_key = ? AND mode = ?'
+        )
+          .bind(userKey, mode)
+          .first<{ highest_level: number }>();
+        const allowedMax = Math.max(1, Number(existingProg?.highest_level || 1));
+        if (lvl > allowedMax) {
+          return Response.json(
+            { ok: false, error: `Level ${lvl} is locked. Pass previous level Final Test with 80%+ first.` },
+            { status: 403 }
+          );
+        }
+      }
       const total = Math.max(1, Math.min(200, Math.floor(Number(body.attempt.totalCount || 1))));
       const correct = Math.max(0, Math.min(total, Math.floor(Number(body.attempt.correctCount || 0))));
       const pct = Math.round((correct / total) * 100);

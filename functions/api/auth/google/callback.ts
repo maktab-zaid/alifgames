@@ -4,6 +4,7 @@ import {
   parseCookies,
   signSessionToken,
 } from '../../_lib/auth';
+import { ensurePlatformTables } from '../../_lib/db';
 
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const url = new URL(request.url);
@@ -91,12 +92,27 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     Boolean(env.ADMIN_EMAIL) &&
     profile.email.toLowerCase() === env.ADMIN_EMAIL!.trim().toLowerCase();
 
+  const role = isAdmin ? 'admin' : 'student';
+
+  if (env.DB) {
+    try {
+      await ensurePlatformTables(env.DB);
+      await env.DB.prepare(
+        'INSERT INTO student_login_logs (user_key, display_name, role, logged_in_at) VALUES (?, ?, ?, ?)'
+      )
+        .bind(profile.email.toLowerCase(), profile.name || 'Student', role, new Date().toISOString())
+        .run();
+    } catch {
+      // non-blocking login log
+    }
+  }
+
   const sessionToken = await signSessionToken(
     {
       email: profile.email,
       name: profile.name || 'Student',
       picture: profile.picture,
-      role: isAdmin ? 'admin' : 'student',
+      role,
       exp: Date.now() + 1000 * 60 * 60 * 24 * 7,
     },
     env.SESSION_SECRET

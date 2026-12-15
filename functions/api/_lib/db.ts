@@ -73,6 +73,28 @@ export async function ensurePlatformTables(db: D1Database): Promise<void> {
         created_at TEXT NOT NULL
       )`
     ),
+    db.prepare(
+      `CREATE TABLE IF NOT EXISTS student_achievements (
+        user_key TEXT NOT NULL,
+        mode TEXT NOT NULL CHECK (mode IN ('kids', 'standard', 'advanced')),
+        achievement_id TEXT NOT NULL,
+        progress_pct INTEGER NOT NULL DEFAULT 0,
+        earned_at TEXT,
+        teacher_verified INTEGER NOT NULL DEFAULT 0,
+        verified_by TEXT NOT NULL DEFAULT '',
+        updated_at TEXT NOT NULL,
+        PRIMARY KEY (user_key, mode, achievement_id)
+      )`
+    ),
+    db.prepare(
+      `CREATE TABLE IF NOT EXISTS student_login_logs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_key TEXT NOT NULL,
+        display_name TEXT NOT NULL,
+        role TEXT NOT NULL DEFAULT 'student',
+        logged_in_at TEXT NOT NULL
+      )`
+    ),
   ]);
 
   // Safe one-way migration of any legacy student_leaderboard rows into kids mode

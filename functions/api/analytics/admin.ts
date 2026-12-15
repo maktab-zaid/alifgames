@@ -35,8 +35,9 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     ).all<{ mode: string; students: number; total_stars: number; avg_level: number }>();
 
     const recentStudentsRes = await env.DB.prepare(
-      'SELECT display_name, mode, highest_level, stars, total_points, levels_completed, updated_at FROM student_mode_leaderboard ORDER BY updated_at DESC LIMIT 20'
+      'SELECT user_key, display_name, mode, highest_level, stars, total_points, levels_completed, updated_at FROM student_mode_leaderboard ORDER BY updated_at DESC LIMIT 25'
     ).all<{
+      user_key: string;
       display_name: string;
       mode: string;
       highest_level: number;
@@ -45,6 +46,14 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
       levels_completed: number;
       updated_at: string;
     }>();
+
+    const loginLogsRes = await env.DB.prepare(
+      'SELECT user_key, display_name, role, logged_in_at FROM student_login_logs ORDER BY logged_in_at DESC LIMIT 25'
+    ).all<{ user_key: string; display_name: string; role: string; logged_in_at: string }>();
+
+    const auditLogsRes = await env.DB.prepare(
+      'SELECT actor_email, action, details, created_at FROM audit_logs ORDER BY created_at DESC LIMIT 25'
+    ).all<{ actor_email: string; action: string; details: string; created_at: string }>();
 
     // 3. Curriculum & Difficult Questions Analytics
     const hardActivitiesRes = await env.DB.prepare(
@@ -76,6 +85,8 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
         difficultActivities: hardActivitiesRes.results || [],
         uploadedAudioAssets: Number(audioCountRow?.cnt || 0),
       },
+      loginLogs: loginLogsRes.results || [],
+      auditLogs: auditLogsRes.results || [],
     });
   } catch (err) {
     return Response.json(

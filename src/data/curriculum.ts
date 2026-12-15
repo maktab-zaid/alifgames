@@ -29,8 +29,9 @@ const LEVEL_TITLES: Record<number, { title: string; takhti: number }> = {
   18: { title: 'Khadi Harkaat Master', takhti: 4 },
   19: { title: 'Huruf-e-Leen Master', takhti: 5 },
   20: { title: 'Grand Foundation Challenge', takhti: 5 },
-  // Takhti 6–10 (Levels 21–30)
-  21: { title: 'Takhti 1–5 Mastery Template', takhti: 6 },
+  // Level 21 is Takhti 1–5 Master Revision Template
+  21: { title: 'Takhti 1–5 Mastery Revision', takhti: 5 },
+  // Takhti 6–10 (Levels 22–30)
   22: { title: 'Tanvin – Do Zabar, Do Zer, Do Pesh', takhti: 6 },
   23: { title: 'Tanvin Reading Practice', takhti: 6 },
   24: { title: 'Tanvin wa Noon Sakin', takhti: 7 },
@@ -65,8 +66,8 @@ const LEVEL_TITLES: Record<number, { title: string; takhti: number }> = {
 };
 
 function getTakhtiRangeLabel(levelNumber: number): string {
-  if (levelNumber <= 20) return 'Takhti 1–5 (Level 01–20)';
-  if (levelNumber <= 30) return 'Takhti 6–10 (Level 21–30)';
+  if (levelNumber <= 21) return 'Takhti 1–5 (Level 01–21)';
+  if (levelNumber <= 30) return 'Takhti 6–10 (Level 22–30)';
   if (levelNumber <= 40) return 'Takhti 11–15 (Level 31–40)';
   return 'Takhti 16–19 (Level 41–50)';
 }

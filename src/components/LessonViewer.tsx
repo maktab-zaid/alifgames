@@ -79,6 +79,8 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
   const [stage1Page, setStage1Page] = useState(0);
   const [showAllLetters, setShowAllLetters] = useState(false);
   const [stage1Mode, setStage1Mode] = useState<'read' | 'write'>('read');
+  const [showRulePopover, setShowRulePopover] = useState(false);
+  const [showRepeatPopover, setShowRepeatPopover] = useState(false);
   const [writeIndex, setWriteIndex] = useState(0);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const isDrawingRef = useRef(false);
@@ -506,51 +508,68 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
 
       {/* STAGE 1 – INTRODUCTION */}
       {stage === 1 && currentLesson && (
-        <div className="card-3d-bevel bg-gradient-to-b from-[#FFFDF7] to-[#F4ECD8] rounded-3xl border-2 border-[#D6AD55] p-5 md:p-7 shadow-2xl space-y-5">
+        <div className="card-3d-bevel bg-gradient-to-b from-[#FFFDF7] to-[#F4ECD8] rounded-3xl border-2 border-[#D6AD55] p-3.5 sm:p-6 shadow-2xl space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-[#D6AD55]">
-              STAGE 1 – INTRODUCTION
-            </span>
-            <div className="flex items-center gap-2">
+            <div>
+              <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#D6AD55]">
+                STAGE 1 – INTRODUCTION
+              </span>
+              <h2 className="text-lg sm:text-2xl font-extrabold text-[#103B2E] leading-tight">
+                {currentLesson.title}
+              </h2>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setShowRulePopover((v) => !v)}
+                className={`inline-flex items-center gap-1 text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl border ${
+                  showRulePopover
+                    ? 'bg-[#145A42] text-white border-[#145A42]'
+                    : 'bg-white text-[#145A42] border-[#145A42]/25'
+                }`}
+              >
+                ⓘ Rule
+              </button>
               <button
                 type="button"
                 onClick={handleStage1Replay}
-                className="inline-flex items-center gap-1 text-xs font-bold bg-[#E9F5EE] text-[#145A42] px-3 py-1.5 rounded-xl"
+                className="inline-flex items-center gap-1 text-[11px] font-bold bg-[#E9F5EE] text-[#145A42] px-2.5 py-1.5 rounded-xl"
+                title="Replay Lesson"
               >
-                <RotateCcw className="w-3.5 h-3.5" /> Replay Lesson
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Replay</span>
               </button>
               <button
                 type="button"
                 onClick={handlePauseToggle}
-                className="inline-flex items-center gap-1 text-xs font-bold bg-slate-100 text-slate-700 px-3 py-1.5 rounded-xl"
+                className="inline-flex items-center gap-1 text-[11px] font-bold bg-slate-100 text-slate-700 px-2.5 py-1.5 rounded-xl"
+                title={isPaused ? 'Resume' : 'Pause'}
               >
                 {isPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
-                <span>{isPaused ? 'Resume' : 'Pause'}</span>
+                <span className="hidden sm:inline">{isPaused ? 'Resume' : 'Pause'}</span>
               </button>
             </div>
           </div>
 
-          <h2 className="text-2xl md:text-3xl font-extrabold text-[#103B2E]">
-            {currentLesson.title}
-          </h2>
-
-          <div className="bg-[#E9F5EE] border-l-4 border-[#145A42] rounded-2xl p-5 text-[#103B2E] text-base md:text-lg font-semibold leading-relaxed">
-            "{currentLesson.lessonText}"
-          </div>
+          {showRulePopover && (
+            <div className="bg-[#E9F5EE] border-l-4 border-[#145A42] rounded-2xl p-3 text-[#103B2E] text-xs sm:text-sm font-semibold leading-relaxed animate-pop">
+              "{currentLesson.lessonText}"
+            </div>
+          )}
 
           <div>
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-1.5 mb-2.5">
+              <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setStage1Mode('read')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border transition ${
+                  className={`px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border transition ${
                     stage1Mode === 'read'
                       ? 'bg-[#145A42] text-white border-[#145A42]'
                       : 'bg-white text-[#103B2E] border-slate-200'
                   }`}
                 >
-                  📖 Padhein (6/Page)
+                  📖 Read (4/Page)
                 </button>
                 <button
                   type="button"
@@ -560,24 +579,24 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
                     stopSpeech();
                     setStage1Mode('write');
                   }}
-                  className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-extrabold border transition ${
+                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border transition ${
                     stage1Mode === 'write'
                       ? 'bg-[#D6AD55] text-[#103B2E] border-[#D6AD55]'
                       : 'bg-white text-[#103B2E] border-slate-200'
                   }`}
                 >
-                  <Pencil className="w-3.5 h-3.5" /> Likhein (Writing Pad)
+                  <Pencil className="w-3 h-3" /> Write
                 </button>
               </div>
 
               {stage1Mode === 'read' && (
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => setShowAllLetters((v) => !v)}
-                    className="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-[#103B2E]"
+                    className="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-white border border-slate-200 hover:bg-slate-100 text-[#103B2E]"
                   >
-                    {showAllLetters ? '6/Page View' : `Show All (${activeLetters.length})`}
+                    {showAllLetters ? '4/Page' : `All (${activeLetters.length})`}
                   </button>
                   <button
                     type="button"
@@ -592,7 +611,7 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
                         setIsLoopingAll(true);
                       }
                     }}
-                    className={`inline-flex items-center gap-1.5 text-xs font-extrabold px-3.5 py-1.5 rounded-xl border transition ${
+                    className={`inline-flex items-center gap-1 text-[11px] font-extrabold px-3 py-1.5 rounded-xl border transition ${
                       isLoopingAll
                         ? 'bg-rose-50 text-rose-700 border-rose-200'
                         : 'bg-[#145A42] text-white border-[#145A42]'
@@ -600,11 +619,11 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
                   >
                     {isLoopingAll ? (
                       <>
-                        <Pause className="w-3.5 h-3.5" /> Stop Auto-Play
+                        <Pause className="w-3 h-3" /> Stop
                       </>
                     ) : (
                       <>
-                        <Play className="w-3.5 h-3.5 fill-current" /> Auto-Play (ا → ي)
+                        <Play className="w-3 h-3 fill-current" /> Auto-Play
                       </>
                     )}
                   </button>
@@ -726,16 +745,17 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
                 </div>
               );
             })() : (() => {
-              const totalPages = Math.ceil(activeLetters.length / 6);
+              const perPage = 4;
+              const totalPages = Math.ceil(activeLetters.length / perPage);
               const visibleLetters = showAllLetters
                 ? activeLetters
-                : activeLetters.slice(stage1Page * 6, stage1Page * 6 + 6);
+                : activeLetters.slice(stage1Page * perPage, stage1Page * perPage + perPage);
               return (
                 <>
                   <div
                     dir="rtl"
-                    className={`grid gap-2.5 bg-[#F7F9F6] p-4 rounded-2xl border border-slate-200 ${
-                      showAllLetters ? 'grid-cols-4 sm:grid-cols-7' : 'grid-cols-3 sm:grid-cols-6'
+                    className={`grid gap-2.5 sm:gap-3 bg-white/80 p-3 sm:p-4 rounded-2xl border border-[#D6AD55]/50 ${
+                      showAllLetters ? 'grid-cols-4 sm:grid-cols-7' : 'grid-cols-2 sm:grid-cols-4'
                     }`}
                   >
                     {visibleLetters.map((letter) => {
@@ -752,16 +772,26 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
                             setActiveGridLetterId(letter.id);
                             speakLetterTeachingAudio(letter, { volume, muted, userInitiated: true });
                           }}
-                          className={`rounded-xl py-3 px-2 flex flex-col items-center justify-center border transition ${
+                          className={`rounded-2xl border-2 flex flex-col items-center justify-center transition shadow-sm ${
+                            showAllLetters ? 'py-2.5 px-1.5' : 'py-5 sm:py-6 px-3'
+                          } ${
                             highlighted
                               ? 'bg-[#E9F5EE] border-[#145A42] ring-2 ring-[#D6AD55]'
                               : 'bg-white hover:bg-[#E9F5EE] border-slate-200 hover:border-[#145A42]'
                           }`}
                         >
-                          <span className="font-arabic text-3xl text-[#103B2E]">
+                          <span
+                            className={`font-arabic text-[#103B2E] leading-none ${
+                              showAllLetters ? 'text-3xl' : 'text-5xl sm:text-6xl'
+                            }`}
+                          >
                             {letter.arabicCharacter}
                           </span>
-                          <span className="text-[11px] font-bold text-[#145A42] mt-1">
+                          <span
+                            className={`font-extrabold text-[#145A42] ${
+                              showAllLetters ? 'text-[10px] mt-1' : 'text-xs sm:text-sm mt-2'
+                            }`}
+                          >
                             {letter.romanName}
                           </span>
                         </button>
@@ -770,30 +800,32 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
                   </div>
 
                   {!showAllLetters && (
-                    <div className="flex items-center justify-between mt-2.5">
+                    <div className="flex items-center justify-between gap-2 mt-2.5">
                       <button
                         type="button"
                         disabled={stage1Page === 0}
                         onClick={() => setStage1Page((p) => Math.max(0, p - 1))}
-                        className="text-xs font-bold bg-white border border-slate-200 px-3 py-1.5 rounded-xl disabled:opacity-40"
+                        className="text-xs font-extrabold bg-white border border-slate-300 px-3 py-1.5 rounded-xl disabled:opacity-40 text-[#103B2E]"
                       >
-                        ◀ Page {stage1Page + 1} / {totalPages}
+                        ◀ Prev
                       </button>
-                      <div className="flex gap-1">
-                        {Array.from({ length: totalPages }).map((_, pIdx) => (
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[11px] font-extrabold text-[#103B2E] bg-white/90 border border-[#D6AD55]/60 px-2.5 py-1 rounded-full">
+                          {stage1Page + 1} / {totalPages}
+                        </span>
+                        {activeGridLetterId && (
                           <button
-                            key={pIdx}
                             type="button"
-                            onClick={() => setStage1Page(pIdx)}
-                            className={`w-6 h-6 rounded-full text-[11px] font-extrabold ${
-                              stage1Page === pIdx
-                                ? 'bg-[#145A42] text-white'
-                                : 'bg-slate-100 text-slate-600'
+                            onClick={() => setShowRepeatPopover((v) => !v)}
+                            className={`text-[11px] font-extrabold px-2.5 py-1 rounded-full border ${
+                              showRepeatPopover || repeatRemaining > 0
+                                ? 'bg-[#145A42] text-white border-[#145A42]'
+                                : 'bg-amber-50 text-amber-900 border-amber-300'
                             }`}
                           >
-                            {pIdx + 1}
+                            🔁 {repeatRemaining > 0 ? `${repeatRemaining}x` : 'Repeat'}
                           </button>
-                        ))}
+                        )}
                       </div>
                       <button
                         type="button"
@@ -804,9 +836,9 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
                             setShowAllLetters(true);
                           }
                         }}
-                        className="text-xs font-extrabold bg-[#E9F5EE] text-[#145A42] px-3 py-1.5 rounded-xl"
+                        className="text-xs font-extrabold bg-[#E9F5EE] text-[#145A42] border border-[#145A42]/30 px-3 py-1.5 rounded-xl"
                       >
-                        {stage1Page < totalPages - 1 ? 'Next 6 ▶' : 'Poora Dekhein (28) ✓'}
+                        {stage1Page < totalPages - 1 ? 'Next 4 ▶' : 'All 28 ✓'}
                       </button>
                     </div>
                   )}
@@ -814,8 +846,8 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
               );
             })()}
 
-            {/* Per-Letter Repeat Controls (1x to 100x + Manual Input) */}
-            {activeGridLetterId && (() => {
+            {/* Per-Letter Repeat Controls Popover (1x to 100x + Manual Input) */}
+            {showRepeatPopover && activeGridLetterId && (() => {
               const selectedL = activeLetters.find((l) => l.id === activeGridLetterId);
               if (!selectedL) return null;
               return (

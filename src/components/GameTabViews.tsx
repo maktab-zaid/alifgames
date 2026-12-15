@@ -13,9 +13,10 @@ import {
   Trophy,
 } from 'lucide-react';
 import { ALL_50_LEVELS } from '../data/curriculum';
-import { STAR_ROADMAP_50 } from '../data/i18n';
+import { computeAchievements, ServerAchievementRecord } from '../data/achievements';
 import { LEVEL_01_GAMES } from '../data/level01';
 import { getLevel02To20ByNumber } from '../data/levelsRegistry';
+import { fetchAchievements, syncAchievements } from '../services/achievementsService';
 import {
   fetchLeaderboard,
   LeaderboardResponse,
@@ -275,46 +276,59 @@ export const ProgressMap3DView: React.FC<{
           })}
         </div>
 
-        {/* Levels 22-50 Roadmap Milestones */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
-          {STAR_ROADMAP_50.slice(4).map((m) => (
-            <div
-              key={m.levels}
-              className="rounded-xl bg-white/80 border border-[#D6AD55]/60 p-2.5 text-xs flex items-center justify-between"
-            >
-              <div>
-                <div className="font-extrabold text-[#103B2E]">
-                  {m.badge} {m.title}
-                </div>
-                <div className="text-[10px] text-slate-500">Levels {m.levels} • Coming Soon</div>
-              </div>
-              <span className="text-[10px] font-extrabold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full">
-                {m.starsRequired} ⭐
-              </span>
-            </div>
-          ))}
+        <div className="bg-emerald-50/90 border border-emerald-200 rounded-xl p-2.5 text-[11px] font-bold text-[#103B2E] flex items-center justify-between gap-2">
+          <span>🎓 Har level 80%+ Final Test pass karne par agla level unlock hota hai (Level 01–50).</span>
+          <span className="shrink-0 bg-[#145A42] text-amber-200 px-2.5 py-0.5 rounded-full">
+            {learningMode.toUpperCase()}
+          </span>
         </div>
       </div>
     </div>
   );
 };
 
-export const Rewards3DView: React.FC<{
+export const Achievements3DView: React.FC<{
   progress: StudentProgress;
+  learningMode?: LearningMode;
   isLoggedIn: boolean;
   onOpenCertificate: () => void;
-}> = ({ progress, isLoggedIn, onOpenCertificate }) => {
+}> = ({ progress, learningMode = 'kids', isLoggedIn, onOpenCertificate }) => {
+  const [serverRecords, setServerRecords] = useState<ServerAchievementRecord[]>([]);
+
+  useEffect(() => {
+    if (!isLoggedIn) {
+      setServerRecords([]);
+      return;
+    }
+    let cancelled = false;
+    fetchAchievements(learningMode).then((rows) => {
+      if (!cancelled) setServerRecords(rows);
+      const computed = computeAchievements(progress, learningMode, rows);
+      void syncAchievements(learningMode, computed);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isLoggedIn, learningMode, progress.stars, progress.totalPoints]);
+
+  const achievements = computeAchievements(progress, learningMode, serverRecords);
+  const earnedCount = achievements.filter((a) => a.earned).length;
   const certUnlocked = progress.stars >= 200;
+
   return (
-    <div className="max-w-2xl w-full mx-auto card-3d-bevel bg-gradient-to-b from-[#fbf5e8] to-[#ede2c8] text-[#103B2E] border-2 border-[#D6AD55] rounded-3xl p-4 sm:p-5 space-y-3 animate-pop">
-      <div className="flex items-center justify-between gap-2">
+    <div className="max-w-2xl w-full mx-auto card-3d-bevel bg-gradient-to-b from-[#fbf5e8] to-[#ede2c8] text-[#103B2E] border-2 border-[#D6AD55] rounded-3xl p-4 sm:p-5 space-y-3 animate-pop max-h-[78dvh] flex flex-col">
+      <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2">
           <div className="w-9 h-9 rounded-xl bg-gradient-to-b from-amber-300 to-[#D6AD55] text-[#103B2E] flex items-center justify-center">
             <Award className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-base sm:text-lg font-extrabold leading-tight">Rewards Vault</h2>
-            <p className="text-[11px] text-slate-600">Aapke jeete hue Stars, Points &amp; Badges</p>
+            <h2 className="text-base sm:text-lg font-extrabold leading-tight">
+              Achievements ({learningMode.toUpperCase()})
+            </h2>
+            <p className="text-[11px] text-slate-600">
+              {earnedCount} / {achievements.length} Earned • Real Learning Milestones
+            </p>
           </div>
         </div>
         <div className="flex items-center gap-1.5 text-xs font-extrabold">
@@ -327,39 +341,64 @@ export const Rewards3DView: React.FC<{
         </div>
       </div>
 
-      {/* Milestone Badges */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        {STAR_ROADMAP_50.slice(0, 4).map((m) => {
-          const got = progress.stars >= m.starsRequired;
-          return (
-            <div
-              key={m.levels}
-              className={`rounded-2xl p-2.5 border text-center ${
-                got
-                  ? 'bg-gradient-to-b from-emerald-50 to-white border-emerald-400 shadow-sm'
-                  : 'bg-white/60 border-slate-200 opacity-70'
-              }`}
-            >
-              <div className="text-xl">{got ? m.badge : '🔒'}</div>
-              <div className="text-[11px] font-extrabold mt-0.5 truncate">{m.title}</div>
-              <div className="text-[10px] font-bold text-amber-800">{m.starsRequired} ⭐</div>
+      {/* Achievements List */}
+      <div className="flex-1 min-h-0 overflow-y-auto pr-1 space-y-2">
+        {achievements.map((ach) => (
+          <div
+            key={ach.id}
+            className={`rounded-2xl p-3 border flex items-start justify-between gap-3 ${
+              ach.earned
+                ? 'bg-gradient-to-r from-emerald-50 to-white border-emerald-400 shadow-sm'
+                : 'bg-white/85 border-slate-200'
+            }`}
+          >
+            <div className="flex items-start gap-2.5 min-w-0 flex-1">
+              <span className="text-xl shrink-0">{ach.earned ? ach.badge : '🔒'}</span>
+              <div className="min-w-0 flex-1">
+                <div className="text-xs font-extrabold text-[#103B2E] flex flex-wrap items-center gap-1.5">
+                  <span>{ach.title}</span>
+                  {ach.teacherRequired && (
+                    <span className="text-[9px] font-bold bg-indigo-100 text-indigo-800 px-1.5 py-0.5 rounded-full">
+                      {ach.teacherVerified ? 'Teacher Verified ✅' : 'Teacher Check Required'}
+                    </span>
+                  )}
+                </div>
+                <div className="text-[11px] text-slate-600 mt-0.5">{ach.description}</div>
+                <div className="mt-1.5 flex items-center gap-2">
+                  <div className="flex-1 h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                    <div
+                      className={`h-full ${ach.earned ? 'bg-emerald-500' : 'bg-amber-400'}`}
+                      style={{ width: `${ach.progressPct}%` }}
+                    />
+                  </div>
+                  <span className="text-[10px] font-extrabold text-slate-600 shrink-0">
+                    {ach.progressPct}%
+                  </span>
+                </div>
+                <div className="text-[10px] text-slate-500 mt-0.5">
+                  {ach.requirementLabel}
+                  {ach.earned && ach.earnedAt
+                    ? ` • Earned ${new Date(ach.earnedAt).toLocaleDateString()}`
+                    : ''}
+                </div>
+              </div>
             </div>
-          );
-        })}
+          </div>
+        ))}
       </div>
 
-      {/* 200-Star Certificate Action */}
-      <div className="bg-gradient-to-r from-[#145A42] to-[#0d3528] text-white rounded-2xl p-3.5 border border-[#D6AD55] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      {/* Mode Certificate Action */}
+      <div className="bg-gradient-to-r from-[#145A42] to-[#0d3528] text-white rounded-2xl p-3 border border-[#D6AD55] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shrink-0">
         <div>
           <div className="text-xs sm:text-sm font-extrabold flex items-center gap-1.5">
-            <Sparkles className="w-4 h-4 text-[#D6AD55]" /> Qaidah Perfect Certificate (200 ⭐)
+            <Sparkles className="w-4 h-4 text-[#D6AD55]" /> {learningMode.toUpperCase()} Certificate (200 ⭐)
           </div>
           <p className="text-[11px] text-emerald-100 mt-0.5">
             {certUnlocked
               ? isLoggedIn
                 ? 'Unlocked! A4 PDF Certificate download karein.'
                 : '200 Stars poore! Download karne ke liye Login karein.'
-              : `Abhi ${progress.stars} / 200 ⭐ hain — aage khel kar unlock karein!`}
+              : `Abhi ${progress.stars} / 200 ⭐ hain — aage seekh kar unlock karein!`}
           </p>
         </div>
         <button
@@ -378,6 +417,8 @@ export const Rewards3DView: React.FC<{
     </div>
   );
 };
+
+export const Rewards3DView = Achievements3DView;
 
 export const RankPreview3DView: React.FC<{
   mode: 'rank' | 'challenges';
@@ -516,11 +557,27 @@ export const RankPreview3DView: React.FC<{
                     : 'bg-white/90 border-slate-200'
                 }`}
               >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="w-7 text-center font-extrabold text-sm shrink-0">{medal}</span>
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="w-6 text-center font-extrabold text-sm shrink-0">{medal}</span>
+                  {entry.avatarUrl ? (
+                    <img
+                      src={entry.avatarUrl}
+                      alt=""
+                      className="w-7 h-7 rounded-full border border-[#D6AD55] object-cover shrink-0"
+                    />
+                  ) : (
+                    <div className="w-7 h-7 rounded-full bg-[#145A42] text-amber-200 flex items-center justify-center text-[11px] font-extrabold shrink-0">
+                      {(entry.displayName || 'S').charAt(0).toUpperCase()}
+                    </div>
+                  )}
                   <div className="min-w-0">
-                    <div className="text-xs font-extrabold text-[#103B2E] truncate">
-                      {entry.displayName} {entry.isMe ? '(Aap)' : ''}
+                    <div className="text-xs font-extrabold text-[#103B2E] truncate flex items-center gap-1.5">
+                      <span className="truncate">
+                        {entry.displayName} {entry.isMe ? '(Aap)' : ''}
+                      </span>
+                      <span className="text-[9px] uppercase font-bold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-full shrink-0">
+                        {entry.mode}
+                      </span>
                     </div>
                     <div className="text-[10px] text-slate-500">
                       Lvl {String(entry.highestLevel).padStart(2, '0')} ({entry.completionPct}%) • {entry.totalPoints} pts

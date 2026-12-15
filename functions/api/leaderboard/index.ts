@@ -43,7 +43,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     const { results } = await env.DB.prepare(
       `SELECT user_key, mode, display_name, avatar_url, highest_level, stars, total_points, levels_completed, updated_at
        FROM student_mode_leaderboard
-       WHERE mode = ? AND (stars > 0 OR total_points > 0)
+       WHERE mode = ?
        ORDER BY stars DESC, total_points DESC, highest_level DESC, updated_at ASC
        LIMIT 50`
     )

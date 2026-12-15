@@ -22,6 +22,7 @@ import {
   saveLevel01Questions,
 } from '../services/storageService';
 import { LEVELS_02_TO_20 } from '../data/levelsRegistry';
+import { teacherVerifyAchievement } from '../services/achievementsService';
 import { AudioManager } from './AudioManager';
 
 interface AdminDashboardProps {
@@ -54,13 +55,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     students: {
       totalRegistered: number;
       byMode: Array<{ mode: string; students: number; total_stars: number; avg_level: number }>;
-      recentActivity: Array<{ display_name: string; mode: string; highest_level: number; stars: number; total_points: number; levels_completed: number; updated_at: string }>;
+      recentActivity: Array<{ user_key: string; display_name: string; mode: string; highest_level: number; stars: number; total_points: number; levels_completed: number; updated_at: string }>;
     };
     curriculum: {
       difficultActivities: Array<{ mode: string; level_number: number; activity_id: string; attempts: number; avg_score: number }>;
       uploadedAudioAssets: number;
     };
+    loginLogs?: Array<{ user_key: string; display_name: string; role: string; logged_in_at: string }>;
+    auditLogs?: Array<{ actor_email: string; action: string; details: string; created_at: string }>;
   } | null>(null);
+  const [verifyMsg, setVerifyMsg] = useState('');
 
   useEffect(() => {
     if (tab !== 'students') return;
@@ -436,6 +440,130 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             <td className="py-2 font-mono text-[11px]">{d.activity_id}</td>
                             <td className="py-2">{d.attempts}</td>
                             <td className="py-2 font-bold text-amber-700">{d.avg_score}%</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+                {/* Active Cloud Students + Teacher Verification for Practical Reading */}
+                {cloudAnalytics.students.recentActivity.length > 0 && (
+                  <div className="overflow-x-auto pt-2 border-t border-slate-100">
+                    <div className="flex items-center justify-between mb-2">
+                      <h4 className="text-xs font-extrabold text-slate-600 uppercase">
+                        Authenticated Students (Mode Progress &amp; Practical Reading Verification)
+                      </h4>
+                      {verifyMsg && <span className="text-xs font-bold text-emerald-700">{verifyMsg}</span>}
+                    </div>
+                    <table className="w-full text-left text-xs min-w-[620px]">
+                      <thead>
+                        <tr className="border-b border-slate-200 text-slate-500">
+                          <th className="py-1.5">Student</th>
+                          <th className="py-1.5">Mode</th>
+                          <th className="py-1.5">Level</th>
+                          <th className="py-1.5">Stars / Pts</th>
+                          <th className="py-1.5">Teacher Verification</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {cloudAnalytics.students.recentActivity.map((st, idx) => (
+                          <tr key={`${st.user_key}_${st.mode}_${idx}`}>
+                            <td className="py-2 font-bold text-[#103B2E]">{st.display_name}</td>
+                            <td className="py-2 capitalize">{st.mode}</td>
+                            <td className="py-2">Lvl {String(st.highest_level).padStart(2, '0')}</td>
+                            <td className="py-2">{st.stars} ⭐ • {st.total_points} pts</td>
+                            <td className="py-2 flex flex-wrap gap-1.5">
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  const ok = await teacherVerifyAchievement({
+                                    userKey: st.user_key,
+                                    mode: (st.mode === 'standard' || st.mode === 'advanced' ? st.mode : 'kids'),
+                                    achievementId: 'reading_practice_verified',
+                                    verified: true,
+                                  });
+                                  setVerifyMsg(ok ? `Verified Reading for ${st.display_name} ✅` : 'Verification failed');
+                                }}
+                                className="px-2.5 py-1 rounded-lg bg-[#E9F5EE] hover:bg-emerald-100 text-[#145A42] font-bold text-[11px]"
+                              >
+                                Verify Reading ✅
+                              </button>
+                              {st.mode === 'advanced' && (
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    const ok = await teacherVerifyAchievement({
+                                      userKey: st.user_key,
+                                      mode: 'advanced',
+                                      achievementId: 'advanced_reading_achievement',
+                                      verified: true,
+                                    });
+                                    setVerifyMsg(ok ? `Verified Advanced Reading for ${st.display_name} 👑` : 'Verification failed');
+                                  }}
+                                  className="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 font-bold text-[11px]"
+                                >
+                                  Verify Adv 👑
+                                </button>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+
+                {/* Google Login Records */}
+                {cloudAnalytics.loginLogs && cloudAnalytics.loginLogs.length > 0 && (
+                  <div className="overflow-x-auto pt-2 border-t border-slate-100">
+                    <h4 className="text-xs font-extrabold text-slate-600 uppercase mb-2">
+                      Recent Google Login Records ({cloudAnalytics.loginLogs.length})
+                    </h4>
+                    <table className="w-full text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-slate-200 text-slate-500">
+                          <th className="py-1.5">Name</th>
+                          <th className="py-1.5">Email</th>
+                          <th className="py-1.5">Role</th>
+                          <th className="py-1.5">Logged In At</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {cloudAnalytics.loginLogs.map((l, idx) => (
+                          <tr key={`${l.user_key}_${idx}`}>
+                            <td className="py-1.5 font-bold text-[#103B2E]">{l.display_name}</td>
+                            <td className="py-1.5 text-slate-600">{l.user_key}</td>
+                            <td className="py-1.5 capitalize">{l.role}</td>
+                            <td className="py-1.5 text-slate-500">{new Date(l.logged_in_at).toLocaleString()}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+
+                {/* Security Audit Logs */}
+                {cloudAnalytics.auditLogs && cloudAnalytics.auditLogs.length > 0 && (
+                  <div className="overflow-x-auto pt-2 border-t border-slate-100">
+                    <h4 className="text-xs font-extrabold text-slate-600 uppercase mb-2">
+                      Admin Security Audit Logs ({cloudAnalytics.auditLogs.length})
+                    </h4>
+                    <table className="w-full text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-slate-200 text-slate-500">
+                          <th className="py-1.5">Actor</th>
+                          <th className="py-1.5">Action</th>
+                          <th className="py-1.5">Details</th>
+                          <th className="py-1.5">Time</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {cloudAnalytics.auditLogs.map((a, idx) => (
+                          <tr key={`${a.action}_${idx}`}>
+                            <td className="py-1.5 font-bold">{a.actor_email}</td>
+                            <td className="py-1.5 font-mono text-[11px]">{a.action}</td>
+                            <td className="py-1.5 text-slate-600">{a.details}</td>
+                            <td className="py-1.5 text-slate-500">{new Date(a.created_at).toLocaleString()}</td>
                           </tr>
                         ))}
                       </tbody>

@@ -55,8 +55,6 @@ import {
 } from './components/GameTabViews';
 import { SupportModal } from './components/SupportModal';
 import { AuthScreen } from './components/AuthScreen';
-import { Dashboard } from './components/Dashboard';
-import { Level01Hub } from './components/Level01Hub';
 import { LessonViewer } from './components/LessonViewer';
 import { HarfDekhoGame } from './components/games/HarfDekhoGame';
 import { AudioPehchanoGame } from './components/games/AudioPehchanoGame';
@@ -66,11 +64,9 @@ import { HarfHuntGame } from './components/games/HarfHuntGame';
 import { FinalTest } from './components/FinalTest';
 import { AdminDashboard } from './components/AdminDashboard';
 import { AccessibilityBar } from './components/AccessibilityBar';
-import { GenericLevelHub } from './components/GenericLevelHub';
 import { GenericLessonViewer } from './components/GenericLessonViewer';
 import { UniversalQuizGame } from './components/games/UniversalQuizGame';
 import { GenericFinalTest } from './components/GenericFinalTest';
-import { FooterCredit } from './components/FooterCredit';
 import { CertificateView } from './components/CertificateView';
 import {
   fetchServerModeProgress,
@@ -881,6 +877,7 @@ export function App() {
               {screen.name === 'rewards_vault' && (
                 <Rewards3DView
                   progress={progress}
+                  learningMode={activeMode}
                   isLoggedIn={Boolean(user)}
                   onOpenCertificate={() => guardedSetScreen({ name: 'certificate' })}
                 />
@@ -1199,8 +1196,6 @@ export function App() {
           />
         )}
       </main>
-
-      {isAdminScreen && <FooterCredit />}
 
       <GameSidebar
         open={sidebarOpen}

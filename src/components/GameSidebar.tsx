@@ -11,7 +11,7 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { AppLanguage, LANGUAGE_OPTIONS, STAR_ROADMAP_50 } from '../data/i18n';
+import { AppLanguage, LANGUAGE_OPTIONS } from '../data/i18n';
 import { StudentProgress, UserProfile } from '../types/qaidah';
 
 interface GameSidebarProps {
@@ -140,30 +140,10 @@ export const GameSidebar: React.FC<GameSidebarProps> = ({
               </span>
             </div>
 
-            <div className="space-y-1.5">
-              {STAR_ROADMAP_50.map((m) => {
-                const reached = progress.stars >= m.starsRequired;
-                return (
-                  <div
-                    key={m.levels}
-                    className={`rounded-xl px-2.5 py-2 border text-[11px] flex items-center justify-between gap-2 ${
-                      reached
-                        ? 'bg-emerald-500/25 border-emerald-300/60 text-white'
-                        : 'bg-black/25 border-white/10 text-emerald-100/80'
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <div className="font-extrabold truncate">
-                        {m.badge} {m.title} (Lvl {m.levels})
-                      </div>
-                      <div className="text-[10px] opacity-80 truncate">{m.desc}</div>
-                    </div>
-                    <span className="text-[10px] font-extrabold text-[#103B2E] bg-[#FDE68A] px-2 py-0.5 rounded-full shrink-0">
-                      {m.starsRequired} ⭐
-                    </span>
-                  </div>
-                );
-              })}
+            <div className="text-[11px] text-emerald-100/90 leading-relaxed">
+              Har mode ke Levels 01–50 sequentially 80%+ score ke saath pass karke{' '}
+              <strong className="text-amber-200">Achievements</strong> aur{' '}
+              <strong className="text-amber-200">Mode Certificate</strong> haasil karein.
             </div>
           </div>
 
