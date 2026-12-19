@@ -317,29 +317,9 @@ export const UniversalQuizGame: React.FC<UniversalQuizGameProps> = ({
             </button>
           )}
         </div>
-        <div className="flex items-center gap-1.5">
-          {engine.isTimedOut && (
-            <button
-              type="button"
-              onClick={engine.retryQuestion}
-              className="text-xs font-extrabold bg-rose-600 hover:bg-rose-700 text-white px-3 py-1 rounded-full border border-rose-300 shadow-sm animate-bounce"
-            >
-              🔄 Retry
-            </button>
-          )}
-          <span
-            className={`text-xs font-extrabold px-2.5 py-1 rounded-full border ${
-              engine.secondsLeft <= 5
-                ? 'bg-rose-100 text-rose-700 border-rose-300 animate-pulse'
-                : 'bg-amber-100 text-amber-900 border-amber-300'
-            }`}
-          >
-            ⏱️ {engine.secondsLeft}s
-          </span>
-          <span className="text-xs font-extrabold bg-[#E9F5EE] text-[#145A42] px-3 py-1 rounded-full">
-            Question {engine.index + 1} / {questions.length}
-          </span>
-        </div>
+        <span className="text-xs font-extrabold bg-[#E9F5EE] text-[#145A42] px-3 py-1 rounded-full">
+          Question {engine.index + 1} / {questions.length}
+        </span>
       </div>
 
       {currentQ && (

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Info, Timer } from 'lucide-react';
+import { ArrowLeft, Info } from 'lucide-react';
 import { GameResultPayload, QaidahLetter } from '../../types/qaidah';
 import { calculateStars, GameResultScreen } from './GameResultScreen';
 import { useQuestionEngine } from '../../hooks/useQuestionEngine';
@@ -35,8 +35,6 @@ export const HarfHuntGame: React.FC<HarfHuntGameProps> = ({
   onBack,
 }) => {
   const [gridSize, setGridSize] = useState<4 | 6 | 9 | 12>(6);
-  const [useTimer, setUseTimer] = useState(false);
-  const [secondsLeft, setSecondsLeft] = useState(45);
   const [roundSeed, setRoundSeed] = useState(1);
   const [result, setResult] = useState<GameResultPayload | null>(() =>
     loadScreenResult<GameResultPayload>('harf_hunt')
@@ -89,21 +87,10 @@ export const HarfHuntGame: React.FC<HarfHuntGameProps> = ({
     }
   }, [engine.index, roundSeed, result]);
 
-  useEffect(() => {
-    if (!useTimer || result) return;
-    if (secondsLeft <= 0) {
-      finishWithStats(engine.correctSoFar, TOTAL_ROUNDS - engine.correctSoFar);
-      return;
-    }
-    const id = setTimeout(() => setSecondsLeft((s) => s - 1), 1000);
-    return () => clearTimeout(id);
-  }, [useTimer, secondsLeft, result]);
-
   const handleRetry = (nextSize = gridSize) => {
     clearScreenResult('harf_hunt');
     setGridSize(nextSize);
     setRoundSeed((s) => s + 1);
-    setSecondsLeft(45);
     setResult(null);
     engine.resetEngine();
   };
@@ -165,17 +152,6 @@ export const HarfHuntGame: React.FC<HarfHuntGameProps> = ({
               {sz}
             </button>
           ))}
-
-          <button
-            onClick={() => setUseTimer((t) => !t)}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-bold border ${
-              useTimer
-                ? 'bg-[#D6AD55] text-[#103B2E] border-[#D6AD55]'
-                : 'bg-white text-slate-600 border-slate-200'
-            }`}
-          >
-            <Timer className="w-3.5 h-3.5" /> {useTimer ? `${secondsLeft}s` : 'Timer Off'}
-          </button>
         </div>
       </div>
 
@@ -184,29 +160,9 @@ export const HarfHuntGame: React.FC<HarfHuntGameProps> = ({
           <span className="text-xs font-extrabold uppercase tracking-wider text-[#D6AD55]">
             GAME 05 – HARF HUNT
           </span>
-          <div className="flex items-center gap-1.5">
-            {engine.isTimedOut && (
-              <button
-                type="button"
-                onClick={engine.retryQuestion}
-                className="text-xs font-extrabold bg-rose-600 hover:bg-rose-700 text-white px-3 py-0.5 rounded-full border border-rose-300 shadow-sm animate-bounce"
-              >
-                🔄 Retry
-              </button>
-            )}
-            <span
-              className={`text-xs font-extrabold px-2.5 py-0.5 rounded-full border ${
-                engine.secondsLeft <= 5
-                  ? 'bg-rose-100 text-rose-700 border-rose-300 animate-pulse'
-                  : 'bg-amber-100 text-amber-900 border-amber-300'
-              }`}
-            >
-              ⏱️ {engine.secondsLeft}s
-            </span>
-            <span className="text-xs font-extrabold text-[#145A42]">
-              Round {engine.index + 1} / {rounds.length}
-            </span>
-          </div>
+          <span className="text-xs font-extrabold text-[#145A42]">
+            Round {engine.index + 1} / {rounds.length}
+          </span>
         </div>
 
         <div className="bg-[#E9F5EE] border border-[#145A42]/20 rounded-2xl p-4 text-center">

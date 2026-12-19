@@ -1,13 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getOrCreateVisitorId } from '../services/leaderboardService';
 import { playGentleHintTone, playTeachingAudioByKey, stopSpeech } from '../services/voiceService';
 
 export interface QuestionAnswerRecord {
   selectedValue: string;
   isCorrect: boolean;
 }
-
-const QUESTION_DURATION_SEC = 20;
 
 interface UseQuestionEngineOptions {
   totalQuestions: number;
@@ -16,14 +13,12 @@ interface UseQuestionEngineOptions {
   muted?: boolean;
   learningMode?: 'kids' | 'standard' | 'advanced';
   strictMastery?: boolean;
-  enableTimer?: boolean;
   onFinish: (correctCount: number, incorrectCount: number) => void;
 }
 
 interface PersistedQState {
   index?: number;
   answers?: Record<number, QuestionAnswerRecord>;
-  startedAt?: number;
 }
 
 function readPersistedState(sessionKey: string | null): PersistedQState | null {
@@ -43,7 +38,6 @@ export function useQuestionEngine({
   muted = false,
   learningMode = 'kids',
   strictMastery = true,
-  enableTimer = true,
   onFinish,
 }: UseQuestionEngineOptions) {
   const sessionKey = storageKey ? `qq_qstate_${storageKey}` : null;
@@ -60,26 +54,6 @@ export function useQuestionEngine({
     const parsed = readPersistedState(sessionKey);
     return parsed?.answers || {};
   });
-
-  const [questionStartedAt, setQuestionStartedAt] = useState<number>(() => {
-    const parsed = readPersistedState(sessionKey);
-    if (parsed && typeof parsed.startedAt === 'number' && parsed.startedAt > 0) {
-      return parsed.startedAt;
-    }
-    return Date.now();
-  });
-
-  const computeRemainingSec = useCallback((startedAtMs: number) => {
-    const elapsedSec = Math.floor((Date.now() - startedAtMs) / 1000);
-    return Math.max(0, QUESTION_DURATION_SEC - elapsedSec);
-  }, []);
-
-  const [secondsLeft, setSecondsLeft] = useState<number>(() =>
-    enableTimer ? computeRemainingSec(questionStartedAt) : QUESTION_DURATION_SEC
-  );
-  const [isTimedOut, setIsTimedOut] = useState<boolean>(() =>
-    enableTimer ? computeRemainingSec(questionStartedAt) <= 0 : false
-  );
 
   const [autoNextEnabled, setAutoNextEnabled] = useState(true);
   const [isTransitioning, setIsTransitioning] = useState(false);
@@ -104,40 +78,12 @@ export function useQuestionEngine({
     try {
       sessionStorage.setItem(
         sessionKey,
-        JSON.stringify({ index, answers, startedAt: questionStartedAt })
+        JSON.stringify({ index, answers })
       );
     } catch {
       // ignore
     }
-  }, [sessionKey, index, answers, questionStartedAt]);
-
-  // Server-verified timer resume across refreshes (prevents timer reset)
-  useEffect(() => {
-    if (!sessionKey || !enableTimer) return;
-    let cancelled = false;
-    const guestId = getOrCreateVisitorId();
-    void fetch('/api/progress/timer', {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sessionKey, questionIndex: index, guestId }),
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { ok?: boolean; remainingSec?: number } | null) => {
-        if (cancelled || !data?.ok || typeof data.remainingSec !== 'number') return;
-        const clamped = Math.max(0, Math.min(QUESTION_DURATION_SEC, data.remainingSec));
-        const alignedStart = Date.now() - (QUESTION_DURATION_SEC - clamped) * 1000;
-        setQuestionStartedAt((prev) => Math.min(prev, alignedStart));
-        setSecondsLeft((prev) => Math.min(prev, clamped));
-        if (clamped <= 0) setIsTimedOut(true);
-      })
-      .catch(() => {
-        // Offline / local fallback already handled by sessionStorage
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [sessionKey, index, enableTimer]);
+  }, [sessionKey, index, answers]);
 
   const clearPendingTimer = useCallback(() => {
     if (timerRef.current !== null) {
@@ -161,12 +107,8 @@ export function useQuestionEngine({
       setFeedback(null);
       setAttempts(0);
       setRevealCorrect(false);
-      setIsTimedOut(false);
 
       if (index < totalQuestions - 1) {
-        const now = Date.now();
-        setQuestionStartedAt(now);
-        setSecondsLeft(QUESTION_DURATION_SEC);
         setIndex((i) => i + 1);
       } else {
         if (sessionKey) {
@@ -185,43 +127,9 @@ export function useQuestionEngine({
     [clearPendingTimer, index, onFinish, sessionKey, totalQuestions]
   );
 
-  // 20-Second Per-Question Countdown (stays on same question on timeout; never resets on re-render or wrong answer)
-  useEffect(() => {
-    if (!enableTimer || isTransitioning || feedback?.isCorrect || isTimedOut) return;
-
-    const tick = () => {
-      const rem = computeRemainingSec(questionStartedAt);
-      setSecondsLeft(rem);
-      if (rem <= 0) {
-        clearPendingTimer();
-        stopSpeech();
-        setIsTimedOut(true);
-        setIsTransitioning(false);
-        setRevealCorrect(false);
-        setFeedback({
-          isCorrect: false,
-          message: '⏱️ Time Up (20s)! Upar Retry button dabakar phir koshish karein.',
-          selectedValue: '__timeout__',
-        });
-      }
-    };
-
-    tick();
-    const interval = window.setInterval(tick, 500);
-    return () => window.clearInterval(interval);
-  }, [
-    enableTimer,
-    questionStartedAt,
-    isTransitioning,
-    feedback?.isCorrect,
-    isTimedOut,
-    computeRemainingSec,
-    clearPendingTimer,
-  ]);
-
   const submitAnswer = useCallback(
     (selectedValue: string, isCorrect: boolean) => {
-      if (isTransitioning || isTimedOut || answers[index]?.isCorrect) return;
+      if (isTransitioning || answers[index]?.isCorrect) return;
       clearPendingTimer();
 
       if (isCorrect) {
@@ -311,7 +219,6 @@ export function useQuestionEngine({
       autoNextEnabled,
       clearPendingTimer,
       index,
-      isTimedOut,
       isTransitioning,
       learningMode,
       muted,
@@ -328,9 +235,6 @@ export function useQuestionEngine({
     setFeedback(null);
     setAttempts(0);
     setRevealCorrect(false);
-    setIsTimedOut(false);
-    setQuestionStartedAt(Date.now());
-    setSecondsLeft(QUESTION_DURATION_SEC);
     setIndex((i) => i - 1);
   }, [clearPendingTimer, index]);
 
@@ -338,28 +242,6 @@ export function useQuestionEngine({
     stopSpeech();
     advanceOrFinish(answers);
   }, [advanceOrFinish, answers]);
-
-  const retryQuestion = useCallback(() => {
-    clearPendingTimer();
-    stopSpeech();
-    const now = Date.now();
-    setIsTimedOut(false);
-    setIsTransitioning(false);
-    setFeedback(null);
-    setRevealCorrect(false);
-    setAttempts((a) => a + 1);
-    setQuestionStartedAt(now);
-    setSecondsLeft(QUESTION_DURATION_SEC);
-    if (sessionKey && enableTimer) {
-      const guestId = getOrCreateVisitorId();
-      void fetch('/api/progress/timer', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sessionKey, questionIndex: index, guestId, reset: true }),
-      }).catch(() => {});
-    }
-  }, [clearPendingTimer, enableTimer, index, sessionKey]);
 
   const resetEngine = useCallback(() => {
     clearPendingTimer();
@@ -370,15 +252,6 @@ export function useQuestionEngine({
       } catch {
         // ignore
       }
-      if (enableTimer) {
-        const guestId = getOrCreateVisitorId();
-        void fetch('/api/progress/timer', {
-          method: 'POST',
-          credentials: 'include',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ sessionKey, questionIndex: 0, guestId, reset: true }),
-        }).catch(() => {});
-      }
     }
     setIndex(0);
     setAnswers({});
@@ -386,11 +259,8 @@ export function useQuestionEngine({
     setFeedback(null);
     setAttempts(0);
     setRevealCorrect(false);
-    setIsTimedOut(false);
-    setQuestionStartedAt(Date.now());
-    setSecondsLeft(QUESTION_DURATION_SEC);
     setCelebrationKey(0);
-  }, [clearPendingTimer, enableTimer, sessionKey]);
+  }, [clearPendingTimer, sessionKey]);
 
   const currentPreviousRecord = answers[index] || null;
   const correctSoFar = Object.values(answers).filter((a) => a.isCorrect).length;
@@ -405,12 +275,9 @@ export function useQuestionEngine({
     isTransitioning,
     feedback,
     celebrationKey,
-    secondsLeft,
-    isTimedOut,
     autoNextEnabled,
     setAutoNextEnabled,
     submitAnswer,
-    retryQuestion,
     goPrevious,
     goNextManual,
     resetEngine,
