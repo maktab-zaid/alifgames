@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { LogOut, Menu, ShieldCheck, SlidersHorizontal, BookOpen, Volume2, VolumeX, Maximize2, Minimize2 } from 'lucide-react';
 import {
   AccessibilitySettings,
@@ -54,7 +54,6 @@ import {
   Rewards3DView,
 } from './components/GameTabViews';
 import { SupportModal } from './components/SupportModal';
-import { AuthScreen } from './components/AuthScreen';
 import { LessonViewer } from './components/LessonViewer';
 import { HarfDekhoGame } from './components/games/HarfDekhoGame';
 import { AudioPehchanoGame } from './components/games/AudioPehchanoGame';
@@ -62,12 +61,14 @@ import { HarfMatchingGame } from './components/games/HarfMatchingGame';
 import { MissingHarfGame } from './components/games/MissingHarfGame';
 import { HarfHuntGame } from './components/games/HarfHuntGame';
 import { FinalTest } from './components/FinalTest';
-import { AdminDashboard } from './components/AdminDashboard';
 import { AccessibilityBar } from './components/AccessibilityBar';
-import { GenericLessonViewer } from './components/GenericLessonViewer';
 import { UniversalQuizGame } from './components/games/UniversalQuizGame';
-import { GenericFinalTest } from './components/GenericFinalTest';
-import { CertificateView } from './components/CertificateView';
+
+const AuthScreen = lazy(() => import('./components/AuthScreen').then((m) => ({ default: m.AuthScreen })));
+const AdminDashboard = lazy(() => import('./components/AdminDashboard').then((m) => ({ default: m.AdminDashboard })));
+const GenericLessonViewer = lazy(() => import('./components/GenericLessonViewer').then((m) => ({ default: m.GenericLessonViewer })));
+const GenericFinalTest = lazy(() => import('./components/GenericFinalTest').then((m) => ({ default: m.GenericFinalTest })));
+const CertificateView = lazy(() => import('./components/CertificateView').then((m) => ({ default: m.CertificateView })));
 import {
   fetchServerModeProgress,
   syncMyLeaderboardProgress,
@@ -930,26 +931,30 @@ export function App() {
 
               {screen.name === 'auth' && (
                 <div className="max-w-md mx-auto py-1">
-                  <AuthScreen
-                    initialTab={screen.tab}
-                    initialError={authErrorMsg}
-                    onSuccess={handleAuthSuccess}
-                    onBack={() => {
-                      setAuthErrorMsg('');
-                      setScreen({ name: 'welcome' });
-                    }}
-                  />
+                  <Suspense fallback={<div className="text-center text-white text-xs font-bold py-8">Loading...</div>}>
+                    <AuthScreen
+                      initialTab={screen.tab}
+                      initialError={authErrorMsg}
+                      onSuccess={handleAuthSuccess}
+                      onBack={() => {
+                        setAuthErrorMsg('');
+                        setScreen({ name: 'welcome' });
+                      }}
+                    />
+                  </Suspense>
                 </div>
               )}
 
               {screen.name === 'certificate' && user && (
                 <div className="max-w-3xl mx-auto py-1">
-                  <CertificateView
-                    user={user}
-                    learningMode={activeMode}
-                    progress={progress}
-                    onBack={() => guardedSetScreen({ name: 'rewards_vault' })}
-                  />
+                  <Suspense fallback={<div className="text-center text-white text-xs font-bold py-8">Loading Certificate...</div>}>
+                    <CertificateView
+                      user={user}
+                      learningMode={activeMode}
+                      progress={progress}
+                      onBack={() => guardedSetScreen({ name: 'rewards_vault' })}
+                    />
+                  </Suspense>
                 </div>
               )}
 
@@ -1083,7 +1088,8 @@ export function App() {
                 const overrides = getAdminLevelRuleOverrides();
                 return (
                   <div className="max-w-4xl mx-auto py-1">
-                    <GenericLessonViewer
+                    <Suspense fallback={<div className="text-center text-white text-xs font-bold py-8">Loading Lesson...</div>}>
+                      <GenericLessonViewer
                       key={`gles_${lvl.id}_${activeMode}`}
                       level={lvl}
                       ruleOverride={overrides[lvl.id]}
@@ -1106,6 +1112,7 @@ export function App() {
                       }
                       onBack={() => setScreen({ name: 'progress_map' })}
                     />
+                    </Suspense>
                   </div>
                 );
               })()}
@@ -1172,7 +1179,8 @@ export function App() {
                 if (!lvl) return null;
                 return (
                   <div className="max-w-4xl mx-auto py-1">
-                    <GenericFinalTest
+                    <Suspense fallback={<div className="text-center text-white text-xs font-bold py-8">Loading Final Test...</div>}>
+                      <GenericFinalTest
                       key={`gft_${lvl.id}_${activeMode}`}
                       level={lvl}
                       studentName={effectiveUser.fullName}
@@ -1210,6 +1218,7 @@ export function App() {
                       }}
                       onBack={() => guardedSetScreen({ name: 'progress_map' })}
                     />
+                    </Suspense>
                   </div>
                 );
               })()}
@@ -1218,15 +1227,17 @@ export function App() {
         })()}
 
         {isAdminScreen && user && (
-          <AdminDashboard
-            user={user}
-            letters={letters}
-            lessons={lessons}
-            questions={questions}
-            onLettersChange={setLetters}
-            onLessonsChange={setLessons}
-            onQuestionsChange={setQuestions}
-          />
+          <Suspense fallback={<div className="text-center text-emerald-900 text-sm font-bold py-12">Loading Admin Dashboard...</div>}>
+            <AdminDashboard
+              user={user}
+              letters={letters}
+              lessons={lessons}
+              questions={questions}
+              onLettersChange={setLetters}
+              onLessonsChange={setLessons}
+              onQuestionsChange={setQuestions}
+            />
+          </Suspense>
         )}
       </main>
 

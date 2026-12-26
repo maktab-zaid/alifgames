@@ -168,17 +168,17 @@ export const MissingHarfGame: React.FC<MissingHarfGameProps> = ({
         </span>
       </div>
 
-      <div className="card-3d-bevel bg-gradient-to-b from-[#FFFDF7] to-[#F4ECD8] text-[#103B2E] rounded-3xl border-2 border-[#D6AD55] p-4 sm:p-5 shadow-2xl space-y-4">
+      <div className="card-3d-royal text-white rounded-3xl p-3.5 sm:p-5 space-y-3">
         <div className="text-center">
-          <span className="text-xs font-extrabold uppercase tracking-wider text-[#D6AD55]">
+          <span className="text-[10px] font-extrabold uppercase tracking-wider tile-3d-purple text-amber-200 px-3 py-0.5 rounded-full inline-block">
             GAME 04 – MISSING HARF
           </span>
-          <div className="flex items-center justify-center gap-2 mt-1">
-            <h2 className="text-xl font-extrabold text-[#103B2E]">Kaunsa Harf Missing Hai?</h2>
+          <div className="flex items-center justify-center gap-2 mt-1.5">
+            <h2 className="text-base sm:text-xl font-extrabold text-white drop-shadow">Kaunsa Harf Missing Hai?</h2>
             <button
               type="button"
               onClick={() => playTeachingAudioByKey('inst_missing_harf', { volume, muted })}
-              className="w-7 h-7 rounded-full bg-[#E9F5EE] hover:bg-[#d7efe1] text-[#145A42] flex items-center justify-center shrink-0"
+              className="w-7 h-7 rounded-full tile-3d-teal text-white flex items-center justify-center shrink-0"
               title="Suno"
               aria-label="Suno"
             >
@@ -189,17 +189,17 @@ export const MissingHarfGame: React.FC<MissingHarfGameProps> = ({
 
         <div
           dir="rtl"
-          className="bg-[#F7F9F6] rounded-3xl border-2 border-[#D6AD55]/40 p-6 flex flex-wrap items-center justify-center gap-3 sm:gap-5"
+          className="stage-3d-inset rounded-3xl p-4 sm:p-5 flex flex-wrap items-center justify-center gap-2.5 sm:gap-4"
         >
           {current.slice.map((item, idx) => {
             const isGap = idx === current.missingPos;
             return (
               <div
                 key={`${item.id}_${idx}`}
-                className={`w-14 h-16 sm:w-16 sm:h-20 rounded-2xl flex items-center justify-center font-arabic text-4xl ${
+                className={`w-12 h-14 sm:w-16 sm:h-20 rounded-2xl flex items-center justify-center font-arabic text-3xl sm:text-4xl shadow-sm ${
                   isGap
-                    ? 'bg-[#E9F5EE] border-2 border-dashed border-[#145A42] text-[#145A42]'
-                    : 'bg-white border border-slate-200 text-[#103B2E]'
+                    ? 'bg-amber-100 border-2 border-dashed border-amber-500 text-amber-700'
+                    : 'bg-white border-2 border-sky-200 text-[#103B2E]'
                 }`}
               >
                 {isGap ? (engine.feedback ? current.target.arabicCharacter : '؟') : item.arabicCharacter}
@@ -208,17 +208,17 @@ export const MissingHarfGame: React.FC<MissingHarfGameProps> = ({
           })}
         </div>
 
-        <div dir="rtl" className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div dir="rtl" className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           {current.options.map((opt) => {
             const picked = engine.feedback?.selectedValue === opt.id;
             const right = opt.id === current.target.id;
-            let style = 'bg-white border-slate-200 hover:border-[#145A42]';
+            let style = 'bg-gradient-to-b from-purple-500 to-indigo-700 border-purple-300 border-b-indigo-950 text-white';
             if (engine.feedback) {
               if (right && (engine.feedback.isCorrect || engine.revealCorrect))
-                style = 'bg-emerald-100 border-[#145A42] text-[#103B2E] ring-2 ring-emerald-400';
+                style = 'bg-gradient-to-b from-emerald-400 to-green-600 border-emerald-200 border-b-green-900 text-white ring-2 ring-amber-300';
               else if (picked && !engine.feedback.isCorrect)
-                style = 'bg-amber-100 border-amber-400 text-amber-950 animate-gentle-shake';
-              else style = 'bg-white/95 border-slate-300 text-[#103B2E] opacity-75';
+                style = 'bg-gradient-to-b from-amber-400 to-orange-600 border-amber-200 border-b-orange-900 text-white animate-gentle-shake';
+              else style = 'bg-indigo-950/70 border-indigo-400/50 border-b-indigo-950 text-indigo-100 opacity-85';
             }
 
             return (
@@ -227,7 +227,7 @@ export const MissingHarfGame: React.FC<MissingHarfGameProps> = ({
                 type="button"
                 disabled={engine.isTransitioning}
                 onClick={() => engine.submitAnswer(opt.id, opt.id === current.target.id)}
-                className={`py-4 rounded-2xl border-2 font-arabic text-4xl text-[#103B2E] transition focus:outline-none ${style}`}
+                className={`option-3d-pill py-3.5 rounded-2xl font-arabic text-4xl focus:outline-none ${style}`}
               >
                 {opt.arabicCharacter}
               </button>

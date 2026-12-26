@@ -323,17 +323,17 @@ export const UniversalQuizGame: React.FC<UniversalQuizGameProps> = ({
       </div>
 
       {currentQ && (
-        <div className="card-3d-bevel bg-gradient-to-b from-[#FFFDF7] to-[#F4ECD8] text-[#103B2E] rounded-3xl border-2 border-[#D6AD55] p-4 sm:p-5 shadow-2xl space-y-4">
+        <div className="card-3d-royal text-white rounded-3xl p-3.5 sm:p-5 space-y-3">
           <div className="text-center">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-[#D6AD55]">
+            <span className="text-[10px] font-extrabold uppercase tracking-wider tile-3d-purple text-amber-200 px-3 py-0.5 rounded-full inline-block">
               {activity.title}
             </span>
-            <div className="flex items-center justify-center gap-2 mt-1">
-              <h2 className="text-lg sm:text-xl font-extrabold text-[#103B2E]">{currentQ.prompt}</h2>
+            <div className="flex items-center justify-center gap-2 mt-1.5">
+              <h2 className="text-base sm:text-xl font-extrabold text-white drop-shadow">{currentQ.prompt}</h2>
               <button
                 type="button"
                 onClick={() => playTeachingAudioByKey(currentQ.id, { volume, muted })}
-                className="w-8 h-8 rounded-full bg-[#E9F5EE] hover:bg-[#d7efe1] text-[#145A42] flex items-center justify-center shrink-0"
+                className="w-8 h-8 rounded-full tile-3d-teal text-white flex items-center justify-center shrink-0"
                 title="Sawal Sunein"
                 aria-label="Sawal Sunein"
               >
@@ -343,7 +343,7 @@ export const UniversalQuizGame: React.FC<UniversalQuizGameProps> = ({
           </div>
 
           {currentQ.arabicDisplay && (
-            <div dir="rtl" className="bg-white/90 rounded-2xl border-2 border-[#D6AD55]/40 py-3 sm:py-5 px-3 text-center">
+            <div dir="rtl" className="stage-3d-inset rounded-2xl py-3 sm:py-4 px-3 text-center">
               <span className="font-arabic text-3xl sm:text-5xl whitespace-nowrap leading-normal text-[#103B2E]">
                 {currentQ.arabicDisplay}
               </span>
@@ -355,24 +355,24 @@ export const UniversalQuizGame: React.FC<UniversalQuizGameProps> = ({
               <button
                 type="button"
                 onClick={() => playTeachingAudioByKey(currentQ.id, { volume, muted })}
-                className="inline-flex items-center gap-2 bg-[#145A42] text-white text-xs font-bold px-4 py-2.5 rounded-xl"
+                className="btn-3d inline-flex items-center gap-2 bg-gradient-to-b from-emerald-400 to-green-600 border border-emerald-200 border-b-green-900 text-white text-xs font-extrabold px-4 py-2 rounded-xl"
               >
                 <Volume2 className="w-4 h-4" /> Suno / Replay Audio
               </button>
             </div>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {currentQ.options.map((opt) => {
               const picked = engine.feedback?.selectedValue === opt.value;
               const right = opt.value === currentQ.correctValue;
-              let cls = 'bg-white border-slate-200 hover:border-[#145A42] text-[#103B2E]';
+              let cls = 'bg-gradient-to-b from-purple-500 to-indigo-700 border-purple-300 border-b-indigo-950 text-white';
               if (engine.feedback) {
                 if (right && (engine.feedback.isCorrect || engine.revealCorrect))
-                  cls = 'bg-emerald-100 border-[#145A42] text-[#103B2E] ring-2 ring-emerald-400';
+                  cls = 'bg-gradient-to-b from-emerald-400 to-green-600 border-emerald-200 border-b-green-900 text-white ring-2 ring-amber-300';
                 else if (picked && !engine.feedback.isCorrect)
-                  cls = 'bg-amber-100 border-amber-400 text-amber-950 animate-gentle-shake';
-                else cls = 'bg-white/95 border-slate-300 text-[#103B2E] opacity-75';
+                  cls = 'bg-gradient-to-b from-amber-400 to-orange-600 border-amber-200 border-b-orange-900 text-white animate-gentle-shake';
+                else cls = 'bg-indigo-950/70 border-indigo-400/50 border-b-indigo-950 text-indigo-100 opacity-85';
               }
 
               return (
@@ -381,8 +381,8 @@ export const UniversalQuizGame: React.FC<UniversalQuizGameProps> = ({
                   type="button"
                   disabled={engine.isTransitioning}
                   onClick={() => engine.submitAnswer(opt.value, opt.value === currentQ.correctValue)}
-                  className={`py-4 px-5 rounded-2xl border-2 font-bold transition focus:outline-none ${
-                    opt.isArabic ? 'font-arabic text-3xl' : 'text-base'
+                  className={`option-3d-pill py-3 px-4 rounded-2xl font-extrabold focus:outline-none ${
+                    opt.isArabic ? 'font-arabic text-3xl' : 'text-sm sm:text-base'
                   } ${cls}`}
                 >
                   {opt.label}

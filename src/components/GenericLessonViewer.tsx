@@ -102,18 +102,23 @@ export const GenericLessonViewer: React.FC<GenericLessonViewerProps> = ({
         </div>
       </div>
 
-      <div className="card-3d-bevel bg-gradient-to-b from-[#FFFDF7] to-[#F4ECD8] rounded-3xl border-2 border-[#D6AD55] p-5 md:p-7 shadow-2xl space-y-5">
+      <div className="card-3d-royal text-white rounded-3xl p-4 md:p-6 space-y-4">
+        <div className="grid grid-cols-3 gap-1.5 text-center text-[10px] sm:text-xs font-extrabold text-white">
+          <div className="tile-3d-blue rounded-xl py-1.5 px-2">👀 1. Dekho</div>
+          <div className="tile-3d-teal rounded-xl py-1.5 px-2">🔊 2. Suno</div>
+          <div className="tile-3d-purple rounded-xl py-1.5 px-2">🗣️ 3. Bolo</div>
+        </div>
         <div>
-          <span className="text-xs font-extrabold uppercase tracking-wider text-[#D6AD55]">
+          <span className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
             LEVEL {String(level.levelNumber).padStart(2, '0')} • TAKHTI {level.takhtiNumber}
           </span>
-          <h2 className="text-2xl md:text-3xl font-extrabold text-[#103B2E] mt-1">
+          <h2 className="text-xl md:text-2xl font-extrabold text-white mt-0.5 drop-shadow">
             {level.title}
           </h2>
         </div>
 
         {/* Original Qaidah Rule */}
-        <div className="bg-[#E9F5EE] border-l-4 border-[#145A42] rounded-2xl p-5 text-[#103B2E] text-base font-semibold leading-relaxed">
+        <div className="stage-3d-inset rounded-2xl p-4 text-[#103B2E] text-sm sm:text-base font-bold leading-relaxed">
           "{ruleText}"
         </div>
 

@@ -5,6 +5,16 @@ export default defineConfig({
   plugins: [react()],
   build: {
     outDir: 'dist',
-    sourcemap: false
-  }
+    sourcemap: false,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          react: ['react', 'react-dom'],
+          icons: ['lucide-react'],
+          pdf: ['jspdf', 'html2canvas'],
+          supabase: ['@supabase/supabase-js'],
+        },
+      },
+    },
+  },
 });

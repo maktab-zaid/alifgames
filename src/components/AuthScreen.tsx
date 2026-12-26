@@ -74,13 +74,13 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
         <ArrowLeft className="w-4 h-4" /> Back to Home
       </button>
 
-      <div className="card-3d-bevel bg-gradient-to-b from-[#FFFDF7] to-[#F4ECD8] text-[#103B2E] rounded-3xl shadow-2xl border-2 border-[#D6AD55] p-5 md:p-7 space-y-5">
+      <div className="card-3d-royal text-white rounded-3xl p-4 sm:p-6 space-y-4">
         {/* Continue with Google (Student & Verified Admin) */}
         <div>
           <button
             type="button"
             onClick={handleGoogleLogin}
-            className="w-full flex items-center justify-center gap-3 bg-white hover:bg-[#F7F9F6] text-[#103B2E] border-2 border-[#145A42]/25 hover:border-[#145A42] font-extrabold py-3.5 px-5 rounded-2xl shadow-sm transition"
+            className="option-3d-pill w-full flex items-center justify-center gap-3 bg-gradient-to-b from-white to-sky-50 text-[#103B2E] border-sky-200 border-b-sky-400 font-extrabold py-3 px-5 rounded-2xl"
           >
             <svg className="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -102,22 +102,15 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             </svg>
             <span>Continue with Google</span>
           </button>
-          <p className="text-[11px] text-slate-500 text-center mt-2 flex items-center justify-center gap-1">
-            <ShieldCheck className="w-3.5 h-3.5 text-[#145A42]" />
+          <p className="text-[11px] text-sky-200 text-center mt-2 flex items-center justify-center gap-1">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />
             <span>Students &amp; Verified Course Admin automatically redirect by Google role.</span>
           </p>
         </div>
 
-        <div className="relative flex items-center">
-          <div className="flex-grow border-t border-slate-200" />
-          <span className="shrink mx-3 text-[11px] font-bold uppercase text-slate-400">
-            Or Student Account
-          </span>
-          <div className="flex-grow border-t border-slate-200" />
-        </div>
-
+        <div className="stage-3d-inset text-[#103B2E] rounded-2xl p-3.5 sm:p-4 space-y-3">
         {/* Student Tabs: Register | Student Login */}
-        <div className="grid grid-cols-2 gap-2 bg-[#F7F9F6] p-1.5 rounded-2xl">
+        <div className="grid grid-cols-2 gap-2 bg-sky-100/70 p-1 rounded-2xl">
           <button
             type="button"
             onClick={() => { setTab('register'); setError(''); }}
@@ -231,12 +224,13 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             </div>
             <button
               type="submit"
-              className="w-full bg-[#145A42] hover:bg-[#103B2E] text-white font-bold py-3.5 rounded-xl shadow transition"
+              className="btn-3d w-full bg-gradient-to-b from-emerald-400 to-green-600 border border-emerald-200 border-b-green-900 text-white font-extrabold py-3 rounded-xl"
             >
               Login &amp; Restore Progress
             </button>
           </form>
         )}
+        </div>
       </div>
     </div>
   );

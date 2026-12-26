@@ -177,19 +177,19 @@ export const HarfMatchingGame: React.FC<HarfMatchingGameProps> = ({
         </div>
       </div>
 
-      <div className="card-3d-bevel bg-gradient-to-b from-[#FFFDF7] to-[#F4ECD8] text-[#103B2E] rounded-3xl border-2 border-[#D6AD55] p-4 sm:p-5 shadow-2xl space-y-3">
+      <div className="card-3d-royal text-white rounded-3xl p-3.5 sm:p-5 space-y-3">
         <div className="text-center">
-          <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#D6AD55]">
+          <span className="text-[10px] font-extrabold uppercase tracking-wider tile-3d-purple text-amber-200 px-3 py-0.5 rounded-full inline-block">
             GAME 03 – HARF MATCHING ({matchedIds.length}/{roundLetters.length})
           </span>
-          <div className="flex items-center justify-center gap-2 mt-0.5">
-            <h2 className="text-base sm:text-lg font-extrabold text-[#103B2E]">
+          <div className="flex items-center justify-center gap-2 mt-1">
+            <h2 className="text-sm sm:text-lg font-extrabold text-white drop-shadow">
               Arabic Harf ko Roman Urdu Naam se Milayein
             </h2>
             <button
               type="button"
               onClick={() => playTeachingAudioByKey('inst_harf_matching', { volume, muted })}
-              className="w-7 h-7 rounded-full bg-[#E9F5EE] hover:bg-[#d7efe1] text-[#145A42] flex items-center justify-center shrink-0"
+              className="w-7 h-7 rounded-full tile-3d-teal text-white flex items-center justify-center shrink-0"
               title="Suno"
               aria-label="Suno"
             >
@@ -200,7 +200,7 @@ export const HarfMatchingGame: React.FC<HarfMatchingGameProps> = ({
 
         <div className="grid grid-cols-2 gap-3 sm:gap-6 items-start">
           <div className="space-y-2">
-            <div className="h-5 flex items-center justify-center text-[11px] font-extrabold text-[#145A42] uppercase whitespace-nowrap">
+            <div className="h-5 flex items-center justify-center text-[11px] font-extrabold text-sky-200 uppercase whitespace-nowrap">
               Arabic
             </div>
             {leftColumn.map((item) => {
@@ -217,12 +217,12 @@ export const HarfMatchingGame: React.FC<HarfMatchingGameProps> = ({
                   }}
                   onClick={() => !isMatched && setSelectedLeftId(item.id)}
                   disabled={isMatched}
-                  className={`w-full h-14 sm:h-16 px-4 rounded-2xl border-2 font-arabic text-3xl flex items-center justify-center transition touch-manipulation focus:outline-none ${
+                  className={`option-3d-pill w-full h-14 sm:h-16 px-4 rounded-2xl font-arabic text-3xl flex items-center justify-center touch-manipulation focus:outline-none ${
                     isMatched
-                      ? 'bg-[#E9F5EE] border-[#145A42]/40 text-[#145A42] opacity-70'
+                      ? 'bg-gradient-to-b from-emerald-400 to-green-600 border-emerald-200 border-b-green-900 text-white opacity-85'
                       : isSelected
-                      ? 'bg-[#E9F5EE] border-[#145A42] ring-2 ring-[#D6AD55] text-[#103B2E]'
-                      : 'bg-[#F7F9F6] border-slate-200 hover:border-[#145A42] text-[#103B2E]'
+                      ? 'bg-gradient-to-b from-amber-400 to-orange-500 border-amber-200 border-b-orange-800 text-white ring-2 ring-amber-200'
+                      : 'bg-gradient-to-b from-white to-sky-50 border-sky-300 border-b-sky-500 text-[#103B2E]'
                   }`}
                 >
                   {item.arabicCharacter}
@@ -232,7 +232,7 @@ export const HarfMatchingGame: React.FC<HarfMatchingGameProps> = ({
           </div>
 
           <div className="space-y-2">
-            <div className="h-5 flex items-center justify-center text-[11px] font-extrabold text-[#145A42] uppercase whitespace-nowrap">
+            <div className="h-5 flex items-center justify-center text-[11px] font-extrabold text-sky-200 uppercase whitespace-nowrap">
               Naam
             </div>
             {rightColumn.map((item) => {

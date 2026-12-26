@@ -144,17 +144,17 @@ export const HarfDekhoGame: React.FC<HarfDekhoGameProps> = ({
         </span>
       </div>
 
-      <div className="card-3d-bevel bg-gradient-to-b from-[#FFFDF7] to-[#F4ECD8] text-[#103B2E] rounded-3xl border-2 border-[#D6AD55] p-4 sm:p-5 shadow-2xl space-y-4">
+      <div className="card-3d-royal text-white rounded-3xl p-3.5 sm:p-5 space-y-3">
         <div className="text-center">
-          <span className="text-[11px] font-extrabold uppercase tracking-wider bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full">
+          <span className="text-[10px] font-extrabold uppercase tracking-wider tile-3d-purple text-amber-200 px-3 py-0.5 rounded-full inline-block">
             GAME 01 – HARF DEKHO
           </span>
-          <div className="flex items-center justify-center gap-2 mt-1">
-            <h2 className="text-lg sm:text-xl font-extrabold text-[#103B2E]">Is Harf Ko Pehchano</h2>
+          <div className="flex items-center justify-center gap-2 mt-1.5">
+            <h2 className="text-base sm:text-xl font-extrabold text-white drop-shadow">Is Harf Ko Pehchano</h2>
             <button
               type="button"
               onClick={() => playTeachingAudioByKey('inst_harf_dekho', { volume, muted })}
-              className="w-7 h-7 rounded-full bg-[#E9F5EE] hover:bg-[#d7efe1] text-[#145A42] flex items-center justify-center shrink-0"
+              className="w-7 h-7 rounded-full tile-3d-teal text-white flex items-center justify-center shrink-0"
               title="Suno"
               aria-label="Suno"
             >
@@ -164,7 +164,7 @@ export const HarfDekhoGame: React.FC<HarfDekhoGameProps> = ({
         </div>
 
         {engine.currentPreviousRecord && !engine.feedback && (
-          <div className="text-xs font-semibold text-center bg-slate-50 border border-slate-200 rounded-xl py-1.5 px-3 text-slate-600">
+          <div className="text-[11px] font-bold text-center bg-white/10 border border-white/20 rounded-xl py-1 px-3 text-sky-100">
             Previous Answer:{' '}
             <strong>
               {engine.currentPreviousRecord.isCorrect ? 'Correct ✅' : 'Incorrect (Retry Allowed)'}
@@ -172,12 +172,12 @@ export const HarfDekhoGame: React.FC<HarfDekhoGameProps> = ({
           </div>
         )}
 
-        <div className="bg-gradient-to-br from-[#F7F9F6] to-amber-50/60 rounded-3xl border-2 border-[#D6AD55]/50 py-5 text-center">
+        <div className="stage-3d-inset rounded-3xl py-4 sm:py-5 text-center">
           <div dir="rtl" className="font-arabic arabic-scalable-lg text-[#103B2E] leading-none">
             {current.target.arabicCharacter}
           </div>
           {learningMode === 'kids' && current.target.visualHint && (
-            <p className="text-xs text-slate-500 mt-2">Hint: {current.target.visualHint}</p>
+            <p className="text-xs font-bold text-sky-700 mt-1.5">💡 {current.target.visualHint}</p>
           )}
         </div>
 
@@ -188,14 +188,14 @@ export const HarfDekhoGame: React.FC<HarfDekhoGameProps> = ({
             const rightOpt = opt.id === current.target.id;
 
             let btnStyle =
-              'bg-white border-sky-200 hover:border-[#145A42] hover:bg-sky-50/40 text-[#103B2E]';
+              'bg-gradient-to-b from-purple-500 to-indigo-700 border-purple-300 border-b-indigo-950 text-white';
             if (engine.feedback) {
               if (rightOpt && (engine.feedback.isCorrect || engine.revealCorrect)) {
-                btnStyle = 'bg-[#E9F5EE] border-[#145A42] text-[#103B2E] ring-2 ring-[#145A42]/30';
+                btnStyle = 'bg-gradient-to-b from-emerald-400 to-green-600 border-emerald-200 border-b-green-900 text-white ring-2 ring-amber-300';
               } else if (picked && !engine.feedback.isCorrect) {
-                btnStyle = 'bg-amber-50 border-amber-300 text-amber-900 animate-gentle-shake';
+                btnStyle = 'bg-gradient-to-b from-amber-400 to-orange-600 border-amber-200 border-b-orange-900 text-white animate-gentle-shake';
               } else {
-                btnStyle = 'bg-white/95 border-slate-300 text-[#103B2E]/80';
+                btnStyle = 'bg-indigo-950/70 border-indigo-400/50 border-b-indigo-950 text-indigo-100 opacity-85';
               }
             }
 
@@ -205,12 +205,12 @@ export const HarfDekhoGame: React.FC<HarfDekhoGameProps> = ({
                 type="button"
                 disabled={engine.isTransitioning}
                 onClick={() => engine.submitAnswer(opt.id, opt.id === current.target.id)}
-                className={`py-3.5 px-4 rounded-2xl border-2 font-bold text-left flex items-center gap-2.5 transition focus:outline-none ${btnStyle}`}
+                className={`option-3d-pill py-3 px-3 sm:px-4 rounded-2xl font-extrabold text-left flex items-center gap-2 focus:outline-none ${btnStyle}`}
               >
-                <span className="w-7 h-7 rounded-lg bg-[#F7F9F6] border border-slate-200 flex items-center justify-center text-xs font-extrabold">
+                <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-white/20 border border-white/30 flex items-center justify-center text-xs font-extrabold shrink-0">
                   {letterLabel}
                 </span>
-                <span className="text-base">{opt.romanName}</span>
+                <span className="text-sm sm:text-base truncate">{opt.romanName}</span>
               </button>
             );
           })}

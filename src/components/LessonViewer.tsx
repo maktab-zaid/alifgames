@@ -558,6 +558,11 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
           )}
 
           <div>
+            <div className="grid grid-cols-3 gap-1.5 mb-2 text-center text-[10px] font-extrabold text-white">
+              <div className="tile-3d-blue rounded-xl py-1 px-1.5">👀 1. Dekho</div>
+              <div className="tile-3d-teal rounded-xl py-1 px-1.5">🔊 2. Suno</div>
+              <div className="tile-3d-purple rounded-xl py-1 px-1.5">🗣️ 3. Bolo</div>
+            </div>
             <div className="flex flex-wrap items-center justify-between gap-1.5 mb-2.5">
               <div className="flex items-center gap-1.5">
                 <button

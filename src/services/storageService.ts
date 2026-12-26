@@ -29,8 +29,35 @@ const KEYS = {
 
 export const FINAL_TEST_PASS_PERCENT = 80;
 
+export function setPreferenceCookie(name: string, value: string, days = 365): void {
+  try {
+    const maxAge = days * 24 * 60 * 60;
+    const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+    document.cookie = `${encodeURIComponent(name)}=${encodeURIComponent(value)}; Path=/; Max-Age=${maxAge}; SameSite=Lax${secure}`;
+  } catch {
+    // ignore
+  }
+}
+
+export function getPreferenceCookie(name: string): string | null {
+  try {
+    const prefix = `${encodeURIComponent(name)}=`;
+    for (const part of document.cookie.split(';')) {
+      const trimmed = part.trim();
+      if (trimmed.startsWith(prefix)) {
+        return decodeURIComponent(trimmed.slice(prefix.length));
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
 export function getActiveLearningMode(): LearningMode {
   try {
+    const cookieVal = getPreferenceCookie(KEYS.ACTIVE_MODE);
+    if (cookieVal === 'kids' || cookieVal === 'standard' || cookieVal === 'advanced') return cookieVal;
     const raw = localStorage.getItem(KEYS.ACTIVE_MODE);
     if (raw === 'kids' || raw === 'standard' || raw === 'advanced') return raw;
   } catch {
@@ -42,6 +69,7 @@ export function getActiveLearningMode(): LearningMode {
 export function saveActiveLearningMode(mode: LearningMode): void {
   try {
     localStorage.setItem(KEYS.ACTIVE_MODE, mode);
+    setPreferenceCookie(KEYS.ACTIVE_MODE, mode);
   } catch {
     // ignore
   }

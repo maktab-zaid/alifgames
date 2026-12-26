@@ -159,33 +159,33 @@ export const AudioPehchanoGame: React.FC<AudioPehchanoGameProps> = ({
         </span>
       </div>
 
-      <div className="card-3d-bevel bg-gradient-to-b from-[#FFFDF7] to-[#F4ECD8] text-[#103B2E] rounded-3xl border-2 border-[#D6AD55] p-4 sm:p-5 shadow-2xl space-y-4">
+      <div className="card-3d-royal text-white rounded-3xl p-3.5 sm:p-5 space-y-3">
         <div className="text-center">
-          <span className="text-xs font-extrabold uppercase tracking-wider text-[#D6AD55]">
+          <span className="text-[10px] font-extrabold uppercase tracking-wider tile-3d-purple text-amber-200 px-3 py-0.5 rounded-full inline-block">
             GAME 02 – AUDIO PEHCHANO
           </span>
-          <h2 className="text-xl font-extrabold text-[#103B2E] mt-1">
+          <h2 className="text-base sm:text-xl font-extrabold text-white mt-1.5 drop-shadow">
             Audio Sunein aur Sahi Harf Chunein
           </h2>
         </div>
 
-        <div className="bg-[#F7F9F6] rounded-3xl border border-slate-200 p-6 text-center space-y-4">
-          <div className="flex flex-wrap items-center justify-center gap-3">
+        <div className="stage-3d-inset rounded-3xl p-3.5 sm:p-4 text-center space-y-2.5 text-[#103B2E]">
+          <div className="flex flex-wrap items-center justify-center gap-2">
             <button
               type="button"
               onClick={() => playCurrentAudio(true)}
-              className="inline-flex items-center gap-2 bg-[#145A42] hover:bg-[#103B2E] text-white font-bold px-6 py-3.5 rounded-2xl shadow transition"
+              className="btn-3d inline-flex items-center gap-2 bg-gradient-to-b from-emerald-400 to-green-600 border border-emerald-200 border-b-green-900 text-white font-extrabold px-5 py-2.5 rounded-2xl text-sm"
             >
-              <Volume2 className="w-5 h-5" />
+              <Volume2 className="w-4 h-4" />
               <span>Play Audio</span>
             </button>
 
             <button
               type="button"
               onClick={() => playCurrentAudio(true)}
-              className="inline-flex items-center gap-2 bg-white hover:bg-slate-50 text-[#103B2E] border border-slate-200 font-bold px-4 py-3.5 rounded-2xl transition"
+              className="btn-3d inline-flex items-center gap-1.5 bg-gradient-to-b from-sky-400 to-blue-600 border border-sky-200 border-b-blue-900 text-white font-extrabold px-3.5 py-2.5 rounded-2xl text-xs"
             >
-              <RotateCcw className="w-4 h-4" /> Replay
+              <RotateCcw className="w-3.5 h-3.5" /> Replay
             </button>
 
             <button
@@ -195,14 +195,14 @@ export const AudioPehchanoGame: React.FC<AudioPehchanoGameProps> = ({
                 setMuted(nextMuted);
                 if (nextMuted) stopSpeech();
               }}
-              className="inline-flex items-center gap-1.5 bg-white border border-slate-200 px-3.5 py-3.5 rounded-2xl text-xs font-bold"
+              className="btn-3d inline-flex items-center gap-1 bg-white border border-slate-300 border-b-slate-400 text-[#103B2E] px-3 py-2.5 rounded-2xl text-xs font-extrabold"
             >
               {muted ? <VolumeX className="w-4 h-4 text-amber-600" /> : <Volume2 className="w-4 h-4 text-[#145A42]" />}
               <span>{muted ? 'Unmute' : 'Mute'}</span>
             </button>
           </div>
 
-          <div className="flex items-center justify-center gap-2 text-xs text-slate-600">
+          <div className="flex items-center justify-center gap-2 text-[11px] font-bold text-slate-600">
             <span>Volume:</span>
             <input
               type="range"
@@ -211,33 +211,33 @@ export const AudioPehchanoGame: React.FC<AudioPehchanoGameProps> = ({
               step={0.05}
               value={volume}
               onChange={(e) => setVolume(parseFloat(e.target.value))}
-              className="accent-[#145A42] w-28"
+              className="accent-[#145A42] w-24"
             />
           </div>
 
           {audioSource === 'recorded_audio' && (
-            <div className="text-[11px] font-semibold">
-              <span className="text-emerald-700">Admin Recorded Audio Playing ✅</span>
+            <div className="text-[11px] font-bold text-emerald-700">
+              Admin Recorded Audio Playing ✅
             </div>
           )}
           {audioSource === 'muted' && (
-            <div className="text-[11px] font-semibold">
-              <span className="text-amber-700">Audio is muted — click Unmute to listen.</span>
+            <div className="text-[11px] font-bold text-amber-700">
+              Audio is muted — click Unmute to listen.
             </div>
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-3" dir="rtl">
+        <div className="grid grid-cols-2 gap-2.5" dir="rtl">
           {current.options.map((opt) => {
             const picked = engine.feedback?.selectedValue === opt.id;
             const right = opt.id === current.target.id;
-            let style = 'bg-white border-slate-200 hover:border-[#145A42]';
+            let style = 'bg-gradient-to-b from-purple-500 to-indigo-700 border-purple-300 border-b-indigo-950 text-white';
             if (engine.feedback) {
               if (right && (engine.feedback.isCorrect || engine.revealCorrect))
-                style = 'bg-emerald-100 border-[#145A42] text-[#103B2E] ring-2 ring-emerald-400';
+                style = 'bg-gradient-to-b from-emerald-400 to-green-600 border-emerald-200 border-b-green-900 text-white ring-2 ring-amber-300';
               else if (picked && !engine.feedback.isCorrect)
-                style = 'bg-amber-100 border-amber-400 text-amber-950 animate-gentle-shake';
-              else style = 'bg-white/95 border-slate-300 text-[#103B2E] opacity-75';
+                style = 'bg-gradient-to-b from-amber-400 to-orange-600 border-amber-200 border-b-orange-900 text-white animate-gentle-shake';
+              else style = 'bg-indigo-950/70 border-indigo-400/50 border-b-indigo-950 text-indigo-100 opacity-85';
             }
 
             return (
@@ -246,7 +246,7 @@ export const AudioPehchanoGame: React.FC<AudioPehchanoGameProps> = ({
                 type="button"
                 disabled={engine.isTransitioning}
                 onClick={() => engine.submitAnswer(opt.id, opt.id === current.target.id)}
-                className={`py-5 rounded-2xl border-2 font-arabic text-4xl text-[#103B2E] transition focus:outline-none ${style}`}
+                className={`option-3d-pill py-4 rounded-2xl font-arabic text-4xl focus:outline-none ${style}`}
               >
                 {opt.arabicCharacter}
               </button>

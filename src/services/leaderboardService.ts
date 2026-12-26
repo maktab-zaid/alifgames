@@ -1,4 +1,5 @@
 import { LearningMode, StudentProgress } from '../types/qaidah';
+import { getPreferenceCookie, setPreferenceCookie } from './storageService';
 
 export interface LeaderboardEntry {
   rank: number;
@@ -26,11 +27,12 @@ export interface LeaderboardResponse {
 
 export function getOrCreateVisitorId(): string {
   try {
-    let vid = localStorage.getItem('qq_visitor_id');
+    let vid = getPreferenceCookie('qq_visitor_id') || localStorage.getItem('qq_visitor_id');
     if (!vid) {
       vid = `v_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-      localStorage.setItem('qq_visitor_id', vid);
     }
+    localStorage.setItem('qq_visitor_id', vid);
+    setPreferenceCookie('qq_visitor_id', vid);
     return vid;
   } catch {
     return '';

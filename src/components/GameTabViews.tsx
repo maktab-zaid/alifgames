@@ -190,45 +190,56 @@ export const ProgressMap3DView: React.FC<{
 }> = ({ highestLevel, learningMode = 'kids', progress, defaultAction = 'play', onOpenLevel, onLearnLevel }) => {
   const activeLevels = ALL_50_LEVELS;
   const [actionMode, setActionMode] = React.useState<'play' | 'learn'>(defaultAction);
+  const isLearn = actionMode === 'learn';
   return (
-    <div className="max-w-3xl w-full mx-auto card-3d-bevel bg-gradient-to-b from-[#fbf5e8] to-[#ede2c8] text-[#103B2E] border-2 border-[#D6AD55] rounded-3xl p-4 sm:p-5 space-y-3 animate-pop max-h-[76dvh] flex flex-col">
+    <div className="max-w-3xl w-full mx-auto card-3d-royal text-white rounded-3xl p-3.5 sm:p-5 space-y-3 animate-pop max-h-[78dvh] flex flex-col">
       <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2">
-          <div className="w-9 h-9 rounded-xl bg-[#145A42] text-[#D6AD55] flex items-center justify-center">
-            <Map className="w-5 h-5" />
+          <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${isLearn ? 'tile-3d-blue' : 'tile-3d-teal'}`}>
+            <Map className="w-5 h-5 text-white" />
           </div>
           <div>
-            <h2 className="text-base sm:text-lg font-extrabold leading-tight">
-              Levels 01–50 ({learningMode.toUpperCase()})
+            <h2 className="text-base sm:text-lg font-extrabold leading-tight text-white">
+              {isLearn ? 'Learn Levels 01–50' : 'Play Game Levels 01–50'} ({learningMode.toUpperCase()})
             </h2>
-            <p className="text-[11px] text-slate-600">
-              Current: <strong>Level {String(highestLevel).padStart(2, '0')}</strong> • {progress.stars} ⭐ • 80% Test = Unlock
+            <p className="text-[11px] text-sky-200">
+              {isLearn
+                ? 'Pehle Harf dekhein, sunein aur bolkar seekhein'
+                : `Current: Level ${String(highestLevel).padStart(2, '0')} • ${progress.stars} ⭐ • 80% Test = Unlock`}
             </p>
           </div>
         </div>
         {onLearnLevel && (
-          <div className="inline-flex bg-white/80 border border-[#D6AD55] rounded-full p-0.5 shadow-sm">
+          <div className="inline-flex bg-indigo-950/80 border border-sky-400/50 rounded-full p-0.5 shadow-sm">
+            <button
+              type="button"
+              onClick={() => setActionMode('play')}
+              className={`px-3.5 py-1 rounded-full text-[11px] font-extrabold transition ${
+                !isLearn ? 'bg-gradient-to-b from-emerald-400 to-green-600 text-white shadow' : 'text-sky-200'
+              }`}
+            >
+              🎮 Play Games
+            </button>
             <button
               type="button"
               onClick={() => setActionMode('learn')}
-              className={`px-3 py-1 rounded-full text-[11px] font-extrabold transition ${
-                actionMode === 'learn' ? 'bg-[#145A42] text-white shadow' : 'text-[#103B2E]'
+              className={`px-2.5 py-1 rounded-full text-[10px] font-bold transition ${
+                isLearn ? 'bg-gradient-to-b from-sky-400 to-blue-600 text-white shadow' : 'text-sky-200/75'
               }`}
             >
               📖 Learn
             </button>
-            <button
-              type="button"
-              onClick={() => setActionMode('play')}
-              className={`px-3 py-1 rounded-full text-[11px] font-extrabold transition ${
-                actionMode === 'play' ? 'bg-amber-400 text-[#103B2E] shadow' : 'text-[#103B2E]'
-              }`}
-            >
-              🎮 Play
-            </button>
           </div>
         )}
       </div>
+
+      {isLearn && (
+        <div className="grid grid-cols-3 gap-1.5 text-center text-[10px] sm:text-xs font-extrabold shrink-0">
+          <div className="tile-3d-blue rounded-xl py-1.5 px-2">👀 1. Harf Dekho</div>
+          <div className="tile-3d-teal rounded-xl py-1.5 px-2">🔊 2. Audio Suno</div>
+          <div className="tile-3d-purple rounded-xl py-1.5 px-2">🗣️ 3. Saath Bolo</div>
+        </div>
+      )}
 
       {/* Levels 01-21 Interactive Map Grid */}
       <div className="overflow-y-auto pr-1 space-y-3">

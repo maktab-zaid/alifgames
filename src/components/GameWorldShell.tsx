@@ -352,6 +352,8 @@ export const GameWorldShell: React.FC<GameWorldShellProps> = ({
             ].map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
+              const isPlayTab = item.id === 'play';
+              const isLearnTab = item.id === 'learn';
               return (
                 <button
                   key={item.id}
@@ -360,7 +362,11 @@ export const GameWorldShell: React.FC<GameWorldShellProps> = ({
                   className={`flex flex-col items-center justify-center py-1 rounded-full transition ${
                     isActive
                       ? 'btn-3d bg-gradient-to-b from-[#FDE68A] to-[#D6AD55] text-[#103B2E] border-b-[#926c1d] font-extrabold shadow-[0_0_12px_rgba(253,230,138,0.6)]'
-                      : 'hover:bg-white/10 text-amber-100 font-bold'
+                      : isPlayTab
+                        ? 'bg-gradient-to-b from-emerald-500/80 to-green-700/80 text-white font-extrabold border border-emerald-300/60 shadow-sm'
+                        : isLearnTab
+                          ? 'hover:bg-white/10 text-amber-100/75 font-semibold opacity-80'
+                          : 'hover:bg-white/10 text-amber-100 font-bold'
                   }`}
                 >
                   <Icon className="w-4 h-4" />

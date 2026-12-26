@@ -155,25 +155,25 @@ export const HarfHuntGame: React.FC<HarfHuntGameProps> = ({
         </div>
       </div>
 
-      <div className="card-3d-bevel bg-gradient-to-b from-[#FFFDF7] to-[#F4ECD8] text-[#103B2E] rounded-3xl border-2 border-[#D6AD55] p-4 sm:p-5 shadow-2xl space-y-4">
+      <div className="card-3d-royal text-white rounded-3xl p-3.5 sm:p-5 space-y-3">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-extrabold uppercase tracking-wider text-[#D6AD55]">
+          <span className="text-[10px] font-extrabold uppercase tracking-wider tile-3d-purple text-amber-200 px-3 py-0.5 rounded-full">
             GAME 05 – HARF HUNT
           </span>
-          <span className="text-xs font-extrabold text-[#145A42]">
+          <span className="text-xs font-extrabold text-sky-200">
             Round {engine.index + 1} / {rounds.length}
           </span>
         </div>
 
-        <div className="bg-[#E9F5EE] border border-[#145A42]/20 rounded-2xl p-4 text-center">
-          <h2 className="text-2xl font-extrabold text-[#103B2E]">
+        <div className="stage-3d-inset rounded-2xl p-3 text-center">
+          <h2 className="text-xl sm:text-2xl font-extrabold text-[#103B2E]">
             "{current.target.romanName} Ko Dhoondo"
           </h2>
         </div>
 
         <div
           dir="rtl"
-          className={`grid gap-3 ${
+          className={`grid gap-2.5 ${
             gridSize === 4
               ? 'grid-cols-2'
               : gridSize === 6
@@ -186,11 +186,11 @@ export const HarfHuntGame: React.FC<HarfHuntGameProps> = ({
           {current.grid.map((cell) => {
             const picked = engine.feedback?.selectedValue === cell.id;
             const right = cell.id === current.target.id;
-            let cls = 'border-slate-200 hover:border-[#145A42] bg-[#F7F9F6] hover:bg-[#E9F5EE]';
+            let cls = 'bg-gradient-to-b from-purple-500 to-indigo-700 border-purple-300 border-b-indigo-950 text-white';
             if (engine.feedback) {
-              if (right) cls = 'border-[#145A42] bg-emerald-100 text-[#103B2E] ring-2 ring-emerald-400';
-              else if (picked) cls = 'border-amber-400 bg-amber-100 text-amber-950 animate-gentle-shake';
-              else cls = 'border-slate-300 bg-white/95 text-[#103B2E] opacity-75';
+              if (right) cls = 'bg-gradient-to-b from-emerald-400 to-green-600 border-emerald-200 border-b-green-900 text-white ring-2 ring-amber-300';
+              else if (picked) cls = 'bg-gradient-to-b from-amber-400 to-orange-600 border-amber-200 border-b-orange-900 text-white animate-gentle-shake';
+              else cls = 'bg-indigo-950/70 border-indigo-400/50 border-b-indigo-950 text-indigo-100 opacity-85';
             }
 
             return (
@@ -198,7 +198,7 @@ export const HarfHuntGame: React.FC<HarfHuntGameProps> = ({
                 key={cell.id}
                 disabled={engine.isTransitioning}
                 onClick={() => engine.submitAnswer(cell.id, cell.id === current.target.id)}
-                className={`py-5 sm:py-6 rounded-2xl border-2 font-arabic text-4xl text-[#103B2E] transition active:scale-95 touch-manipulation ${cls}`}
+                className={`option-3d-pill py-4 sm:py-5 rounded-2xl font-arabic text-4xl touch-manipulation ${cls}`}
               >
                 {cell.arabicCharacter}
               </button>
