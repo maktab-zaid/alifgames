@@ -136,39 +136,35 @@ export const FinalTest: React.FC<FinalTestProps> = ({
     const stars = passed ? 5 : 0;
 
     return (
-      <div className="max-w-lg mx-auto card-3d-bevel bg-gradient-to-b from-[#FFFDF7] to-[#F4ECD8] text-[#103B2E] rounded-3xl border-2 border-[#D6AD55] shadow-2xl p-4 sm:p-5 text-center animate-pop space-y-3">
+      <div className="max-w-lg mx-auto card-3d-royal text-white rounded-3xl p-4 sm:p-5 text-center animate-pop space-y-3">
         <div className="flex items-center justify-center gap-2">
-          <span
-            className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
-              passed ? 'bg-[#E9F5EE] text-[#145A42]' : 'bg-amber-50 text-amber-700'
-            }`}
-          >
-            <Trophy className="w-4 h-4" />
+          <span className="w-9 h-9 rounded-2xl tile-3d-purple flex items-center justify-center shrink-0">
+            <Trophy className="w-4 h-4 text-amber-200" />
           </span>
           <div className="text-left">
-            <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#D6AD55] leading-none">
+            <div className="text-[10px] font-extrabold uppercase tracking-wider text-amber-300 leading-none">
               ALIF EXPLORER – FINAL CHALLENGE
             </div>
-            <h2 className={`text-base sm:text-lg font-extrabold leading-tight ${passed ? 'text-[#103B2E]' : 'text-amber-900'}`}>
+            <h2 className="text-base sm:text-lg font-extrabold text-white leading-tight">
               {passed ? 'Congratulations! Level 01 Complete' : 'Keep Practicing!'}
             </h2>
           </div>
         </div>
 
         <div className="grid grid-cols-3 gap-2 text-center">
-          <div className="bg-white/90 rounded-xl p-2 border border-slate-200">
-            <div className="text-[10px] text-slate-500 font-semibold">Score</div>
-            <div className="text-sm sm:text-base font-extrabold text-[#103B2E]">
+          <div className="tile-3d-blue rounded-2xl p-2 text-white">
+            <div className="text-[10px] text-sky-100 font-bold uppercase">Score</div>
+            <div className="text-base sm:text-lg font-extrabold">
               {completedStats.correct}/{questions.length}
             </div>
           </div>
-          <div className="bg-white/90 rounded-xl p-2 border border-slate-200">
-            <div className="text-[10px] text-slate-500 font-semibold">Accuracy (80%)</div>
-            <div className="text-sm sm:text-base font-extrabold text-[#145A42]">{accuracy}%</div>
+          <div className="tile-3d-teal rounded-2xl p-2 text-white">
+            <div className="text-[10px] text-emerald-100 font-bold uppercase">Accuracy</div>
+            <div className="text-base sm:text-lg font-extrabold">{accuracy}%</div>
           </div>
-          <div className="bg-[#103B2E] text-white rounded-xl p-2">
-            <div className="text-[10px] text-emerald-100 font-semibold">Earned</div>
-            <div className="text-sm sm:text-base font-extrabold text-[#D6AD55]">
+          <div className="tile-3d-amber rounded-2xl p-2 text-white">
+            <div className="text-[10px] text-amber-100 font-bold uppercase">Earned</div>
+            <div className="text-sm sm:text-base font-extrabold">
               {stars} ⭐ • +{completedStats.correct * 10}
             </div>
           </div>
@@ -176,44 +172,55 @@ export const FinalTest: React.FC<FinalTestProps> = ({
 
         <div className={`border rounded-xl p-2 flex items-center justify-center gap-1.5 text-xs font-bold ${
           passed
-            ? 'bg-[#E9F5EE] border-[#145A42]/30 text-[#145A42]'
-            : 'bg-white/80 border-slate-200 text-slate-600'
+            ? 'bg-emerald-500/20 border-emerald-300/50 text-emerald-100'
+            : 'bg-white/10 border-white/20 text-sky-100'
         }`}>
-          {!passed && <Lock className="w-3.5 h-3.5 text-slate-400" />}
+          {!passed && <Lock className="w-3.5 h-3.5 text-amber-300" />}
           <span>{passed ? 'Level 02 Unlocked! ✅' : '80%+ accuracy par Level 02 unlock hoga'}</span>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-2">
-          {passed && onNextLevel && (
+        <div className="grid grid-cols-2 gap-2 pt-1">
+          {passed && onNextLevel ? (
             <button
               onClick={() => {
                 clearScreenResult('final_test_01');
                 onNextLevel();
               }}
-              className="flex-1 inline-flex items-center justify-center gap-2 bg-gradient-to-r from-[#145A42] to-emerald-600 hover:from-[#103B2E] hover:to-[#145A42] text-white font-extrabold py-2.5 px-3 rounded-xl shadow-lg ring-2 ring-[#D6AD55]/80 animate-next-wiggle text-xs sm:text-sm"
+              className="btn-3d inline-flex items-center justify-center gap-1.5 bg-gradient-to-b from-emerald-400 to-green-600 border border-emerald-200 border-b-green-900 text-white font-extrabold py-2.5 px-3 rounded-2xl text-xs sm:text-sm"
             >
-              <span className="animate-hand-point text-lg" aria-hidden="true">👆</span>
-              <span>Next Level (Level 02)</span>
-              <ArrowRight className="w-4 h-4" />
+              <span>Next Level (02)</span>
+              <ArrowRight className="w-4 h-4 shrink-0" />
+            </button>
+          ) : (
+            <button
+              onClick={() => {
+                clearScreenResult('final_test_01');
+                onBack();
+              }}
+              className="btn-3d inline-flex items-center justify-center gap-1.5 bg-gradient-to-b from-sky-400 to-blue-600 border border-sky-200 border-b-blue-900 text-white font-extrabold py-2.5 px-3 rounded-2xl text-xs sm:text-sm"
+            >
+              <span>Level Menu</span>
             </button>
           )}
           <button
             onClick={handleRetry}
-            className="flex-1 inline-flex items-center justify-center gap-1.5 bg-white hover:bg-[#E9F5EE] text-[#103B2E] border border-[#145A42]/25 font-bold py-2.5 px-3 rounded-xl text-xs sm:text-sm"
+            className="btn-3d inline-flex items-center justify-center gap-1.5 bg-gradient-to-b from-amber-300 to-amber-500 border border-amber-100 border-b-amber-800 text-[#103B2E] font-extrabold py-2.5 px-3 rounded-2xl text-xs sm:text-sm"
           >
-            <RotateCcw className="w-3.5 h-3.5" /> Play Again
+            <RotateCcw className="w-3.5 h-3.5 shrink-0" /> Play Again
           </button>
         </div>
 
-        <button
-          onClick={() => {
-            clearScreenResult('final_test_01');
-            onBack();
-          }}
-          className="text-xs font-bold text-slate-600 hover:text-[#145A42] underline"
-        >
-          Level Menu
-        </button>
+        {passed && (
+          <button
+            onClick={() => {
+              clearScreenResult('final_test_01');
+              onBack();
+            }}
+            className="text-xs font-bold text-sky-200 hover:text-white underline"
+          >
+            Level Menu
+          </button>
+        )}
       </div>
     );
   }

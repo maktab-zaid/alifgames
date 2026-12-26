@@ -42,7 +42,29 @@ export const GenericLessonViewer: React.FC<GenericLessonViewerProps> = ({
   const [exampleSlide, setExampleSlide] = useState(0);
 
   const ruleText = ruleOverride || level.ruleText;
-  const lessonAudioKey = `lesson_${level.id.replace('-', '_')}`;
+  const LESSON_KEY_BY_LEVEL: Record<number, string> = {
+    2: 'lesson_harf_huruf',
+    3: 'lesson_hamza',
+    4: 'lesson_nuqta',
+    5: 'lesson_saakin',
+    6: 'lesson_mufrad',
+    7: 'lesson_murakkabat',
+    8: 'lesson_mufrad_murakkabat',
+    9: 'lesson_zabar',
+    10: 'lesson_zer',
+    11: 'lesson_pesh',
+    12: 'lesson_harkat_master',
+    13: 'lesson_read_combine',
+    14: 'lesson_alif_maddah',
+    15: 'lesson_yaa_maddah',
+    16: 'lesson_waaw_maddah',
+    17: 'lesson_maddah_master',
+    18: 'lesson_khadi_harkaat',
+    19: 'lesson_huruf_e_leen',
+    20: 'lesson_grand_challenge',
+  };
+  const lessonAudioKey =
+    LESSON_KEY_BY_LEVEL[level.levelNumber] || `lesson_${level.id.replace('-', '_')}`;
 
   useEffect(() => {
     setExampleSlide(0);

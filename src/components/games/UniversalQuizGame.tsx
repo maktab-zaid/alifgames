@@ -181,29 +181,31 @@ export const UniversalQuizGame: React.FC<UniversalQuizGameProps> = ({
 
   if (activity.mode === 'matching') {
     return (
-      <div className="max-w-3xl mx-auto space-y-5">
+      <div className="max-w-3xl mx-auto space-y-2.5">
         <CelebrationOverlay triggerKey={matchCelebKey} reducedMotion={reducedMotion} />
         <button
           onClick={() => {
             stopSpeech();
             onBack();
           }}
-          className="btn-3d inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold bg-white/95 hover:bg-amber-50 text-[#103B2E] border-2 border-[#D6AD55] border-b-[#8b6819] px-3.5 py-1.5 rounded-full shadow-md"
+          className="btn-3d w-8 h-8 rounded-full bg-white/95 hover:bg-amber-50 text-[#103B2E] border-2 border-[#D6AD55] border-b-[#8b6819] flex items-center justify-center shrink-0"
+          title="Back to Level"
+          aria-label="Back to Level"
         >
-          <ArrowLeft className="w-4 h-4" /> Back to Level
+          <ArrowLeft className="w-4 h-4" />
         </button>
 
-        <div className="card-3d-bevel bg-gradient-to-b from-[#FFFDF7] to-[#F4ECD8] text-[#103B2E] rounded-3xl border-2 border-[#D6AD55] p-4 sm:p-5 shadow-2xl space-y-4">
+        <div className="card-3d-royal text-white rounded-3xl p-3.5 sm:p-5 space-y-3">
           <div className="text-center">
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#D6AD55]">
+            <span className="text-[10px] font-extrabold uppercase tracking-wider tile-3d-purple text-amber-200 px-3 py-0.5 rounded-full inline-block">
               {activity.title} ({matchedIds.length}/{pairs.length})
             </span>
-            <div className="flex items-center justify-center gap-2 mt-0.5">
-              <h2 className="text-base sm:text-lg font-extrabold text-[#103B2E]">{activity.instructions}</h2>
+            <div className="flex items-center justify-center gap-2 mt-1">
+              <h2 className="text-sm sm:text-lg font-extrabold text-white drop-shadow">{activity.instructions}</h2>
               <button
                 type="button"
                 onClick={() => playTeachingAudioByKey(`inst_${activity.id}`, { volume, muted })}
-                className="w-7 h-7 rounded-full bg-[#E9F5EE] hover:bg-[#d7efe1] text-[#145A42] flex items-center justify-center shrink-0"
+                className="w-7 h-7 rounded-full tile-3d-teal text-white flex items-center justify-center shrink-0"
                 title="Suno"
                 aria-label="Suno"
               >

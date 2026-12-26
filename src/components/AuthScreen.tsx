@@ -69,9 +69,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     <div className="max-w-xl mx-auto px-2 py-2">
       <button
         onClick={onBack}
-        className="btn-3d inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold bg-white/95 hover:bg-amber-50 text-[#103B2E] border-2 border-[#D6AD55] border-b-[#8b6819] px-3.5 py-1.5 rounded-full shadow-md mb-3"
+        className="btn-3d w-8 h-8 rounded-full bg-white/95 hover:bg-amber-50 text-[#103B2E] border-2 border-[#D6AD55] border-b-[#8b6819] flex items-center justify-center mb-2.5"
+        title="Back to Home"
+        aria-label="Back to Home"
       >
-        <ArrowLeft className="w-4 h-4" /> Back to Home
+        <ArrowLeft className="w-4 h-4" />
       </button>
 
       <div className="card-3d-royal text-white rounded-3xl p-4 sm:p-6 space-y-4">

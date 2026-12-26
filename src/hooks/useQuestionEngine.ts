@@ -129,17 +129,22 @@ export function useQuestionEngine({
 
   const submitAnswer = useCallback(
     (selectedValue: string, isCorrect: boolean) => {
-      if (isTransitioning || answers[index]?.isCorrect) return;
+      if (isTransitioning) return;
       clearPendingTimer();
 
       if (isCorrect) {
         stopSpeech();
         const firstTry = attempts === 0;
-        const nextAnswers: Record<number, QuestionAnswerRecord> = {
-          ...answers,
-          [index]: { selectedValue, isCorrect: firstTry },
-        };
-        setAnswers(nextAnswers);
+        const alreadyAnswered = Boolean(answers[index]);
+        const nextAnswers: Record<number, QuestionAnswerRecord> = alreadyAnswered
+          ? answers
+          : {
+              ...answers,
+              [index]: { selectedValue, isCorrect: firstTry },
+            };
+        if (!alreadyAnswered) {
+          setAnswers(nextAnswers);
+        }
         setIsTransitioning(true);
         setRevealCorrect(true);
         setCelebrationKey((k) => k + 1);

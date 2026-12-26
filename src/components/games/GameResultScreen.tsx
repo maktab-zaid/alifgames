@@ -90,31 +90,39 @@ export const GameResultScreen: React.FC<GameResultScreenProps> = ({
         </div>
       </div>
 
-      <div className="flex flex-col sm:flex-row gap-2">
-        {onNext && (
+      <div className="grid grid-cols-2 gap-2 pt-1">
+        {onNext ? (
           <button
             onClick={onNext}
-            className="flex-1 inline-flex items-center justify-center gap-2 bg-gradient-to-r from-[#145A42] to-emerald-600 hover:from-[#103B2E] hover:to-[#145A42] text-white font-extrabold py-2.5 px-3 rounded-xl transition shadow-lg ring-2 ring-[#D6AD55]/80 animate-next-wiggle text-xs sm:text-sm"
+            className="btn-3d inline-flex items-center justify-center gap-1.5 bg-gradient-to-b from-emerald-400 to-green-600 border border-emerald-200 border-b-green-900 text-white font-extrabold py-2.5 px-3 rounded-2xl text-xs sm:text-sm"
           >
-            <span className="animate-hand-point text-lg" aria-hidden="true">👆</span>
             <span>{nextLabel}</span>
             <ArrowRight className="w-4 h-4 shrink-0" />
+          </button>
+        ) : (
+          <button
+            onClick={onBackToLevel}
+            className="btn-3d inline-flex items-center justify-center gap-1.5 bg-gradient-to-b from-sky-400 to-blue-600 border border-sky-200 border-b-blue-900 text-white font-extrabold py-2.5 px-3 rounded-2xl text-xs sm:text-sm"
+          >
+            <span>Level Menu</span>
           </button>
         )}
         <button
           onClick={onRetry}
-          className="flex-1 inline-flex items-center justify-center gap-1.5 bg-white hover:bg-[#E9F5EE] text-[#103B2E] border border-[#145A42]/25 font-bold py-2.5 px-3 rounded-xl transition text-xs sm:text-sm"
+          className="btn-3d inline-flex items-center justify-center gap-1.5 bg-gradient-to-b from-amber-300 to-amber-500 border border-amber-100 border-b-amber-800 text-[#103B2E] font-extrabold py-2.5 px-3 rounded-2xl text-xs sm:text-sm"
         >
-          <RotateCcw className="w-3.5 h-3.5" /> Play Again
+          <RotateCcw className="w-3.5 h-3.5 shrink-0" /> Play Again
         </button>
       </div>
 
-      <button
-        onClick={onBackToLevel}
-        className="text-xs font-bold text-slate-600 hover:text-[#145A42] underline"
-      >
-        Level Menu
-      </button>
+      {onNext && (
+        <button
+          onClick={onBackToLevel}
+          className="text-xs font-bold text-sky-200 hover:text-white underline"
+        >
+          Level Menu
+        </button>
+      )}
     </div>
   );
 };

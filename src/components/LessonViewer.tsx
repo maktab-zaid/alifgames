@@ -555,7 +555,7 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
               <span>"{currentLesson.lessonText}"</span>
               <button
                 type="button"
-                onClick={() => playTeachingAudioByKey(currentLesson.id, { volume, muted })}
+                onClick={() => playTeachingAudioByKey('lesson_01_intro', { volume, muted })}
                 className="btn-3d inline-flex items-center gap-1 bg-gradient-to-b from-amber-400 to-orange-500 border border-amber-200 border-b-orange-800 text-[#103B2E] text-[10px] font-extrabold px-2.5 py-1 rounded-full shrink-0"
                 title="Matlab Suno"
               >
