@@ -198,9 +198,9 @@ export const HarfHuntGame: React.FC<HarfHuntGameProps> = ({
                 key={cell.id}
                 disabled={engine.isTransitioning}
                 onClick={() => engine.submitAnswer(cell.id, cell.id === current.target.id)}
-                className={`option-3d-pill py-4 sm:py-5 rounded-2xl font-arabic text-4xl touch-manipulation ${cls}`}
+                className={`option-3d-pill py-3.5 sm:py-4 rounded-full font-arabic text-3xl sm:text-4xl touch-manipulation shadow-lg ${cls}`}
               >
-                {cell.arabicCharacter}
+                🎈 {cell.arabicCharacter}
               </button>
             );
           })}

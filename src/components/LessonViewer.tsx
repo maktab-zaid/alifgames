@@ -73,11 +73,11 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
   const recognitionRef = useRef<any>(null);
   const transcriptRef = useRef<string>('');
 
-  // Stage 1: Continuous Auto-Loop + 6-per-page pagination + Writing Pad
-  const [isLoopingAll, setIsLoopingAll] = useState(true);
+  // Stage 1 (Dekho): Tap-to-read all letters in one fit-to-screen box (no autoplay by default)
+  const [isLoopingAll, setIsLoopingAll] = useState(false);
   const [loopIdx, setLoopIdx] = useState(0);
   const [stage1Page, setStage1Page] = useState(0);
-  const [showAllLetters, setShowAllLetters] = useState(false);
+  const [showAllLetters, setShowAllLetters] = useState(true);
   const [stage1Mode, setStage1Mode] = useState<'read' | 'write'>('read');
   const [showRulePopover, setShowRulePopover] = useState(false);
   const [showRepeatPopover, setShowRepeatPopover] = useState(false);
@@ -500,7 +500,7 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
                   : 'bg-white text-slate-600 border-slate-200'
               }`}
             >
-              Stage {s}
+              {s === 1 ? '👀 1. Dekho' : s === 2 ? '🔊 2. Suno' : '🗣️ 3. Bolo'}
             </button>
           ))}
         </div>
@@ -552,8 +552,16 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
           </div>
 
           {showRulePopover && (
-            <div className="bg-[#E9F5EE] border-l-4 border-[#145A42] rounded-2xl p-3 text-[#103B2E] text-xs sm:text-sm font-semibold leading-relaxed animate-pop">
-              "{currentLesson.lessonText}"
+            <div className="bg-[#E9F5EE] border-l-4 border-[#145A42] rounded-2xl p-3 text-[#103B2E] text-xs sm:text-sm font-semibold leading-relaxed animate-pop flex items-start justify-between gap-2">
+              <span>"{currentLesson.lessonText}"</span>
+              <button
+                type="button"
+                onClick={() => playTeachingAudioByKey(currentLesson.id, { volume, muted })}
+                className="btn-3d inline-flex items-center gap-1 bg-gradient-to-b from-amber-400 to-orange-500 border border-amber-200 border-b-orange-800 text-[#103B2E] text-[10px] font-extrabold px-2.5 py-1 rounded-full shrink-0"
+                title="Matlab Suno"
+              >
+                <Volume2 className="w-3 h-3" /> Matlab Suno
+              </button>
             </div>
           )}
 
@@ -759,8 +767,8 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
                 <>
                   <div
                     dir="rtl"
-                    className={`grid gap-2.5 sm:gap-3 bg-white/80 p-3 sm:p-4 rounded-2xl border border-[#D6AD55]/50 ${
-                      showAllLetters ? 'grid-cols-4 sm:grid-cols-7' : 'grid-cols-2 sm:grid-cols-4'
+                    className={`grid gap-1.5 sm:gap-2.5 bg-white/85 p-2 sm:p-3 rounded-2xl border-2 border-[#D6AD55]/60 ${
+                      showAllLetters ? 'grid-cols-5 sm:grid-cols-7' : 'grid-cols-2 sm:grid-cols-4'
                     }`}
                   >
                     {visibleLetters.map((letter) => {
@@ -777,24 +785,24 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
                             setActiveGridLetterId(letter.id);
                             speakLetterTeachingAudio(letter, { volume, muted, userInitiated: true });
                           }}
-                          className={`rounded-2xl border-2 flex flex-col items-center justify-center transition shadow-sm ${
-                            showAllLetters ? 'py-2.5 px-1.5' : 'py-5 sm:py-6 px-3'
+                          className={`option-3d-pill rounded-xl flex flex-col items-center justify-center transition ${
+                            showAllLetters ? 'py-1.5 px-1' : 'py-5 sm:py-6 px-3'
                           } ${
                             highlighted
-                              ? 'bg-[#E9F5EE] border-[#145A42] ring-2 ring-[#D6AD55]'
-                              : 'bg-white hover:bg-[#E9F5EE] border-slate-200 hover:border-[#145A42]'
+                              ? 'bg-gradient-to-b from-emerald-100 to-emerald-50 border-[#145A42] border-b-[#0a2e22] ring-2 ring-[#D6AD55] animate-pop'
+                              : 'bg-white hover:bg-[#E9F5EE] border-sky-200 border-b-sky-400'
                           }`}
                         >
                           <span
                             className={`font-arabic text-[#103B2E] leading-none ${
-                              showAllLetters ? 'text-3xl' : 'text-5xl sm:text-6xl'
+                              showAllLetters ? 'text-2xl sm:text-3xl' : 'text-5xl sm:text-6xl'
                             }`}
                           >
                             {letter.arabicCharacter}
                           </span>
                           <span
-                            className={`font-extrabold text-[#145A42] ${
-                              showAllLetters ? 'text-[10px] mt-1' : 'text-xs sm:text-sm mt-2'
+                            className={`font-extrabold text-[#145A42] truncate max-w-full ${
+                              showAllLetters ? 'text-[9px] mt-0.5' : 'text-xs sm:text-sm mt-2'
                             }`}
                           >
                             {letter.romanName}

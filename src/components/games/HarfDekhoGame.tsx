@@ -172,12 +172,12 @@ export const HarfDekhoGame: React.FC<HarfDekhoGameProps> = ({
           </div>
         )}
 
-        <div className="stage-3d-inset rounded-3xl py-4 sm:py-5 text-center">
-          <div dir="rtl" className="font-arabic arabic-scalable-lg text-[#103B2E] leading-none">
+        <div className="stage-3d-inset rounded-2xl py-3 sm:py-4 text-center">
+          <div dir="rtl" className="font-arabic text-5xl sm:text-6xl text-[#103B2E] leading-none">
             {current.target.arabicCharacter}
           </div>
           {learningMode === 'kids' && current.target.visualHint && (
-            <p className="text-xs font-bold text-sky-700 mt-1.5">💡 {current.target.visualHint}</p>
+            <p className="text-[11px] font-bold text-sky-700 mt-1">💡 {current.target.visualHint}</p>
           )}
         </div>
 
