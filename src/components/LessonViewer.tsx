@@ -454,37 +454,41 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
+    <div className="max-w-4xl mx-auto space-y-2">
       <CelebrationOverlay
         triggerKey={revEngine.celebrationKey}
         reducedMotion={reducedMotion}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <button
-          onClick={() => {
-            stopSpeech();
-            onBack();
-          }}
-          className="btn-3d inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold bg-white/95 hover:bg-amber-50 text-[#103B2E] border-2 border-[#D6AD55] border-b-[#8b6819] px-3.5 py-1.5 rounded-full shadow-md"
-        >
-          <ArrowLeft className="w-4 h-4" /> Back to Levels
-        </button>
-
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="flex items-center justify-between gap-1.5">
+        <div className="flex items-center gap-1">
+          <button
+            onClick={() => {
+              stopSpeech();
+              onBack();
+            }}
+            className="btn-3d w-8 h-8 rounded-full bg-white/95 hover:bg-amber-50 text-[#103B2E] border-2 border-[#D6AD55] border-b-[#8b6819] flex items-center justify-center shrink-0"
+            title="Back to Levels"
+            aria-label="Back to Levels"
+          >
+            <ArrowLeft className="w-4 h-4" />
+          </button>
           <button
             type="button"
             onClick={onToggleMute}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border ${
+            className={`w-8 h-8 rounded-full flex items-center justify-center border shrink-0 ${
               muted
                 ? 'bg-amber-50 text-amber-800 border-amber-300'
                 : 'bg-[#E9F5EE] text-[#145A42] border-[#145A42]/30'
             }`}
+            title={muted ? 'Unmute' : 'Mute'}
+            aria-label={muted ? 'Unmute' : 'Mute'}
           >
             {muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
-            <span>{muted ? 'Unmute' : 'Mute'}</span>
           </button>
+        </div>
 
+        <div className="flex items-center gap-1">
           {([1, 2, 3] as const).map((s) => (
             <button
               key={s}
@@ -494,10 +498,10 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
                 revEngine.resetEngine();
                 onChangeStage(s);
               }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
+              className={`px-2.5 py-1 rounded-xl text-[11px] font-extrabold border transition ${
                 stage === s
-                  ? 'bg-[#145A42] text-white border-[#145A42]'
-                  : 'bg-white text-slate-600 border-slate-200'
+                  ? 'bg-[#145A42] text-white border-[#145A42] shadow'
+                  : 'bg-white text-slate-700 border-slate-200'
               }`}
             >
               {s === 1 ? '👀 1. Dekho' : s === 2 ? '🔊 2. Suno' : '🗣️ 3. Bolo'}
@@ -508,16 +512,11 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
 
       {/* STAGE 1 – INTRODUCTION */}
       {stage === 1 && currentLesson && (
-        <div className="card-3d-bevel bg-gradient-to-b from-[#FFFDF7] to-[#F4ECD8] rounded-3xl border-2 border-[#D6AD55] p-3.5 sm:p-6 shadow-2xl space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#D6AD55]">
-                STAGE 1 – INTRODUCTION
-              </span>
-              <h2 className="text-lg sm:text-2xl font-extrabold text-[#103B2E] leading-tight">
-                {currentLesson.title}
-              </h2>
-            </div>
+        <div className="card-3d-bevel bg-gradient-to-b from-[#FFFDF7] to-[#F4ECD8] rounded-3xl border-2 border-[#D6AD55] p-2.5 sm:p-4 shadow-2xl space-y-2">
+          <div className="flex items-center justify-between gap-1.5">
+            <h2 className="text-sm sm:text-lg font-extrabold text-[#103B2E] leading-tight truncate">
+              {currentLesson.title}
+            </h2>
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
@@ -566,12 +565,7 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
           )}
 
           <div>
-            <div className="grid grid-cols-3 gap-1.5 mb-2 text-center text-[10px] font-extrabold text-white">
-              <div className="tile-3d-blue rounded-xl py-1 px-1.5">👀 1. Dekho</div>
-              <div className="tile-3d-teal rounded-xl py-1 px-1.5">🔊 2. Suno</div>
-              <div className="tile-3d-purple rounded-xl py-1 px-1.5">🗣️ 3. Bolo</div>
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-1.5 mb-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-1 mb-1.5">
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
@@ -767,8 +761,8 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
                 <>
                   <div
                     dir="rtl"
-                    className={`grid gap-1.5 sm:gap-2.5 bg-white/85 p-2 sm:p-3 rounded-2xl border-2 border-[#D6AD55]/60 ${
-                      showAllLetters ? 'grid-cols-5 sm:grid-cols-7' : 'grid-cols-2 sm:grid-cols-4'
+                    className={`grid gap-1 sm:gap-2 bg-white/85 p-1.5 sm:p-2.5 rounded-2xl border-2 border-[#D6AD55]/60 ${
+                      showAllLetters ? 'grid-cols-6 sm:grid-cols-7' : 'grid-cols-2 sm:grid-cols-4'
                     }`}
                   >
                     {visibleLetters.map((letter) => {
@@ -786,7 +780,7 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
                             speakLetterTeachingAudio(letter, { volume, muted, userInitiated: true });
                           }}
                           className={`option-3d-pill rounded-xl flex flex-col items-center justify-center transition ${
-                            showAllLetters ? 'py-1.5 px-1' : 'py-5 sm:py-6 px-3'
+                            showAllLetters ? 'py-1 px-0.5' : 'py-5 sm:py-6 px-3'
                           } ${
                             highlighted
                               ? 'bg-gradient-to-b from-emerald-100 to-emerald-50 border-[#145A42] border-b-[#0a2e22] ring-2 ring-[#D6AD55] animate-pop'
@@ -795,14 +789,14 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
                         >
                           <span
                             className={`font-arabic text-[#103B2E] leading-none ${
-                              showAllLetters ? 'text-2xl sm:text-3xl' : 'text-5xl sm:text-6xl'
+                              showAllLetters ? 'text-xl sm:text-2xl' : 'text-5xl sm:text-6xl'
                             }`}
                           >
                             {letter.arabicCharacter}
                           </span>
                           <span
                             className={`font-extrabold text-[#145A42] truncate max-w-full ${
-                              showAllLetters ? 'text-[9px] mt-0.5' : 'text-xs sm:text-sm mt-2'
+                              showAllLetters ? 'text-[8px] sm:text-[10px] mt-0.5' : 'text-xs sm:text-sm mt-2'
                             }`}
                           >
                             {letter.romanName}
@@ -946,15 +940,17 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
             })()}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+          <div className="flex items-center justify-between gap-2 pt-1">
             <button
               onClick={() => {
                 stopSpeech();
                 onBack();
               }}
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-slate-200 text-sm font-bold text-slate-600 hover:bg-slate-50"
+              className="w-9 h-9 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 flex items-center justify-center shrink-0"
+              title="Back"
+              aria-label="Back"
             >
-              <ArrowLeft className="w-4 h-4" /> Previous
+              <ArrowLeft className="w-4 h-4" />
             </button>
 
             <button
@@ -963,9 +959,9 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
                 onCompleteStage(1);
                 onChangeStage(2);
               }}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#145A42] hover:bg-[#103B2E] text-white text-sm font-bold shadow"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#145A42] hover:bg-[#103B2E] text-white text-xs sm:text-sm font-extrabold shadow"
             >
-              <span>Complete & Next (Stage 2)</span>
+              <span>Next: 2. Suno</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
@@ -974,52 +970,52 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
 
       {/* STAGE 2 – LEARN INDIVIDUAL LETTERS */}
       {stage === 2 && currentLetter && (
-        <div className="card-3d-bevel bg-gradient-to-b from-[#FFFDF7] to-[#F4ECD8] text-[#103B2E] rounded-3xl border-2 border-[#D6AD55] p-4 sm:p-6 shadow-2xl space-y-5">
+        <div className="card-3d-bevel bg-gradient-to-b from-[#FFFDF7] to-[#F4ECD8] text-[#103B2E] rounded-3xl border-2 border-[#D6AD55] p-3 sm:p-4 shadow-2xl space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-[#D6AD55]">
-              STAGE 2 – LEARN INDIVIDUAL LETTERS
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#D6AD55]">
+              STAGE 2 – SUNO &amp; BOLO
             </span>
-            <div className="flex items-center gap-3">
-              <label className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 cursor-pointer">
+            <div className="flex items-center gap-2">
+              <label className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-600 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={autoAdvanceLetters}
                   onChange={(e) => setAutoAdvanceLetters(e.target.checked)}
                   className="accent-[#145A42]"
                 />
-                Auto-Advance
+                Auto
               </label>
-              <span className="text-xs font-bold text-[#145A42]">
-                Harf {letterIndex + 1} / {activeLetters.length}
+              <span className="text-[11px] font-bold text-[#145A42]">
+                {letterIndex + 1} / {activeLetters.length}
               </span>
             </div>
           </div>
 
-          <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+          <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
             <div
               className="h-full bg-[#145A42] transition-all"
               style={{ width: `${((letterIndex + 1) / activeLetters.length) * 100}%` }}
             />
           </div>
 
-          <div className="bg-[#E9F5EE]/50 border-2 border-[#145A42] ring-4 ring-[#D6AD55]/25 rounded-3xl p-8 text-center">
+          <div className="bg-[#E9F5EE]/50 border-2 border-[#145A42] ring-2 ring-[#D6AD55]/25 rounded-2xl p-3 sm:p-4 text-center">
             <div
               dir="rtl"
-              className="font-arabic arabic-scalable-lg text-[#103B2E] select-none leading-none py-4"
+              className="font-arabic text-5xl sm:text-6xl text-[#103B2E] select-none leading-none py-1"
             >
               {currentLetter.arabicCharacter}
             </div>
-            <div className="text-2xl font-extrabold text-[#145A42] mt-2">
+            <div className="text-lg sm:text-xl font-extrabold text-[#145A42] mt-1">
               {currentLetter.romanName}
             </div>
 
             {learningMode !== 'advanced' && currentLetter.visualHint && (
-              <p className="text-sm text-slate-600 mt-2">
-                Pehchan Hint: <strong>{currentLetter.visualHint}</strong>
+              <p className="text-xs text-slate-600 mt-1">
+                Hint: <strong>{currentLetter.visualHint}</strong>
               </p>
             )}
 
-            <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+            <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2">
               <button
                 type="button"
                 onClick={async () => {
@@ -1037,16 +1033,16 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
                     handleStartSpeaking();
                   }
                 }}
-                className="inline-flex items-center gap-2 bg-[#145A42] hover:bg-[#103B2E] text-white font-bold px-5 py-3 rounded-xl text-sm shadow"
+                className="inline-flex items-center gap-1.5 bg-[#145A42] hover:bg-[#103B2E] text-white font-bold px-3.5 py-2 rounded-xl text-xs shadow"
               >
-                <Volume2 className="w-4 h-4" /> Suno / Replay
+                <Volume2 className="w-3.5 h-3.5" /> Suno
               </button>
 
               <button
                 type="button"
                 onClick={handleStartSpeaking}
                 disabled={speakState === 'matching' || speakState === 'done'}
-                className={`inline-flex items-center gap-2 font-bold px-5 py-3 rounded-xl text-sm shadow transition ${
+                className={`inline-flex items-center gap-1.5 font-bold px-3.5 py-2 rounded-xl text-xs shadow transition ${
                   speakState === 'listening'
                     ? 'bg-rose-600 hover:bg-rose-700 text-white animate-pulse'
                     : speakState === 'matching'
@@ -1056,13 +1052,13 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
               >
                 {speakState === 'listening' ? (
                   <>
-                    <Square className="w-4 h-4 fill-current" /> Boliye ({speakCountdown || 3}s)...
+                    <Square className="w-3.5 h-3.5 fill-current" /> Boliye ({speakCountdown || 3}s)...
                   </>
                 ) : speakState === 'matching' ? (
-                  <span>Awaaz Match ho rahi hai...</span>
+                  <span>Matching...</span>
                 ) : (
                   <>
-                    <Mic className="w-4 h-4" /> Bolo (3s Auto-Match)
+                    <Mic className="w-3.5 h-3.5" /> Bolo (3s)
                   </>
                 )}
               </button>
@@ -1140,7 +1136,7 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
 
       {/* STAGE 3 – QUICK REVISION (AUTO VOICE + AUTO NEXT) */}
       {stage === 3 && (
-        <div className="card-3d-bevel bg-gradient-to-b from-[#FFFDF7] to-[#F4ECD8] text-[#103B2E] rounded-3xl border-2 border-[#D6AD55] p-4 sm:p-6 shadow-2xl space-y-5">
+        <div className="card-3d-bevel bg-gradient-to-b from-[#FFFDF7] to-[#F4ECD8] text-[#103B2E] rounded-3xl border-2 border-[#D6AD55] p-3 sm:p-4 shadow-2xl space-y-2.5">
           {revCompleted ? (
             <div className="text-center py-2.5 space-y-2.5">
               <div className="flex items-center justify-center gap-2">
@@ -1195,21 +1191,21 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
                   </span>
                 </div>
 
-                <div className="text-center bg-[#F7F9F6] rounded-3xl p-6 border border-slate-200 space-y-3">
-                  <p className="text-sm font-bold text-[#145A42]">Is Harf Ko Pehchano:</p>
-                  <div dir="rtl" className="font-arabic arabic-scalable-lg text-[#103B2E] py-2">
+                <div className="text-center bg-[#F7F9F6] rounded-2xl p-3 border border-slate-200 space-y-1.5">
+                  <p className="text-xs font-bold text-[#145A42]">Is Harf Ko Pehchano:</p>
+                  <div dir="rtl" className="font-arabic text-5xl sm:text-6xl text-[#103B2E] leading-none py-1">
                     {revCurrentLetter.arabicCharacter}
                   </div>
                   <button
                     type="button"
                     onClick={() => speakLetterTeachingAudio(revCurrentLetter, { volume, muted })}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold bg-white border border-slate-200 px-3 py-1.5 rounded-xl"
+                    className="inline-flex items-center gap-1 text-[11px] font-bold bg-white border border-slate-200 px-2.5 py-1 rounded-xl"
                   >
-                    <Volume2 className="w-3.5 h-3.5 text-[#145A42]" /> Replay Voice
+                    <Volume2 className="w-3.5 h-3.5 text-[#145A42]" /> Replay
                   </button>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-2">
                   {revOptions.map((opt) => {
                     const isPicked =
                       revEngine.feedback?.selectedValue === opt.id ||
@@ -1226,7 +1222,7 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
                         type="button"
                         disabled={revEngine.isTransitioning}
                         onClick={() => revEngine.submitAnswer(opt.id, opt.id === revCurrentLetter.id)}
-                        className={`py-4 px-4 rounded-2xl border-2 font-bold text-base transition focus:outline-none ${cls}`}
+                        className={`py-2.5 px-3 rounded-2xl border-2 font-bold text-sm transition focus:outline-none ${cls}`}
                       >
                         {opt.romanName}
                       </button>

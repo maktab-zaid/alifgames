@@ -226,9 +226,11 @@ export const FinalTest: React.FC<FinalTestProps> = ({
         <div className="flex items-center gap-3">
           <button
             onClick={onBack}
-            className="btn-3d inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold bg-white/95 hover:bg-amber-50 text-[#103B2E] border-2 border-[#D6AD55] border-b-[#8b6819] px-3.5 py-1.5 rounded-full shadow-md"
+            className="btn-3d w-8 h-8 rounded-full bg-white/95 hover:bg-amber-50 text-[#103B2E] border-2 border-[#D6AD55] border-b-[#8b6819] flex items-center justify-center shrink-0"
+            title="Back to Levels"
+            aria-label="Back to Levels"
           >
-            <ArrowLeft className="w-4 h-4" /> Back to Levels
+            <ArrowLeft className="w-4 h-4" />
           </button>
           {engine.index > 0 && (
             <button
