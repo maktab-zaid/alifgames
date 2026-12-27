@@ -586,7 +586,8 @@ export function App() {
 
   const isAdminScreen = screen.name === 'admin' && Boolean(user);
   const isHomeScreen = screen.name === 'welcome';
-  const isStudentShell = !isAdminScreen && !isHomeScreen;
+  const isHarfRunnerScreen = screen.name === 'harf_runner';
+  const isStudentShell = !isAdminScreen && !isHomeScreen && !isHarfRunnerScreen;
 
   const toggleAppFullscreen = () => {
     setAppFullscreen((prev) => {
@@ -783,6 +784,21 @@ export function App() {
           );
         })()}
 
+        {isHarfRunnerScreen && (
+          <Suspense fallback={<div className="fixed inset-0 z-[120] bg-[#071D15] flex items-center justify-center text-white text-xs font-bold">Loading Harf Adventure...</div>}>
+            <HarfRunnerGame
+              letters={letters}
+              learningMode={activeMode}
+              studentId={effectiveUser.id}
+              volume={a11y.volume}
+              muted={a11y.muted}
+              reducedMotion={a11y.reducedMotion}
+              onComplete={handleGameComplete}
+              onBack={() => setScreen({ name: 'welcome' })}
+            />
+          </Suspense>
+        )}
+
         {isStudentShell && (() => {
           const highestLvl = getHighestUnlockedLevel(progress);
           const activeDockTab: DockTab =
@@ -880,21 +896,6 @@ export function App() {
 
               {screen.name === 'coming_soon' && (
                 <ComingSoon3DView topic={screen.topic} onStartQaida={openCurrentPlay} />
-              )}
-
-              {screen.name === 'harf_runner' && (
-                <Suspense fallback={<div className="text-center text-white text-xs font-bold py-8">Loading Harf Runner...</div>}>
-                  <HarfRunnerGame
-                    letters={letters}
-                    learningMode={activeMode}
-                    studentId={effectiveUser.id}
-                    volume={a11y.volume}
-                    muted={a11y.muted}
-                    reducedMotion={a11y.reducedMotion}
-                    onComplete={handleGameComplete}
-                    onBack={() => setScreen({ name: 'welcome' })}
-                  />
-                </Suspense>
               )}
 
               {(screen.name === 'mini_games' ||
