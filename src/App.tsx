@@ -769,7 +769,16 @@ export function App() {
               onOpenRewards={() => setScreen({ name: 'rewards_vault' })}
               onOpenProgress={() => setScreen({ name: 'progress_map' })}
               onOpenRank={() => setScreen({ name: 'rank_board' })}
-              onOpenHarfRunner={() => guardedSetScreen({ name: 'harf_runner' })}
+              onOpenHarfRunner={() => {
+                try {
+                  if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+                    void document.documentElement.requestFullscreen().catch(() => {});
+                  }
+                } catch {
+                  // ignore
+                }
+                guardedSetScreen({ name: 'harf_runner' });
+              }}
             />
           );
         })()}

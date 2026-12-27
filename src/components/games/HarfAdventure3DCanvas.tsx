@@ -216,8 +216,22 @@ export const HarfAdventure3DCanvas: React.FC<HarfAdventure3DCanvasProps> = ({
     scene.background = new THREE.Color(skyHex);
     scene.fog = new THREE.Fog(skyHex, 24, 72);
 
+    const updateCameraForAspect = (aspect: number) => {
+      camera.aspect = aspect;
+      if (aspect < 0.85) {
+        const clampedAspect = Math.max(0.38, aspect);
+        const targetV = (2 * Math.atan(0.44 / clampedAspect) * 180) / Math.PI;
+        camera.fov = Math.min(88, Math.max(58, targetV));
+        camera.position.set(0, 4.1, 7.6);
+      } else {
+        camera.fov = 56;
+        camera.position.set(0, 3.3, 5.8);
+      }
+      camera.updateProjectionMatrix();
+    };
+
     const camera = new THREE.PerspectiveCamera(56, width / height, 0.1, 100);
-    camera.position.set(0, 3.3, 5.8);
+    updateCameraForAspect(width / height);
 
     const hemi = new THREE.HemisphereLight(0xffffff, 0x6ee7b7, 1.15);
     scene.add(hemi);
@@ -687,16 +701,19 @@ export const HarfAdventure3DCanvas: React.FC<HarfAdventure3DCanvasProps> = ({
     const onResize = () => {
       if (!container) return;
       const w = container.clientWidth || 380;
-      const h = container.clientHeight || 310;
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
+      const h = container.clientHeight || 675;
+      updateCameraForAspect(w / h);
       renderer.setSize(w, h);
     };
     window.addEventListener('resize', onResize);
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => onResize()) : null;
+    if (resizeObserver) resizeObserver.observe(container);
 
     return () => {
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('resize', onResize);
+      if (resizeObserver) resizeObserver.disconnect();
       textureCache.forEach((t) => t.dispose());
       cardGeom.dispose();
       groundRingGeom.dispose();
@@ -709,7 +726,7 @@ export const HarfAdventure3DCanvas: React.FC<HarfAdventure3DCanvasProps> = ({
 
   if (webglFailed) {
     return (
-      <div className="h-[300px] sm:h-[340px] w-full rounded-2xl bg-gradient-to-b from-sky-100 to-emerald-100 border-2 border-[#D6AD55] flex flex-col items-center justify-center p-4 text-center text-[#103B2E]">
+      <div className="w-full h-full bg-gradient-to-b from-sky-100 to-emerald-100 flex flex-col items-center justify-center p-4 text-center text-[#103B2E]">
         <p className="text-sm font-extrabold">3D Mode Fallback Active</p>
         <p className="text-xs text-slate-600 mt-1">
           Aapka device WebGL 3D support nahi kar raha. Green Harf pakdein: <strong>{currentTarget.arabic}</strong>
@@ -721,7 +738,7 @@ export const HarfAdventure3DCanvas: React.FC<HarfAdventure3DCanvasProps> = ({
   return (
     <div
       ref={mountRef}
-      className="relative h-[300px] sm:h-[340px] w-full rounded-2xl overflow-hidden border-2 border-[#D6AD55] shadow-inner select-none"
+      className="relative w-full h-full overflow-hidden select-none"
       style={{ touchAction: 'none' }}
       onPointerDown={(e) => {
         touchStartRef.current = { x: e.clientX, y: e.clientY, time: performance.now() };
