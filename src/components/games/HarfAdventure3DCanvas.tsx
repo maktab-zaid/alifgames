@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { AdventureCollectibleItem, AdventureLevelConfig } from '../../data/harfAdventureLevels';
 import { playFootstepSfx, playJumpSfx, playLandSfx } from '../../services/sfxService';
 
-export type PowerUpType = 'knowledge_stone' | 'qalam' | 'shield';
+export type PowerUpType = 'heart' | 'knowledge_stone' | 'qalam' | 'shield';
 
 export interface WorldEntity {
   uid: number;
@@ -26,6 +26,8 @@ interface HarfAdventure3DCanvasProps {
   sfxEnabled: boolean;
   sfxVolume: number;
   hasShield: boolean;
+  lives: number;
+  maxLives: number;
   onCollectItem: (item: AdventureCollectibleItem) => void;
   onCollectPowerUp: (powerUp: PowerUpType) => void;
 }
@@ -34,11 +36,7 @@ const LANE_X = [-2.2, 0, 2.2] as const;
 
 function createTextCardTexture(
   text: string,
-  bgTop: string,
-  bgBottom: string,
-  borderColor: string,
-  textColor: string,
-  isHighlight = false
+  isCorrectGreen: boolean
 ): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
@@ -46,19 +44,24 @@ function createTextCardTexture(
   const ctx = canvas.getContext('2d')!;
 
   const grad = ctx.createLinearGradient(0, 0, 0, 256);
-  grad.addColorStop(0, bgTop);
-  grad.addColorStop(1, bgBottom);
+  if (isCorrectGreen) {
+    grad.addColorStop(0, '#ecfdf5');
+    grad.addColorStop(1, '#a7f3d0');
+  } else {
+    grad.addColorStop(0, '#fef2f2');
+    grad.addColorStop(1, '#fecaca');
+  }
   ctx.fillStyle = grad;
 
   ctx.beginPath();
   ctx.roundRect(14, 14, 228, 228, 42);
   ctx.fill();
 
-  ctx.lineWidth = isHighlight ? 14 : 10;
-  ctx.strokeStyle = borderColor;
+  ctx.lineWidth = 18;
+  ctx.strokeStyle = isCorrectGreen ? '#10b981' : '#ef4444';
   ctx.stroke();
 
-  ctx.fillStyle = textColor;
+  ctx.fillStyle = isCorrectGreen ? '#065f46' : '#7f1d1d';
   ctx.font = 'bold 124px "Noto Naskh Arabic", serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -67,6 +70,25 @@ function createTextCardTexture(
   const tex = new THREE.CanvasTexture(canvas);
   tex.needsUpdate = true;
   return tex;
+}
+
+function createHeartGeometry(): THREE.ExtrudeGeometry {
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0.25);
+  shape.bezierCurveTo(0, 0.55, -0.45, 0.55, -0.45, 0.2);
+  shape.bezierCurveTo(-0.45, -0.1, 0, -0.35, 0, -0.5);
+  shape.bezierCurveTo(0, -0.35, 0.45, -0.1, 0.45, 0.2);
+  shape.bezierCurveTo(0.45, 0.55, 0, 0.55, 0, 0.25);
+  const geom = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.2,
+    bevelEnabled: true,
+    bevelSegments: 2,
+    steps: 1,
+    bevelSize: 0.05,
+    bevelThickness: 0.05,
+  });
+  geom.center();
+  return geom;
 }
 
 export const HarfAdventure3DCanvas: React.FC<HarfAdventure3DCanvasProps> = ({
@@ -80,6 +102,8 @@ export const HarfAdventure3DCanvas: React.FC<HarfAdventure3DCanvasProps> = ({
   sfxEnabled,
   sfxVolume,
   hasShield,
+  lives,
+  maxLives,
   onCollectItem,
   onCollectPowerUp,
 }) => {
@@ -92,12 +116,13 @@ export const HarfAdventure3DCanvas: React.FC<HarfAdventure3DCanvasProps> = ({
   const wasInAirRef = useRef(false);
   const touchStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
 
-  // Keep latest callbacks/props in refs so the 3D render loop never restarts unnecessarily
   const targetRef = useRef(currentTarget);
   const pausedRef = useRef(paused);
   const sfxEnabledRef = useRef(sfxEnabled);
   const sfxVolumeRef = useRef(sfxVolume);
   const hasShieldRef = useRef(hasShield);
+  const livesRef = useRef(lives);
+  const maxLivesRef = useRef(maxLives);
   const onCollectItemRef = useRef(onCollectItem);
   const onCollectPowerUpRef = useRef(onCollectPowerUp);
 
@@ -116,6 +141,12 @@ export const HarfAdventure3DCanvas: React.FC<HarfAdventure3DCanvasProps> = ({
   useEffect(() => {
     hasShieldRef.current = hasShield;
   }, [hasShield]);
+  useEffect(() => {
+    livesRef.current = lives;
+  }, [lives]);
+  useEffect(() => {
+    maxLivesRef.current = maxLives;
+  }, [maxLives]);
   useEffect(() => {
     onCollectItemRef.current = onCollectItem;
   }, [onCollectItem]);
@@ -188,14 +219,13 @@ export const HarfAdventure3DCanvas: React.FC<HarfAdventure3DCanvasProps> = ({
     const camera = new THREE.PerspectiveCamera(56, width / height, 0.1, 100);
     camera.position.set(0, 3.3, 5.8);
 
-    // Soft peaceful lighting
     const hemi = new THREE.HemisphereLight(0xffffff, 0x6ee7b7, 1.15);
     scene.add(hemi);
     const dirLight = new THREE.DirectionalLight(0xfffbeb, 0.85);
     dirLight.position.set(6, 12, 8);
     scene.add(dirLight);
 
-    // Continuous Ground + Magical Learning Path (re-centered with playerZ)
+    // Magical Learning Path & Green Fields
     const worldFloorGroup = new THREE.Group();
     const grassMat = new THREE.MeshLambertMaterial({ color: 0x86efac });
     const grassPlane = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), grassMat);
@@ -268,7 +298,7 @@ export const HarfAdventure3DCanvas: React.FC<HarfAdventure3DCanvasProps> = ({
     }
     scene.add(sceneryGroup);
 
-    // 3D Cartoon Muslim Boy Character (STRICTLY Rear/Behind View — Face NEVER Visible!)
+    // 3D Cartoon Muslim Boy Character (STRICTLY Rear/Behind View — Face NEVER Visible)
     const playerGroup = new THREE.Group();
     const jubbaMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
     const trimMat = new THREE.MeshLambertMaterial({ color: 0x145a42 });
@@ -276,7 +306,6 @@ export const HarfAdventure3DCanvas: React.FC<HarfAdventure3DCanvasProps> = ({
     const hairMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
     const goldMat = new THREE.MeshLambertMaterial({ color: 0xd6ad55 });
 
-    // Jubba Torso & Skirt
     const jubbaSkirt = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.48, 0.85, 14), jubbaMat);
     jubbaSkirt.position.y = 0.78;
     const jubbaTop = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.33, 0.52, 14), jubbaMat);
@@ -286,7 +315,6 @@ export const HarfAdventure3DCanvas: React.FC<HarfAdventure3DCanvasProps> = ({
     const collarTrim = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.08, 12), trimMat);
     collarTrim.position.y = 1.65;
 
-    // Head & Kufi Cap (viewed from behind; hair covers back of head, no facial meshes)
     const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.14, 10), skinMat);
     neck.position.y = 1.72;
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 14, 12), skinMat);
@@ -302,7 +330,6 @@ export const HarfAdventure3DCanvas: React.FC<HarfAdventure3DCanvasProps> = ({
     const kufiBand = new THREE.Mesh(new THREE.CylinderGeometry(0.245, 0.245, 0.04, 14), goldMat);
     kufiBand.position.y = 2.06;
 
-    // Articulated Arms
     const leftArm = new THREE.Group();
     leftArm.position.set(-0.36, 1.52, 0);
     const lSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.45, 10), jubbaMat);
@@ -317,7 +344,6 @@ export const HarfAdventure3DCanvas: React.FC<HarfAdventure3DCanvasProps> = ({
     const rHand = lHand.clone();
     rightArm.add(rSleeve, rHand);
 
-    // Articulated Legs
     const leftLeg = new THREE.Group();
     leftLeg.position.set(-0.15, 0.42, 0);
     const lLegMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.36, 10), hairMat);
@@ -332,10 +358,9 @@ export const HarfAdventure3DCanvas: React.FC<HarfAdventure3DCanvasProps> = ({
     const rShoe = lShoe.clone();
     rightLeg.add(rLegMesh, rShoe);
 
-    // Shield Aura Mesh (visible when Protection Shield power-up active)
     const shieldAura = new THREE.Mesh(
       new THREE.SphereGeometry(1.15, 16, 14),
-      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.24, wireframe: true })
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.28, wireframe: true })
     );
     shieldAura.position.y = 1.2;
     shieldAura.visible = false;
@@ -358,7 +383,7 @@ export const HarfAdventure3DCanvas: React.FC<HarfAdventure3DCanvasProps> = ({
     );
     scene.add(playerGroup);
 
-    // Texture cache for Arabic letters & power-ups
+    // Shared Materials & Geometries for Collectibles
     const textureCache = new Map<string, THREE.CanvasTexture>();
     const getTexture = (key: string, builder: () => THREE.CanvasTexture) => {
       const existing = textureCache.get(key);
@@ -368,18 +393,102 @@ export const HarfAdventure3DCanvas: React.FC<HarfAdventure3DCanvasProps> = ({
       return created;
     };
 
-    const entityMeshes = new Map<number, THREE.Mesh>();
+    const cardGeom = new THREE.BoxGeometry(1.48, 1.48, 0.2);
+    const groundRingGeom = new THREE.RingGeometry(0.55, 0.88, 24);
+    const greenMat = new THREE.MeshLambertMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.3 });
+    const redMat = new THREE.MeshLambertMaterial({ color: 0xef4444, emissive: 0xb91c1c, emissiveIntensity: 0.25 });
+    const greenRingMat = new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide, transparent: true, opacity: 0.78 });
+    const redRingMat = new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide, transparent: true, opacity: 0.65 });
+    const goldRingMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b, side: THREE.DoubleSide, transparent: true, opacity: 0.75 });
+    const cyanRingMat = new THREE.MeshBasicMaterial({ color: 0x0ea5e9, side: THREE.DoubleSide, transparent: true, opacity: 0.75 });
+    const pinkRingMat = new THREE.MeshBasicMaterial({ color: 0xf43f5e, side: THREE.DoubleSide, transparent: true, opacity: 0.75 });
+
+    const heartGeom = createHeartGeometry();
+    const heartMat = new THREE.MeshLambertMaterial({ color: 0xf43f5e, emissive: 0xbe123c, emissiveIntensity: 0.35 });
+    const stoneGeom = new THREE.OctahedronGeometry(0.62, 0);
+    const stoneMat = new THREE.MeshLambertMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.35 });
+    const shieldGeom = new THREE.CylinderGeometry(0.65, 0.48, 0.18, 6);
+    const shieldMat = new THREE.MeshLambertMaterial({ color: 0x0ea5e9, emissive: 0x0284c7, emissiveIntensity: 0.3 });
+
+    const entityGroups = new Map<number, THREE.Group>();
     const entities: WorldEntity[] = [];
     let uidCounter = 1;
-    let nextRowWorldZ = -22;
-    let playerZ = 0; // moves negative along Z
+    let nextRowWorldZ = -26;
+    let playerZ = 0;
     let runPhase = 0;
     let stepAccum = 0;
     let lastTime = performance.now();
+    let lastSyncedTargetId = targetRef.current.id;
     let rafId = 0;
 
-    const cardGeom = new THREE.BoxGeometry(1.42, 1.42, 0.18);
-    const powerGeom = new THREE.OctahedronGeometry(0.62, 0);
+    const buildLetterGroup = (item: AdventureCollectibleItem, isGreen: boolean): THREE.Group => {
+      const grp = new THREE.Group();
+      const tex = getTexture(`${isGreen ? 'g' : 'r'}_${item.id}`, () =>
+        createTextCardTexture(item.arabic, isGreen)
+      );
+      const sideMat = isGreen ? greenMat : redMat;
+      const faceMat = new THREE.MeshBasicMaterial({ map: tex });
+      const tablet = new THREE.Mesh(cardGeom, [sideMat, sideMat, sideMat, sideMat, faceMat, faceMat]);
+      tablet.position.y = 1.15;
+      tablet.name = 'tablet';
+
+      const ring = new THREE.Mesh(groundRingGeom, isGreen ? greenRingMat : redRingMat);
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.07;
+      ring.name = 'ring';
+
+      grp.add(tablet, ring);
+      return grp;
+    };
+
+    const buildPowerUpGroup = (pType: PowerUpType): THREE.Group => {
+      const grp = new THREE.Group();
+      if (pType === 'heart') {
+        const mesh = new THREE.Mesh(heartGeom, heartMat);
+        mesh.position.y = 1.25;
+        mesh.scale.set(1.15, 1.15, 1.15);
+        const ring = new THREE.Mesh(groundRingGeom, pinkRingMat);
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = 0.07;
+        grp.add(mesh, ring);
+      } else if (pType === 'knowledge_stone') {
+        const mesh = new THREE.Mesh(stoneGeom, stoneMat);
+        mesh.position.y = 1.2;
+        const ring = new THREE.Mesh(groundRingGeom, goldRingMat);
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = 0.07;
+        grp.add(mesh, ring);
+      } else if (pType === 'shield') {
+        const mesh = new THREE.Mesh(shieldGeom, shieldMat);
+        mesh.position.y = 1.2;
+        mesh.rotation.x = Math.PI / 2;
+        const ring = new THREE.Mesh(groundRingGeom, cyanRingMat);
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = 0.07;
+        grp.add(mesh, ring);
+      } else {
+        // Qalam / Golden Pen 3D model
+        const barrel = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.11, 0.11, 1.05, 10),
+          new THREE.MeshLambertMaterial({ color: 0xf59e0b, emissive: 0xb45309, emissiveIntensity: 0.25 })
+        );
+        const nib = new THREE.Mesh(
+          new THREE.ConeGeometry(0.11, 0.34, 10),
+          new THREE.MeshLambertMaterial({ color: 0x10b981 })
+        );
+        nib.position.y = -0.68;
+        nib.rotation.x = Math.PI;
+        const qalamPivot = new THREE.Group();
+        qalamPivot.add(barrel, nib);
+        qalamPivot.position.y = 1.25;
+        qalamPivot.rotation.z = -0.45;
+        const ring = new THREE.Mesh(groundRingGeom, goldRingMat);
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = 0.07;
+        grp.add(qalamPivot, ring);
+      }
+      return grp;
+    };
 
     const spawnStationaryRow = (worldZ: number) => {
       const tgt = targetRef.current;
@@ -392,37 +501,26 @@ export const HarfAdventure3DCanvas: React.FC<HarfAdventure3DCanvasProps> = ({
       ([0, 1, 2] as const).forEach((lane) => {
         if (lane === targetLane) {
           const uid = uidCounter++;
-          const tex = getTexture(`tgt_${tgt.id}`, () =>
-            createTextCardTexture(tgt.arabic, '#ffffff', '#ecfdf5', '#10b981', '#103b2e', true)
-          );
-          const mesh = new THREE.Mesh(cardGeom, [
-            borderMat,
-            borderMat,
-            borderMat,
-            borderMat,
-            new THREE.MeshBasicMaterial({ map: tex }),
-            new THREE.MeshBasicMaterial({ map: tex }),
-          ]);
-          mesh.position.set(LANE_X[lane], 1.15, worldZ);
-          scene.add(mesh);
-          entityMeshes.set(uid, mesh);
+          const grp = buildLetterGroup(tgt, true);
+          grp.position.set(LANE_X[lane], 0, worldZ);
+          scene.add(grp);
+          entityGroups.set(uid, grp);
           entities.push({ uid, kind: 'item', item: tgt, lane, worldZ, collected: false });
           return;
         }
 
+        // Spawn distinct Heart / Knowledge Stone / Shield / Qalam in non-target lanes
         if (Math.random() < powerUpChance) {
-          const pTypes: PowerUpType[] = ['knowledge_stone', 'qalam', 'shield'];
+          const pTypes: PowerUpType[] =
+            livesRef.current < maxLivesRef.current
+              ? ['heart', 'knowledge_stone', 'shield', 'qalam']
+              : ['knowledge_stone', 'shield', 'qalam'];
           const pType = pTypes[Math.floor(Math.random() * pTypes.length)];
-          const pColor =
-            pType === 'knowledge_stone' ? 0xa855f7 : pType === 'qalam' ? 0xf59e0b : 0x38bdf8;
           const uid = uidCounter++;
-          const mesh = new THREE.Mesh(
-            powerGeom,
-            new THREE.MeshLambertMaterial({ color: pColor, emissive: pColor, emissiveIntensity: 0.25 })
-          );
-          mesh.position.set(LANE_X[lane], 1.15, worldZ);
-          scene.add(mesh);
-          entityMeshes.set(uid, mesh);
+          const grp = buildPowerUpGroup(pType);
+          grp.position.set(LANE_X[lane], 0, worldZ);
+          scene.add(grp);
+          entityGroups.set(uid, grp);
           entities.push({ uid, kind: 'powerup', powerUp: pType, lane, worldZ, collected: false });
           return;
         }
@@ -430,30 +528,41 @@ export const HarfAdventure3DCanvas: React.FC<HarfAdventure3DCanvasProps> = ({
         if (otherPool.length > 0 && Math.random() < distractorChance) {
           const dist = otherPool[Math.floor(Math.random() * otherPool.length)];
           const uid = uidCounter++;
-          const tex = getTexture(`dist_${dist.id}`, () =>
-            createTextCardTexture(dist.arabic, '#fffdf7', '#fef3c7', '#d6ad55', '#103b2e', false)
-          );
-          const mesh = new THREE.Mesh(cardGeom, [
-            borderMat,
-            borderMat,
-            borderMat,
-            borderMat,
-            new THREE.MeshBasicMaterial({ map: tex }),
-            new THREE.MeshBasicMaterial({ map: tex }),
-          ]);
-          mesh.position.set(LANE_X[lane], 1.15, worldZ);
-          scene.add(mesh);
-          entityMeshes.set(uid, mesh);
+          const grp = buildLetterGroup(dist, false);
+          grp.position.set(LANE_X[lane], 0, worldZ);
+          scene.add(grp);
+          entityGroups.set(uid, grp);
           entities.push({ uid, kind: 'item', item: dist, lane, worldZ, collected: false });
         }
       });
     };
 
-    // Pre-populate 4 stationary rows ahead in the 3D world
     for (let r = 0; r < 4; r++) {
       spawnStationaryRow(nextRowWorldZ);
       nextRowWorldZ -= rowSpacing;
     }
+
+    const syncUpcomingLetterColors = (newTarget: AdventureCollectibleItem) => {
+      for (const ent of entities) {
+        if (ent.kind !== 'item' || !ent.item || ent.collected) continue;
+        const grp = entityGroups.get(ent.uid);
+        if (!grp) continue;
+        const isGreen = ent.item.id === newTarget.id;
+        const tablet = grp.getObjectByName('tablet') as THREE.Mesh | undefined;
+        const ring = grp.getObjectByName('ring') as THREE.Mesh | undefined;
+        if (tablet) {
+          const tex = getTexture(`${isGreen ? 'g' : 'r'}_${ent.item.id}`, () =>
+            createTextCardTexture(ent.item!.arabic, isGreen)
+          );
+          const sideMat = isGreen ? greenMat : redMat;
+          const faceMat = new THREE.MeshBasicMaterial({ map: tex });
+          tablet.material = [sideMat, sideMat, sideMat, sideMat, faceMat, faceMat];
+        }
+        if (ring) {
+          ring.material = isGreen ? greenRingMat : redRingMat;
+        }
+      }
+    };
 
     const animate = (now: number) => {
       rafId = window.requestAnimationFrame(animate);
@@ -465,18 +574,20 @@ export const HarfAdventure3DCanvas: React.FC<HarfAdventure3DCanvasProps> = ({
         return;
       }
 
-      // Advance player forward (negative Z)
+      if (targetRef.current.id !== lastSyncedTargetId) {
+        lastSyncedTargetId = targetRef.current.id;
+        syncUpcomingLetterColors(targetRef.current);
+      }
+
       playerZ -= speedUnitsPerSec * dt;
       playerGroup.position.z = playerZ;
 
-      // Smooth X lane interpolation & turning lean (facing strictly forward, away from camera)
       const desiredX = LANE_X[laneRef.current];
       const dx = desiredX - playerGroup.position.x;
       playerGroup.position.x += dx * Math.min(1, dt * 12);
       playerGroup.rotation.z = -dx * 0.14;
       playerGroup.rotation.y = dx * 0.12;
 
-      // Jump physics
       if (jumpYRef.current > 0 || jumpVelRef.current > 0) {
         wasInAirRef.current = true;
         jumpYRef.current += jumpVelRef.current * dt;
@@ -492,7 +603,6 @@ export const HarfAdventure3DCanvas: React.FC<HarfAdventure3DCanvasProps> = ({
       }
       playerGroup.position.y = jumpYRef.current;
 
-      // Running limb animation & footsteps
       if (jumpYRef.current <= 0.02) {
         runPhase += dt * speedUnitsPerSec * 1.45;
         const swing = Math.sin(runPhase) * 0.65;
@@ -517,39 +627,36 @@ export const HarfAdventure3DCanvas: React.FC<HarfAdventure3DCanvasProps> = ({
         shieldAura.rotation.y += dt * 2.2;
       }
 
-      // Keep road & scenery aligned ahead of player
       worldFloorGroup.position.z = playerZ - 38;
       if (playerZ < sceneryGroup.position.z - 24) {
         sceneryGroup.position.z -= 24;
       }
 
-      // Camera stays strictly behind child (face NEVER visible)
+      // Strictly behind child (face NEVER visible)
       camera.position.x = playerGroup.position.x * 0.45;
       camera.position.y = 3.25 + jumpYRef.current * 0.35;
       camera.position.z = playerZ + 5.8;
       camera.lookAt(playerGroup.position.x * 0.6, 1.35, playerZ - 12);
 
-      // Update stationary entities (gentle idle spin/hover only; worldZ stays FIXED) + collision check
       for (let i = entities.length - 1; i >= 0; i--) {
         const ent = entities[i];
-        const mesh = entityMeshes.get(ent.uid);
-        if (!mesh) continue;
+        const grp = entityGroups.get(ent.uid);
+        if (!grp) continue;
 
-        if (ent.kind === 'powerup') {
-          mesh.rotation.y += dt * 2.4;
-          mesh.position.y = 1.15 + Math.sin(now * 0.004 + ent.uid) * 0.14;
-        } else {
-          mesh.position.y = 1.15 + Math.sin(now * 0.003 + ent.uid) * 0.08;
+        if (ent.kind === 'powerup' && grp.children[0]) {
+          grp.children[0].rotation.y += dt * 2.4;
+          grp.children[0].position.y = 1.22 + Math.sin(now * 0.004 + ent.uid) * 0.12;
+        } else if (grp.children[0]) {
+          grp.children[0].position.y = 1.15 + Math.sin(now * 0.003 + ent.uid) * 0.07;
         }
 
         const dz = Math.abs(ent.worldZ - playerZ);
         const dLane = Math.abs(LANE_X[ent.lane] - playerGroup.position.x);
 
-        // Physical collision when player reaches stationary object & is not jumping high over it
         if (!ent.collected && dz <= 0.95 && dLane <= 0.95 && jumpYRef.current < 1.05) {
           ent.collected = true;
-          scene.remove(mesh);
-          entityMeshes.delete(ent.uid);
+          scene.remove(grp);
+          entityGroups.delete(ent.uid);
           entities.splice(i, 1);
 
           if (ent.kind === 'item' && ent.item) {
@@ -560,15 +667,13 @@ export const HarfAdventure3DCanvas: React.FC<HarfAdventure3DCanvasProps> = ({
           continue;
         }
 
-        // Remove entities behind camera
         if (ent.worldZ > playerZ + 8) {
-          scene.remove(mesh);
-          entityMeshes.delete(ent.uid);
+          scene.remove(grp);
+          entityGroups.delete(ent.uid);
           entities.splice(i, 1);
         }
       }
 
-      // Spawn new stationary rows ahead
       while (nextRowWorldZ > playerZ - 58) {
         spawnStationaryRow(nextRowWorldZ);
         nextRowWorldZ -= rowSpacing;
@@ -594,17 +699,20 @@ export const HarfAdventure3DCanvas: React.FC<HarfAdventure3DCanvasProps> = ({
       window.removeEventListener('resize', onResize);
       textureCache.forEach((t) => t.dispose());
       cardGeom.dispose();
-      powerGeom.dispose();
+      groundRingGeom.dispose();
+      heartGeom.dispose();
+      stoneGeom.dispose();
+      shieldGeom.dispose();
       renderer.dispose();
     };
   }, [levelConfig, speedUnitsPerSec, rowSpacing, distractorChance, powerUpChance]);
 
   if (webglFailed) {
     return (
-      <div className="h-[280px] sm:h-[320px] w-full rounded-2xl bg-gradient-to-b from-sky-100 to-emerald-100 border-2 border-[#D6AD55] flex flex-col items-center justify-center p-4 text-center text-[#103B2E]">
+      <div className="h-[300px] sm:h-[340px] w-full rounded-2xl bg-gradient-to-b from-sky-100 to-emerald-100 border-2 border-[#D6AD55] flex flex-col items-center justify-center p-4 text-center text-[#103B2E]">
         <p className="text-sm font-extrabold">3D Mode Fallback Active</p>
         <p className="text-xs text-slate-600 mt-1">
-          Aapka device WebGL 3D support nahi kar raha. Target Harf: <strong>{currentTarget.arabic}</strong>
+          Aapka device WebGL 3D support nahi kar raha. Green Harf pakdein: <strong>{currentTarget.arabic}</strong>
         </p>
       </div>
     );
@@ -613,7 +721,7 @@ export const HarfAdventure3DCanvas: React.FC<HarfAdventure3DCanvasProps> = ({
   return (
     <div
       ref={mountRef}
-      className="relative h-[280px] sm:h-[320px] w-full rounded-2xl overflow-hidden border-2 border-[#D6AD55] shadow-inner select-none"
+      className="relative h-[300px] sm:h-[340px] w-full rounded-2xl overflow-hidden border-2 border-[#D6AD55] shadow-inner select-none"
       style={{ touchAction: 'none' }}
       onPointerDown={(e) => {
         touchStartRef.current = { x: e.clientX, y: e.clientY, time: performance.now() };

@@ -401,6 +401,8 @@ interface ArabicWritingPracticeProps {
   learningMode: LearningMode;
   volume: number;
   muted: boolean;
+  disablePersistence?: boolean;
+  onCompletedOne?: () => void;
   onExitWriteMode: () => void;
 }
 
@@ -409,10 +411,13 @@ export const ArabicWritingPractice: React.FC<ArabicWritingPracticeProps> = ({
   learningMode,
   volume,
   muted,
+  disablePersistence = false,
+  onCompletedOne,
   onExitWriteMode,
 }) => {
   const storageKey = `qq_write_idx_${learningMode}`;
   const [writeIndex, setWriteIndex] = useState<number>(() => {
+    if (disablePersistence) return 0;
     try {
       const saved = Number(localStorage.getItem(storageKey) || '0');
       return saved >= 0 && saved < letters.length ? saved : 0;
@@ -437,12 +442,13 @@ export const ArabicWritingPractice: React.FC<ArabicWritingPracticeProps> = ({
   );
 
   useEffect(() => {
+    if (disablePersistence) return;
     try {
       localStorage.setItem(storageKey, String(writeIndex));
     } catch {
       // ignore
     }
-  }, [storageKey, writeIndex]);
+  }, [storageKey, writeIndex, disablePersistence]);
 
   const resetLetterState = () => {
     isDrawingRef.current = false;
@@ -478,6 +484,7 @@ export const ArabicWritingPractice: React.FC<ArabicWritingPracticeProps> = ({
     speakLetterTeachingAudio(currentLetter, { volume, muted, userInitiated: true });
 
     window.setTimeout(() => {
+      onCompletedOne?.();
       if (writeIndex < letters.length - 1) {
         setWriteIndex((i) => i + 1);
       } else {
