@@ -643,7 +643,9 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
 
             {stage1Mode === 'write' ? (() => {
               const writeLetter = activeLetters[writeIndex] || activeLetters[0];
-              const isVerticalStroke = ['alif', 'laam', 'toa', 'zoa', 'kaaf'].includes(writeLetter.id);
+              const isVerticalStroke = ['alif', 'laam', 'toa', 'zoa', 'kaaf'].some((n) =>
+                writeLetter.romanName.toLowerCase().includes(n)
+              );
               const WRITE_COLORS = ['#145A42', '#2563EB', '#E11D48', '#D97706', '#7C3AED', '#0D9488'];
 
               const clearCanvas = () => {
