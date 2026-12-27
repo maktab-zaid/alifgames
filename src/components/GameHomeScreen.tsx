@@ -209,7 +209,7 @@ export const GameHomeScreen: React.FC<GameHomeScreenProps> = ({
             {t.level} {highestLevel} • {t.play}
           </div>
 
-          {/* Separate 2D Game Box: Harf Runner – حروف کی دوڑ */}
+          {/* Separate 3D Game Box: Harf Adventure 3D – حروف کی دوڑ */}
           <button
             type="button"
             onClick={onOpenHarfRunner}
@@ -218,10 +218,10 @@ export const GameHomeScreen: React.FC<GameHomeScreenProps> = ({
             <span className="text-base leading-none">🏃</span>
             <div className="text-left leading-tight">
               <div className="text-[11px] sm:text-xs font-extrabold">
-                Harf Runner – <span className="font-arabic">حروف کی دوڑ</span>
+                Harf Adventure 3D – <span className="font-arabic">حروف کی دوڑ</span>
               </div>
               <div className="text-[9px] font-bold text-amber-950/80">
-                2D Arabic Runner Game • Play Separately ▶
+                3D Islamic Learning Runner • 14 Levels ▶
               </div>
             </div>
           </button>

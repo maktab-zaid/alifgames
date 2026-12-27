@@ -13,6 +13,7 @@ export default defineConfig({
           icons: ['lucide-react'],
           pdf: ['jspdf', 'html2canvas'],
           supabase: ['@supabase/supabase-js'],
+          three: ['three'],
         },
       },
     },
