@@ -34,6 +34,7 @@ interface GameHomeScreenProps {
   onOpenRewards: () => void;
   onOpenProgress: () => void;
   onOpenRank: () => void;
+  onOpenHarfRunner: () => void;
 }
 
 export const GameHomeScreen: React.FC<GameHomeScreenProps> = ({
@@ -58,6 +59,7 @@ export const GameHomeScreen: React.FC<GameHomeScreenProps> = ({
   onOpenRewards,
   onOpenProgress,
   onOpenRank,
+  onOpenHarfRunner,
 }) => {
   const t = UI_STRINGS[language];
   const [showWelcomeHint, setShowWelcomeHint] = useState<boolean>(() => {
@@ -206,6 +208,23 @@ export const GameHomeScreen: React.FC<GameHomeScreenProps> = ({
           <div className="btn-3d -mt-2 z-20 bg-gradient-to-b from-[#a855f7] via-[#7e22ce] to-[#581c87] border-2 border-[#FDE68A] border-b-[#3b0764] text-white font-cartoon font-extrabold text-xs sm:text-sm px-5 py-0.5 rounded-full">
             {t.level} {highestLevel} • {t.play}
           </div>
+
+          {/* Separate 2D Game Box: Harf Runner – حروف کی دوڑ */}
+          <button
+            type="button"
+            onClick={onOpenHarfRunner}
+            className="btn-3d mt-2 bg-gradient-to-r from-amber-300 via-amber-400 to-orange-400 border-2 border-white border-b-orange-800 text-[#103B2E] px-4 py-1.5 rounded-2xl flex items-center gap-2.5 shadow-lg"
+          >
+            <span className="text-base leading-none">🏃</span>
+            <div className="text-left leading-tight">
+              <div className="text-[11px] sm:text-xs font-extrabold">
+                Harf Runner – <span className="font-arabic">حروف کی دوڑ</span>
+              </div>
+              <div className="text-[9px] font-bold text-amber-950/80">
+                2D Arabic Runner Game • Play Separately ▶
+              </div>
+            </div>
+          </button>
         </div>
 
         {/* 4x2 3D Glossy Game Tiles Grid */}

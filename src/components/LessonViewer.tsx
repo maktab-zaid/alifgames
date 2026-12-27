@@ -3,7 +3,6 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
-  Eraser,
   Mic,
   Pause,
   Pencil,
@@ -22,6 +21,7 @@ import {
   resumeSpeech,
 } from '../services/voiceService';
 import { CelebrationOverlay } from './CelebrationOverlay';
+import { ArabicWritingPractice } from './ArabicWritingPractice';
 import { useQuestionEngine } from '../hooks/useQuestionEngine';
 
 interface LessonViewerProps {
@@ -81,12 +81,6 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
   const [stage1Mode, setStage1Mode] = useState<'read' | 'write'>('read');
   const [showRulePopover, setShowRulePopover] = useState(false);
   const [showRepeatPopover, setShowRepeatPopover] = useState(false);
-  const [writeIndex, setWriteIndex] = useState(0);
-  const [writeColor, setWriteColor] = useState('#145A42');
-  const [writeFilledMsg, setWriteFilledMsg] = useState(false);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const isDrawingRef = useRef(false);
-  const strokePointsRef = useRef<Array<{ x: number; y: number }>>([]);
   const [repeatCount, setRepeatCount] = useState<number>(1);
   const [repeatRemaining, setRepeatRemaining] = useState<number>(0);
   const loopTimerRef = useRef<number | null>(null);
@@ -641,221 +635,18 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
               )}
             </div>
 
-            {stage1Mode === 'write' ? (() => {
-              const writeLetter = activeLetters[writeIndex] || activeLetters[0];
-              const isVerticalStroke = ['alif', 'laam', 'toa', 'zoa', 'kaaf'].some((n) =>
-                writeLetter.romanName.toLowerCase().includes(n)
-              );
-              const WRITE_COLORS = ['#145A42', '#2563EB', '#E11D48', '#D97706', '#7C3AED', '#0D9488'];
-
-              const clearCanvas = () => {
-                setWriteFilledMsg(false);
-                strokePointsRef.current = [];
-                const c = canvasRef.current;
-                if (!c) return;
-                const ctx = c.getContext('2d');
-                if (ctx) ctx.clearRect(0, 0, c.width, c.height);
-              };
-
-              const fillLetterOutlineAndAdvance = () => {
-                const c = canvasRef.current;
-                if (!c || writeFilledMsg) return;
-                const ctx = c.getContext('2d');
-                if (!ctx) return;
-
-                ctx.clearRect(0, 0, c.width, c.height);
-                ctx.save();
-                ctx.fillStyle = writeColor;
-                ctx.font = 'bold 132px "Noto Naskh Arabic", serif';
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillText(writeLetter.arabicCharacter, c.width / 2, c.height / 2 + 8);
-                ctx.restore();
-
-                setWriteFilledMsg(true);
-                speakLetterTeachingAudio(writeLetter, { volume, muted, userInitiated: true });
-
-                window.setTimeout(() => {
-                  setWriteFilledMsg(false);
-                  strokePointsRef.current = [];
-                  const canvasEl = canvasRef.current;
-                  canvasEl?.getContext('2d')?.clearRect(0, 0, canvasEl.width, canvasEl.height);
-                  if (writeIndex < activeLetters.length - 1) {
-                    setWriteIndex((i) => i + 1);
-                  } else {
-                    setStage1Mode('read');
-                    setShowAllLetters(true);
-                  }
-                }, 850);
-              };
-
-              const getPos = (e: React.PointerEvent<HTMLCanvasElement>) => {
-                const c = canvasRef.current!;
-                const rect = c.getBoundingClientRect();
-                return {
-                  x: ((e.clientX - rect.left) / rect.width) * c.width,
-                  y: ((e.clientY - rect.top) / rect.height) * c.height,
-                };
-              };
-
-              return (
-                <div className="bg-[#F7F9F6] border-2 border-[#D6AD55]/50 rounded-2xl p-3 space-y-2 text-center">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-extrabold text-[#145A42]">
-                      {writeIndex + 1}/{activeLetters.length}: "{writeLetter.romanName}" Likhein
-                    </span>
-                    <span className="text-[10px] font-extrabold bg-sky-100 text-sky-800 px-2 py-0.5 rounded-full">
-                      {isVerticalStroke ? '⬇️ Upar se Neeche' : '⬅️ Daayein se Baayein'}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => speakLetterTeachingAudio(writeLetter, { volume, muted, userInitiated: true })}
-                      className="inline-flex items-center gap-1 text-[11px] font-bold bg-[#E9F5EE] text-[#145A42] px-2.5 py-1 rounded-lg"
-                    >
-                      <Volume2 className="w-3.5 h-3.5" /> Suno
-                    </button>
-                  </div>
-
-                  {/* Color Picker */}
-                  <div className="flex items-center justify-center gap-2">
-                    <span className="text-[10px] font-extrabold text-slate-500 uppercase">Color:</span>
-                    {WRITE_COLORS.map((col) => (
-                      <button
-                        key={col}
-                        type="button"
-                        onClick={() => setWriteColor(col)}
-                        style={{ backgroundColor: col }}
-                        className={`w-6 h-6 rounded-full border-2 transition ${
-                          writeColor === col ? 'border-[#103B2E] scale-110 ring-2 ring-[#D6AD55]' : 'border-white shadow'
-                        }`}
-                        aria-label={`Color ${col}`}
-                      />
-                    ))}
-                  </div>
-
-                  <div className="relative mx-auto w-full max-w-sm h-44 bg-white rounded-2xl border-2 border-dashed border-[#145A42]/40 overflow-hidden select-none">
-                    {/* Crisp Outline Guide */}
-                    <svg viewBox="0 0 360 176" className="absolute inset-0 w-full h-full pointer-events-none">
-                      <text
-                        x="180"
-                        y="108"
-                        textAnchor="middle"
-                        dominantBaseline="middle"
-                        fontSize="132"
-                        fontWeight="bold"
-                        fontFamily="Noto Naskh Arabic, serif"
-                        fill="#f1f5f9"
-                        stroke="#94a3b8"
-                        strokeWidth="2.5"
-                        strokeDasharray="6 4"
-                      >
-                        {writeLetter.arabicCharacter}
-                      </text>
-                      {isVerticalStroke ? (
-                        <text x="235" y="92" fontSize="22" fill="#0284c7" opacity="0.75">⬇️</text>
-                      ) : (
-                        <text x="165" y="42" fontSize="20" fill="#0284c7" opacity="0.75">⬅️</text>
-                      )}
-                    </svg>
-                    <canvas
-                      ref={canvasRef}
-                      width={360}
-                      height={176}
-                      style={{ touchAction: 'none' }}
-                      className="relative z-10 w-full h-full cursor-crosshair"
-                      onPointerDown={(e) => {
-                        const c = canvasRef.current;
-                        if (!c || writeFilledMsg) return;
-                        const ctx = c.getContext('2d');
-                        if (!ctx) return;
-                        isDrawingRef.current = true;
-                        const pos = getPos(e);
-                        strokePointsRef.current = [pos];
-                        ctx.beginPath();
-                        ctx.moveTo(pos.x, pos.y);
-                        ctx.lineWidth = 24;
-                        ctx.lineCap = 'round';
-                        ctx.lineJoin = 'round';
-                        ctx.strokeStyle = writeColor;
-                      }}
-                      onPointerMove={(e) => {
-                        if (!isDrawingRef.current || !canvasRef.current || writeFilledMsg) return;
-                        const ctx = canvasRef.current.getContext('2d');
-                        if (!ctx) return;
-                        const pos = getPos(e);
-                        strokePointsRef.current.push(pos);
-                        ctx.lineTo(pos.x, pos.y);
-                        ctx.stroke();
-                      }}
-                      onPointerUp={() => {
-                        if (!isDrawingRef.current) return;
-                        isDrawingRef.current = false;
-                        const pts = strokePointsRef.current;
-                        if (pts.length === 0) return;
-                        // Calculate span or tap inside letter area -> fill entire outline & auto-advance
-                        const xs = pts.map((p) => p.x);
-                        const ys = pts.map((p) => p.y);
-                        const span = Math.hypot(
-                          Math.max(...xs) - Math.min(...xs),
-                          Math.max(...ys) - Math.min(...ys)
-                        );
-                        const last = pts[pts.length - 1];
-                        const insideLetterBox = last.x >= 95 && last.x <= 265 && last.y >= 24 && last.y <= 156;
-                        if (span >= 36 || insideLetterBox) {
-                          fillLetterOutlineAndAdvance();
-                        }
-                      }}
-                      onPointerLeave={() => {
-                        isDrawingRef.current = false;
-                      }}
-                    />
-                    {writeFilledMsg && (
-                      <div className="absolute bottom-2 left-1/2 -translate-x-1/2 bg-emerald-600 text-white text-xs font-extrabold px-3 py-1 rounded-full shadow animate-pop">
-                        MashaAllah! ✨ Agla Harf...
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-center gap-2">
-                    <button
-                      type="button"
-                      onClick={clearCanvas}
-                      className="inline-flex items-center gap-1 text-xs font-bold bg-white border border-slate-200 px-3 py-1.5 rounded-xl text-slate-700"
-                    >
-                      <Eraser className="w-3.5 h-3.5" /> Clear
-                    </button>
-                    <button
-                      type="button"
-                      disabled={writeIndex === 0}
-                      onClick={() => {
-                        clearCanvas();
-                        setWriteIndex((i) => Math.max(0, i - 1));
-                      }}
-                      className="px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 disabled:opacity-40"
-                    >
-                      ◀ Pichhla
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        clearCanvas();
-                        if (writeIndex < activeLetters.length - 1) {
-                          const nextI = writeIndex + 1;
-                          setWriteIndex(nextI);
-                          speakLetterTeachingAudio(activeLetters[nextI], { volume, muted });
-                        } else {
-                          setStage1Mode('read');
-                          setShowAllLetters(true);
-                        }
-                      }}
-                      className="px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-[#145A42] text-white shadow"
-                    >
-                      {writeIndex < activeLetters.length - 1 ? 'Next Harf ➔' : 'Done ✅'}
-                    </button>
-                  </div>
-                </div>
-              );
-            })() : (() => {
+            {stage1Mode === 'write' ? (
+              <ArabicWritingPractice
+                letters={activeLetters}
+                learningMode={learningMode}
+                volume={volume}
+                muted={muted}
+                onExitWriteMode={() => {
+                  setStage1Mode('read');
+                  setShowAllLetters(true);
+                }}
+              />
+            ) : (() => {
               const perPage = 4;
               const totalPages = Math.ceil(activeLetters.length / perPage);
               const visibleLetters = showAllLetters

@@ -69,6 +69,7 @@ const AdminDashboard = lazy(() => import('./components/AdminDashboard').then((m)
 const GenericLessonViewer = lazy(() => import('./components/GenericLessonViewer').then((m) => ({ default: m.GenericLessonViewer })));
 const GenericFinalTest = lazy(() => import('./components/GenericFinalTest').then((m) => ({ default: m.GenericFinalTest })));
 const CertificateView = lazy(() => import('./components/CertificateView').then((m) => ({ default: m.CertificateView })));
+const HarfRunnerGame = lazy(() => import('./components/games/HarfRunnerGame').then((m) => ({ default: m.HarfRunnerGame })));
 import {
   fetchServerModeProgress,
   syncMyLeaderboardProgress,
@@ -94,6 +95,7 @@ type ScreenState =
   | { name: 'rewards_vault' }
   | { name: 'rank_board' }
   | { name: 'challenges_board' }
+  | { name: 'harf_runner' }
   | { name: 'certificate' }
   | { name: 'admin' };
 
@@ -767,6 +769,7 @@ export function App() {
               onOpenRewards={() => setScreen({ name: 'rewards_vault' })}
               onOpenProgress={() => setScreen({ name: 'progress_map' })}
               onOpenRank={() => setScreen({ name: 'rank_board' })}
+              onOpenHarfRunner={() => guardedSetScreen({ name: 'harf_runner' })}
             />
           );
         })()}
@@ -868,6 +871,21 @@ export function App() {
 
               {screen.name === 'coming_soon' && (
                 <ComingSoon3DView topic={screen.topic} onStartQaida={openCurrentPlay} />
+              )}
+
+              {screen.name === 'harf_runner' && (
+                <Suspense fallback={<div className="text-center text-white text-xs font-bold py-8">Loading Harf Runner...</div>}>
+                  <HarfRunnerGame
+                    letters={letters}
+                    learningMode={activeMode}
+                    studentId={effectiveUser.id}
+                    volume={a11y.volume}
+                    muted={a11y.muted}
+                    reducedMotion={a11y.reducedMotion}
+                    onComplete={handleGameComplete}
+                    onBack={() => setScreen({ name: 'welcome' })}
+                  />
+                </Suspense>
               )}
 
               {(screen.name === 'mini_games' ||

@@ -12,7 +12,8 @@ export type GameType =
   | 'audio_pehchano'
   | 'harf_matching'
   | 'missing_harf'
-  | 'harf_hunt';
+  | 'harf_hunt'
+  | 'harf_runner';
 
 export interface QaidahLetter {
   id: string;
