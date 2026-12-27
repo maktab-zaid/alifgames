@@ -4,6 +4,7 @@ import { GameResultPayload, QaidahLetter } from '../../types/qaidah';
 import { calculateStars, GameResultScreen } from './GameResultScreen';
 import { CelebrationOverlay } from '../CelebrationOverlay';
 import {
+  playBalloonPopSound,
   playGentleHintTone,
   speakLetterTeachingAudio,
   stopSpeech,
@@ -35,7 +36,7 @@ interface FloatingBalloon {
 }
 
 const HARFS_PER_GAME = 5;
-const POPS_PER_HARF = 3;
+const POPS_PER_HARF = 5;
 
 const BALLOON_COLORS = [
   'from-rose-400 to-red-600 border-rose-200 border-b-red-900',
@@ -96,27 +97,28 @@ export const HarfHuntGame: React.FC<HarfHuntGameProps> = ({
     return {
       uid,
       letter: pick,
-      xPct: 8 + Math.random() * 74,
-      yPct: 96 + Math.random() * 14,
-      speed: 1.05 + Math.random() * 0.95,
+      xPct: 10 + Math.random() * 78,
+      yPct: 98 + Math.random() * 14,
+      speed: 0.35 + Math.random() * 0.28,
       colorClass: BALLOON_COLORS[uid % BALLOON_COLORS.length],
     };
   };
 
-  // Seed initial rising wave whenever target Harf changes
+  // Seed initial rising wave whenever target Harf changes (2-3 target balloons visible immediately)
   useEffect(() => {
     if (result || !currentTarget) return;
     const initial: FloatingBalloon[] = [
-      { ...makeBalloon(true), yPct: 72 },
-      { ...makeBalloon(false), yPct: 82 },
-      { ...makeBalloon(true), yPct: 90 },
-      { ...makeBalloon(false), yPct: 98 },
-      { ...makeBalloon(false), yPct: 108 },
+      { ...makeBalloon(true), yPct: 68, xPct: 22 },
+      { ...makeBalloon(false), yPct: 76, xPct: 48 },
+      { ...makeBalloon(true), yPct: 84, xPct: 74 },
+      { ...makeBalloon(true), yPct: 94, xPct: 35 },
+      { ...makeBalloon(false), yPct: 100, xPct: 62 },
+      { ...makeBalloon(false), yPct: 108, xPct: 84 },
     ];
     setBalloons(initial);
   }, [harfIdx, roundSeed, Boolean(result), currentTarget?.id]);
 
-  // Smooth upward balloon animation + continuous respawn from bottom
+  // Smooth slow upward balloon animation + keep 2-3 target balloons active on screen
   useEffect(() => {
     if (result || !currentTarget) return;
     const interval = window.setInterval(() => {
@@ -125,9 +127,11 @@ export const HarfHuntGame: React.FC<HarfHuntGameProps> = ({
           .map((b) => ({ ...b, yPct: b.yPct - b.speed }))
           .filter((b) => b.yPct > -18);
 
-        const hasTarget = moved.some((b) => b.letter.id === currentTarget.id && b.yPct > 15);
-        while (moved.length < 5) {
-          moved.push(makeBalloon(!hasTarget && moved.length === 0));
+        let targetCount = moved.filter((b) => b.letter.id === currentTarget.id && b.yPct > 12).length;
+        while (moved.length < 6) {
+          const needTarget = targetCount < 3;
+          if (needTarget) targetCount++;
+          moved.push(makeBalloon(needTarget));
         }
         return moved;
       });
@@ -139,13 +143,14 @@ export const HarfHuntGame: React.FC<HarfHuntGameProps> = ({
     if (!currentTarget || result) return;
 
     if (balloon.letter.id === currentTarget.id) {
+      playBalloonPopSound(volume, muted);
       setBalloons((prev) => prev.filter((b) => b.uid !== balloon.uid));
       setCelebrationKey((k) => k + 1);
       const nextPops = popsForCurrent + 1;
 
       if (nextPops >= POPS_PER_HARF) {
         if (harfIdx + 1 < targetHarfs.length) {
-          setFeedbackMsg(`MashaAllah! ${currentTarget.romanName} 3x Popped! Agla Harf!`);
+          setFeedbackMsg(`MashaAllah! ${currentTarget.romanName} 5x Popped! Agla Harf!`);
           setPopsForCurrent(0);
           setHarfIdx((i) => i + 1);
           window.setTimeout(() => setFeedbackMsg(null), 900);
@@ -252,7 +257,7 @@ export const HarfHuntGame: React.FC<HarfHuntGameProps> = ({
             </div>
             <div className="min-w-0">
               <div className="text-[10px] font-extrabold uppercase tracking-wider text-sky-700">
-                Is Harf Ke Balloons Fodein (3x)
+                Is Harf Ke Balloons Fodein (5x)
               </div>
               <div className="text-base sm:text-lg font-extrabold text-[#103B2E] truncate">
                 "{currentTarget.romanName}"
@@ -279,12 +284,14 @@ export const HarfHuntGame: React.FC<HarfHuntGameProps> = ({
               type="button"
               onClick={() => handlePopBalloon(b)}
               style={{ left: `${b.xPct}%`, top: `${b.yPct}%` }}
-              className={`absolute -translate-x-1/2 -translate-y-1/2 w-14 h-16 sm:w-16 sm:h-[72px] rounded-full bg-gradient-to-b ${b.colorClass} border-2 border-b-4 shadow-[0_8px_16px_rgba(0,0,0,0.45)] flex flex-col items-center justify-center active:scale-90 touch-manipulation cursor-pointer`}
+              className={`absolute -translate-x-1/2 -translate-y-1/2 w-16 h-[78px] sm:w-[70px] sm:h-[84px] rounded-[50%_50%_50%_50%/55%_55%_45%_45%] bg-gradient-to-b ${b.colorClass} border-2 border-b-4 shadow-[0_10px_18px_rgba(0,0,0,0.45)] flex flex-col items-center justify-center active:scale-110 transition-transform touch-manipulation cursor-pointer`}
             >
-              <span dir="rtl" className="font-arabic text-2xl sm:text-3xl text-white drop-shadow leading-none">
+              <span className="w-3.5 h-5 rounded-full bg-white/40 absolute top-2 left-2.5 rotate-[-25deg] pointer-events-none" />
+              <span dir="rtl" className="font-arabic text-3xl text-white drop-shadow leading-none">
                 {b.letter.arabicCharacter}
               </span>
-              <span className="w-0.5 h-3 bg-white/60 absolute -bottom-3 left-1/2 -translate-x-1/2" />
+              <span className="w-2.5 h-1.5 bg-white/75 rounded-b-md absolute -bottom-1.5 left-1/2 -translate-x-1/2" />
+              <span className="w-0.5 h-4 bg-white/55 absolute -bottom-5 left-1/2 -translate-x-1/2" />
             </button>
           ))}
 
