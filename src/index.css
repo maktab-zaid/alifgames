@@ -86,6 +86,29 @@ body {
   animation: gentlePop 0.25s ease-out forwards;
 }
 
+@keyframes harfPopupSlide {
+  0% {
+    opacity: 0;
+    transform: translateY(-28px) scale(0.72);
+  }
+  18% {
+    opacity: 1;
+    transform: translateY(0) scale(1.06);
+  }
+  74% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.9);
+  }
+}
+
+.animate-harf-popup {
+  animation: harfPopupSlide 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 @keyframes gentleShake {
   0%, 100% { transform: translateX(0); }
   25% { transform: translateX(-6px); }

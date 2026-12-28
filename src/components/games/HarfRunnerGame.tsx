@@ -22,6 +22,7 @@ import {
   HARF_ADVENTURE_LEVELS,
 } from '../../data/harfAdventureLevels';
 import { HarfAdventure3DCanvas, PowerUpType } from './HarfAdventure3DCanvas';
+import { preloadAudioKeys, unlockMobileAudio } from '../../services/audioService';
 import { playTeachingAudioByKey, stopSpeech } from '../../services/voiceService';
 import {
   playCollectCorrectSfx,
@@ -111,6 +112,11 @@ export const HarfRunnerGame: React.FC<HarfRunnerGameProps> = ({
   const [hasShield, setHasShield] = useState(false);
   const [celebrationKey, setCelebrationKey] = useState(0);
   const [toast, setToast] = useState<{ ok: boolean; text: string } | null>(null);
+  const [collectedPopup, setCollectedPopup] = useState<{
+    key: number;
+    arabic: string;
+    label: string;
+  } | null>(null);
   const [summaryData, setSummaryData] = useState<{
     passed: boolean;
     collected: number;
@@ -128,6 +134,7 @@ export const HarfRunnerGame: React.FC<HarfRunnerGameProps> = ({
   const livesRef = useRef(STARTING_LIVES);
   const shieldRef = useRef(false);
   const hasSubmittedRef = useRef(false);
+  const popupTimerRef = useRef<number | null>(null);
 
   const modeParams = useMemo(() => getAdventureModeParams(learningMode), [learningMode]);
   const levelConfig = useMemo(
@@ -174,7 +181,21 @@ export const HarfRunnerGame: React.FC<HarfRunnerGameProps> = ({
   }, []);
 
   useEffect(() => {
-    return () => stopSpeech();
+    const keys = levelConfig.items
+      .map((item) => item.audioKey)
+      .filter((k): k is string => Boolean(k));
+    if (keys.length > 0) {
+      void preloadAudioKeys(keys);
+    }
+  }, [levelConfig, learningMode]);
+
+  useEffect(() => {
+    return () => {
+      stopSpeech();
+      if (popupTimerRef.current !== null) {
+        window.clearTimeout(popupTimerRef.current);
+      }
+    };
   }, []);
 
   const persistProgress = useCallback(
@@ -200,8 +221,16 @@ export const HarfRunnerGame: React.FC<HarfRunnerGameProps> = ({
 
   const startAdventureLevel = (lvlNum: number) => {
     stopSpeech();
+    unlockMobileAudio();
     enterFullscreenSafe();
+    const targetLvl = HARF_ADVENTURE_LEVELS[(lvlNum - 1) % HARF_ADVENTURE_LEVELS.length];
+    if (targetLvl) {
+      void preloadAudioKeys(
+        targetLvl.items.map((i) => i.audioKey).filter((k): k is string => Boolean(k))
+      );
+    }
     setIsPaused(false);
+    setCollectedPopup(null);
     setSelectedLevelNum(lvlNum);
     setRunNonce((n) => n + 1);
     seqIdxRef.current = 0;
@@ -321,6 +350,17 @@ export const HarfRunnerGame: React.FC<HarfRunnerGameProps> = ({
         setRunKnowledgePts(knowledgeRef.current);
         setCelebrationKey((k) => k + 1);
         setToast({ ok: true, text: `🟩 ${item.label} (+20 Knowledge)` });
+
+        // Trigger instant Big Letter Popup + trimmed Web Audio simultaneously on collection
+        const popKey = Date.now() + Math.random();
+        setCollectedPopup({ key: popKey, arabic: item.arabic, label: item.label });
+        if (popupTimerRef.current !== null) {
+          window.clearTimeout(popupTimerRef.current);
+        }
+        popupTimerRef.current = window.setTimeout(() => {
+          setCollectedPopup(null);
+          popupTimerRef.current = null;
+        }, 680);
 
         playCollectCorrectSfx(sfxEnabled, volume);
         if (item.audioKey) {
@@ -523,7 +563,11 @@ export const HarfRunnerGame: React.FC<HarfRunnerGameProps> = ({
 
         {/* VIEW 2: FULLSCREEN 9:16 3D ADVENTURE GAMEPLAY */}
         {view === 'playing' && (
-          <div className="relative flex-1 w-full h-full overflow-hidden">
+          <div
+            className="relative flex-1 w-full h-full overflow-hidden"
+            onPointerDown={() => unlockMobileAudio()}
+            onTouchStart={() => unlockMobileAudio()}
+          >
             <div className="absolute inset-0">
               <HarfAdventure3DCanvas
                 key={`adv3d_${selectedLevelNum}_${runNonce}`}
@@ -604,6 +648,26 @@ export const HarfRunnerGame: React.FC<HarfRunnerGameProps> = ({
                 }`}
               >
                 {toast.text}
+              </div>
+            )}
+
+            {/* INSTANT BIG LETTER POPUP (SYNCED WITH AUDIO ON COLLECTION) */}
+            {collectedPopup && (
+              <div
+                key={collectedPopup.key}
+                className="absolute inset-x-0 top-[20%] z-30 flex flex-col items-center justify-center pointer-events-none animate-harf-popup"
+              >
+                <div className="bg-gradient-to-b from-emerald-50 to-white/95 border-4 border-emerald-500 shadow-[0_14px_34px_rgba(16,185,129,0.45)] rounded-3xl px-7 py-3 flex flex-col items-center">
+                  <span
+                    className="font-arabic text-7xl sm:text-8xl font-black text-emerald-700 leading-none drop-shadow-sm"
+                    dir="rtl"
+                  >
+                    {collectedPopup.arabic}
+                  </span>
+                  <span className="mt-1 text-xs font-extrabold uppercase tracking-wider text-emerald-900 bg-emerald-100 px-2.5 py-0.5 rounded-full">
+                    {collectedPopup.label}
+                  </span>
+                </div>
               </div>
             )}
 
