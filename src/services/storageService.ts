@@ -25,7 +25,28 @@ const KEYS = {
   LEVEL_RULES_OVERRIDES: 'qq_admin_level_rules',
   A11Y: 'qq_accessibility',
   ACTIVE_MODE: 'qq_active_learning_mode',
+  GUEST_DISPLAY_NAME: 'qq_guest_display_name_v1',
 };
+
+export function getGuestDisplayName(): string {
+  try {
+    const saved = localStorage.getItem(KEYS.GUEST_DISPLAY_NAME)?.trim();
+    return saved && saved.length > 0 ? saved : 'Guest Explorer';
+  } catch {
+    return 'Guest Explorer';
+  }
+}
+
+export function setGuestDisplayName(name: string): string {
+  const cleaned = name.replace(/\s+/g, ' ').trim().slice(0, 28) || 'Guest Explorer';
+  try {
+    localStorage.setItem(KEYS.GUEST_DISPLAY_NAME, cleaned);
+    window.dispatchEvent(new CustomEvent('qq_guest_name_changed', { detail: cleaned }));
+  } catch {
+    // ignore
+  }
+  return cleaned;
+}
 
 export const FINAL_TEST_PASS_PERCENT = 80;
 

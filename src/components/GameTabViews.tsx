@@ -1,16 +1,19 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Award,
+  Check,
   CheckCircle2,
   Gamepad2,
   Lock,
   Map,
+  Pencil,
   Play,
   RefreshCw,
   Sparkles,
   Star,
   Target,
   Trophy,
+  X,
 } from 'lucide-react';
 import { ALL_50_LEVELS } from '../data/curriculum';
 import { computeAchievements, ServerAchievementRecord } from '../data/achievements';
@@ -22,7 +25,11 @@ import {
   LeaderboardResponse,
   syncMyLeaderboardProgress,
 } from '../services/leaderboardService';
-import { isLevelUnlocked } from '../services/storageService';
+import {
+  getGuestDisplayName,
+  isLevelUnlocked,
+  setGuestDisplayName,
+} from '../services/storageService';
 import { GameType, LearningMode, StudentProgress, UserProfile } from '../types/qaidah';
 
 export const ComingSoon3DView: React.FC<{
@@ -443,9 +450,15 @@ export const RankPreview3DView: React.FC<{
 }> = ({ mode, learningMode = 'kids', user, progress, highestLevel, onOpenLogin, onPlayNow }) => {
   const [board, setBoard] = useState<LeaderboardResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [guestName, setGuestName] = useState<string>(() => getGuestDisplayName());
+  const [editingGuestName, setEditingGuestName] = useState(false);
+  const [draftName, setDraftName] = useState<string>(() => getGuestDisplayName());
+  const [savingName, setSavingName] = useState(false);
 
-  const loadBoard = useCallback(async () => {
+  const loadBoard = useCallback(async (overrideName?: string) => {
     setLoading(true);
+    const activeGuestName = overrideName ?? getGuestDisplayName();
+    setGuestName(activeGuestName);
     if (user || progress.stars > 0 || progress.totalPoints > 0) {
       await syncMyLeaderboardProgress({
         mode: learningMode,
@@ -453,7 +466,7 @@ export const RankPreview3DView: React.FC<{
         stars: progress.stars,
         totalPoints: progress.totalPoints,
         levelsCompleted: Math.max(0, highestLevel - 1),
-        displayName: user ? user.fullName : 'Guest Explorer',
+        displayName: user ? user.fullName : activeGuestName,
         hasActivity: progress.stars > 0 || progress.totalPoints > 0,
       });
     }
@@ -461,6 +474,17 @@ export const RankPreview3DView: React.FC<{
     setBoard(data);
     setLoading(false);
   }, [user, learningMode, highestLevel, progress.stars, progress.totalPoints]);
+
+  const handleSaveGuestName = async () => {
+    if (user || savingName) return;
+    setSavingName(true);
+    const saved = setGuestDisplayName(draftName);
+    setGuestName(saved);
+    setDraftName(saved);
+    setEditingGuestName(false);
+    await loadBoard(saved);
+    setSavingName(false);
+  };
 
   useEffect(() => {
     void loadBoard();
@@ -505,17 +529,76 @@ export const RankPreview3DView: React.FC<{
       </div>
 
       {/* My Status Card */}
-      <div className="bg-white rounded-2xl border border-[#D6AD55]/60 p-3 flex items-center justify-between shrink-0">
-        <div className="text-left">
-          <div className="text-xs font-extrabold text-[#145A42]">
-            {myRank ? `#${myRank} • ` : ''}
-            {user ? user.fullName : 'Guest Explorer'}
-          </div>
-          <div className="text-[11px] text-slate-600">
+      <div className="bg-white rounded-2xl border border-[#D6AD55]/60 p-3 flex items-center justify-between gap-2 shrink-0">
+        <div className="text-left flex-1 min-w-0">
+          {!user && editingGuestName ? (
+            <div className="flex items-center gap-1.5">
+              <input
+                type="text"
+                value={draftName}
+                onChange={(e) => setDraftName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') void handleSaveGuestName();
+                  if (e.key === 'Escape') setEditingGuestName(false);
+                }}
+                maxLength={28}
+                placeholder="Apna naam likhein..."
+                autoFocus
+                className="w-full max-w-[170px] text-xs font-extrabold text-[#103B2E] bg-amber-50 border border-[#D6AD55] rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+              <button
+                type="button"
+                onClick={() => void handleSaveGuestName()}
+                disabled={savingName}
+                className="inline-flex items-center gap-1 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold px-2.5 py-1 rounded-lg shrink-0"
+                title="Save Name"
+              >
+                <Check className="w-3.5 h-3.5" /> Save
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setDraftName(guestName);
+                  setEditingGuestName(false);
+                }}
+                className="inline-flex items-center justify-center bg-slate-200 hover:bg-slate-300 text-slate-700 p-1 rounded-lg shrink-0"
+                title="Cancel"
+                aria-label="Cancel"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {!user ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDraftName(guestName);
+                    setEditingGuestName(true);
+                  }}
+                  className="inline-flex items-center gap-1 text-xs font-extrabold text-[#145A42] hover:text-emerald-700 underline decoration-dotted underline-offset-2 text-left"
+                  title="Apna Guest Name Edit Karein"
+                >
+                  <span>
+                    {myRank ? `#${myRank} • ` : ''}
+                    {guestName}
+                  </span>
+                  <Pencil className="w-3 h-3 shrink-0" />
+                </button>
+              ) : (
+                <div className="text-xs font-extrabold text-[#145A42]">
+                  {myRank ? `#${myRank} • ` : ''}
+                  {user.fullName}
+                </div>
+              )}
+            </div>
+          )}
+          <div className="text-[11px] text-slate-600 mt-0.5">
             Level {String(highestLevel).padStart(2, '0')} • {progress.stars} ⭐ • {progress.totalPoints} pts
           </div>
         </div>
-        <span className="inline-flex items-center gap-1 bg-amber-100 text-amber-900 font-extrabold text-xs px-3 py-1 rounded-full">
+        <span className="inline-flex items-center gap-1 bg-amber-100 text-amber-900 font-extrabold text-xs px-3 py-1 rounded-full shrink-0">
           <Star className="w-3.5 h-3.5 fill-current text-[#D6AD55]" /> {progress.stars}
         </span>
       </div>
@@ -595,9 +678,24 @@ export const RankPreview3DView: React.FC<{
                   )}
                   <div className="min-w-0">
                     <div className="text-xs font-extrabold text-[#103B2E] truncate flex items-center gap-1.5">
-                      <span className="truncate">
-                        {entry.displayName} {entry.isMe ? '(Aap)' : ''}
-                      </span>
+                      {!user && entry.isMe ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDraftName(guestName);
+                            setEditingGuestName(true);
+                          }}
+                          className="inline-flex items-center gap-1 text-emerald-800 hover:text-emerald-600 underline decoration-dotted underline-offset-2 truncate"
+                          title="Apna Naam Edit Karein"
+                        >
+                          <span className="truncate">{entry.displayName} (Aap)</span>
+                          <Pencil className="w-3 h-3 shrink-0" />
+                        </button>
+                      ) : (
+                        <span className="truncate">
+                          {entry.displayName} {entry.isMe ? '(Aap)' : ''}
+                        </span>
+                      )}
                       <span className="text-[9px] uppercase font-bold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-full shrink-0">
                         {entry.mode}
                       </span>

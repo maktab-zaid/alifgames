@@ -42,7 +42,7 @@ import {
 import { playTeachingAudioByKey } from './services/voiceService';
 import { getLevel02To20ByNumber } from './data/levelsRegistry';
 import { AppLanguage, getSavedLanguage, saveAppLanguage, UI_STRINGS } from './data/i18n';
-import { getHighestUnlockedLevel } from './services/storageService';
+import { getGuestDisplayName, getHighestUnlockedLevel } from './services/storageService';
 import { GameHomeScreen } from './components/GameHomeScreen';
 import { GameSidebar } from './components/GameSidebar';
 import { GameWorldShell, DockTab } from './components/GameWorldShell';
@@ -293,7 +293,7 @@ export function App() {
         const existingIdx = list.findIndex((item) => item.id === sid);
         const entry = {
           id: sid,
-          name: user ? user.fullName : 'Guest Explorer',
+          name: user ? user.fullName : getGuestDisplayName(),
           isLoggedIn: Boolean(user),
           level: highestLvl,
           stars: progress.stars,
@@ -445,7 +445,7 @@ export function App() {
       stars: progress.stars,
       totalPoints: progress.totalPoints,
       levelsCompleted: Math.max(0, highestLvl - 1),
-      displayName: user ? user.fullName : 'Guest Explorer',
+      displayName: user ? user.fullName : getGuestDisplayName(),
       hasActivity: progress.stars > 0 || progress.totalPoints > 0,
     });
   }, [user, activeMode, progress.stars, progress.totalPoints]);
@@ -761,9 +761,9 @@ export function App() {
               onToggleFullscreen={toggleAppFullscreen}
               onOpenSidebar={() => setSidebarOpen(true)}
               onPlayNow={openCurrentPlay}
-              onOpenAlphabet={() => guardedSetScreen({ name: 'lesson', stage: 1 })}
+              onOpenAlphabet={openCurrentPlay}
               onOpenLearn={openCurrentLearn}
-              onOpenQuran={() => setScreen({ name: 'coming_soon', topic: 'quran' })}
+              onOpenQuran={openCurrentLearn}
               onOpenIslamic={() => setScreen({ name: 'coming_soon', topic: 'islamic' })}
               onOpenMiniGames={() => setScreen({ name: 'mini_games' })}
               onOpenChallenges={() => setScreen({ name: 'challenges_board' })}

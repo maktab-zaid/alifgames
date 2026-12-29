@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { AppLanguage, UI_STRINGS } from '../data/i18n';
+import { getGuestDisplayName } from '../services/storageService';
 import { LearningMode, StudentProgress, UserProfile } from '../types/qaidah';
 
 export type DockTab = 'home' | 'learn' | 'play' | 'rank' | 'rewards';
@@ -72,6 +73,13 @@ export const GameWorldShell: React.FC<GameWorldShellProps> = ({
   const lvlPct = Math.min(100, Math.round((highestLevel / 50) * 100));
 
   const [showModeModal, setShowModeModal] = useState(false);
+  const [guestName, setGuestName] = useState<string>(() => getGuestDisplayName());
+
+  useEffect(() => {
+    const onNameChanged = () => setGuestName(getGuestDisplayName());
+    window.addEventListener('qq_guest_name_changed', onNameChanged);
+    return () => window.removeEventListener('qq_guest_name_changed', onNameChanged);
+  }, []);
   const modeMeta: Record<LearningMode, { label: string; badge: string; desc: string; grad: string }> = {
     kids: {
       label: 'Kids Mode',
@@ -160,7 +168,7 @@ export const GameWorldShell: React.FC<GameWorldShellProps> = ({
           </div>
           <div className="text-left leading-tight">
             <div className="text-[11px] font-extrabold text-white truncate max-w-[85px] sm:max-w-[115px] font-cartoon">
-              {user ? user.fullName : 'Explorer'}
+              {user ? user.fullName : guestName}
             </div>
             <div className="flex items-center gap-1">
               <span className="text-[9px] font-bold text-amber-200">
@@ -345,8 +353,8 @@ export const GameWorldShell: React.FC<GameWorldShellProps> = ({
           <div className="max-w-lg mx-auto card-3d-bevel bg-gradient-to-b from-[#7a4b25] via-[#5c3518] to-[#3f220d] border-2 border-[#D6AD55] rounded-full px-2 py-1 grid grid-cols-5 gap-1 text-center">
             {[
               { id: 'home' as const, label: t.home, icon: Home, onClick: onTabHome },
-              { id: 'learn' as const, label: t.learn, icon: BookOpen, onClick: onTabLearn },
               { id: 'play' as const, label: t.play, icon: Gamepad2, onClick: onTabPlay },
+              { id: 'learn' as const, label: t.learn, icon: BookOpen, onClick: onTabLearn },
               { id: 'rank' as const, label: t.rank, icon: Trophy, onClick: onTabRank },
               { id: 'rewards' as const, label: t.rewards, icon: Award, onClick: onTabRewards },
             ].map((item) => {
