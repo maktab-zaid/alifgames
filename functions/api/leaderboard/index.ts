@@ -177,7 +177,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     const mode = normalizeMode(body.mode);
     const displayName = session?.email
       ? sanitizeDisplayName(body.displayName || session.name, session.email)
-      : 'Guest Explorer';
+      : sanitizeDisplayName(body.displayName || 'Guest Explorer', 'Guest Explorer');
     const avatarUrl = session?.email ? (session.picture || '').slice(0, 300) : '';
     const highestLevel = Math.max(1, Math.min(50, Math.floor(Number(body.highestLevel || 1))));
     const stars = starsNum;
@@ -201,7 +201,15 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       .bind(userKey, mode, displayName, avatarUrl, highestLevel, stars, totalPoints, levelsCompleted, now)
       .run();
 
-    return Response.json({ ok: true, mode });
+    if (!session?.email && body.displayName && displayName !== 'Guest Explorer') {
+      await env.DB.prepare(
+        `UPDATE student_mode_leaderboard SET display_name = ?, updated_at = ? WHERE user_key = ?`
+      )
+        .bind(displayName, now, userKey)
+        .run();
+    }
+
+    return Response.json({ ok: true, mode, displayName });
   } catch (err) {
     return Response.json(
       { ok: false, error: err instanceof Error ? err.message : 'Failed to sync leaderboard' },

@@ -528,9 +528,26 @@ export const RankPreview3DView: React.FC<{
                 ? `Live Global Rank (${learningMode.toUpperCase()})`
                 : `Live Challenges (${learningMode.toUpperCase()})`}
             </h2>
-            <p className="text-[11px] text-slate-600">
-              {myRank ? `Aapka Live Rank: #${myRank}` : 'Global Students Ranking'}
-            </p>
+            {!user ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setDraftName(guestName);
+                  setEditingGuestName(true);
+                }}
+                className="mt-0.5 inline-flex items-center gap-1.5 text-[11px] font-extrabold text-[#145A42] bg-emerald-100 hover:bg-emerald-200 border border-emerald-400 px-2.5 py-0.5 rounded-full transition"
+                title="Apna Naam Badlein"
+              >
+                <span>{myRank ? `Aapka Live Rank: #${myRank}` : 'Global Students Ranking'}</span>
+                <span className="inline-flex items-center gap-0.5 text-emerald-900 underline">
+                  <Pencil className="w-3 h-3" /> Naam Badlein
+                </span>
+              </button>
+            ) : (
+              <p className="text-[11px] text-slate-600">
+                {myRank ? `Aapka Live Rank: #${myRank}` : 'Global Students Ranking'}
+              </p>
+            )}
           </div>
         </div>
         <button
