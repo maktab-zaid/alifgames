@@ -459,7 +459,7 @@ export const RankPreview3DView: React.FC<{
     setLoading(true);
     const activeGuestName = overrideName ?? getGuestDisplayName();
     setGuestName(activeGuestName);
-    if (user || progress.stars > 0 || progress.totalPoints > 0) {
+    if (user || progress.stars > 0 || progress.totalPoints > 0 || Boolean(overrideName)) {
       await syncMyLeaderboardProgress({
         mode: learningMode,
         highestLevel,
@@ -467,7 +467,7 @@ export const RankPreview3DView: React.FC<{
         totalPoints: progress.totalPoints,
         levelsCompleted: Math.max(0, highestLevel - 1),
         displayName: user ? user.fullName : activeGuestName,
-        hasActivity: progress.stars > 0 || progress.totalPoints > 0,
+        hasActivity: progress.stars > 0 || progress.totalPoints > 0 || Boolean(overrideName),
       });
     }
     const data = await fetchLeaderboard(learningMode);
@@ -688,7 +688,7 @@ export const RankPreview3DView: React.FC<{
                           className="inline-flex items-center gap-1 text-emerald-800 hover:text-emerald-600 underline decoration-dotted underline-offset-2 truncate"
                           title="Apna Naam Edit Karein"
                         >
-                          <span className="truncate">{entry.displayName} (Aap)</span>
+                          <span className="truncate">{guestName} (Aap)</span>
                           <Pencil className="w-3 h-3 shrink-0" />
                         </button>
                       ) : (
