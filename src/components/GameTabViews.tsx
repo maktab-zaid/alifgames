@@ -192,12 +192,29 @@ export const ProgressMap3DView: React.FC<{
   learningMode?: LearningMode;
   progress: StudentProgress;
   defaultAction?: 'play' | 'learn';
+  scope?: 'all' | 'play' | 'learn';
   onOpenLevel: (levelNumber: number) => void;
   onLearnLevel?: (levelNumber: number) => void;
-}> = ({ highestLevel, learningMode = 'kids', progress, defaultAction = 'play', onOpenLevel, onLearnLevel }) => {
+}> = ({
+  highestLevel,
+  learningMode = 'kids',
+  progress,
+  defaultAction = 'play',
+  scope = 'all',
+  onOpenLevel,
+  onLearnLevel,
+}) => {
   const activeLevels = ALL_50_LEVELS;
-  const [actionMode, setActionMode] = React.useState<'play' | 'learn'>(defaultAction);
-  const isLearn = actionMode === 'learn';
+  const [actionMode, setActionMode] = React.useState<'play' | 'learn'>(
+    scope === 'learn' ? 'learn' : scope === 'play' ? 'play' : defaultAction
+  );
+
+  React.useEffect(() => {
+    if (scope === 'learn') setActionMode('learn');
+    else if (scope === 'play') setActionMode('play');
+  }, [scope]);
+
+  const isLearn = scope === 'learn' ? true : scope === 'play' ? false : actionMode === 'learn';
   return (
     <div className="max-w-3xl w-full mx-auto card-3d-royal text-white rounded-3xl p-3.5 sm:p-5 space-y-3 animate-pop max-h-[78dvh] flex flex-col">
       <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
@@ -216,7 +233,7 @@ export const ProgressMap3DView: React.FC<{
             </p>
           </div>
         </div>
-        {onLearnLevel && (
+        {scope === 'all' && onLearnLevel && (
           <div className="inline-flex bg-indigo-950/80 border border-sky-400/50 rounded-full p-0.5 shadow-sm">
             <button
               type="button"
@@ -528,74 +545,42 @@ export const RankPreview3DView: React.FC<{
         </button>
       </div>
 
-      {/* My Status Card */}
-      <div className="bg-white rounded-2xl border border-[#D6AD55]/60 p-3 flex items-center justify-between gap-2 shrink-0">
+      {/* My Status Card (Clickable for Guest Name Edit Popup) */}
+      <div
+        onClick={() => {
+          if (!user) {
+            setDraftName(guestName);
+            setEditingGuestName(true);
+          }
+        }}
+        className={`bg-white rounded-2xl border border-[#D6AD55]/60 p-3 flex items-center justify-between gap-2 shrink-0 ${
+          !user ? 'cursor-pointer hover:bg-amber-50/70 transition' : ''
+        }`}
+      >
         <div className="text-left flex-1 min-w-0">
-          {!user && editingGuestName ? (
-            <div className="flex items-center gap-1.5">
-              <input
-                type="text"
-                value={draftName}
-                onChange={(e) => setDraftName(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') void handleSaveGuestName();
-                  if (e.key === 'Escape') setEditingGuestName(false);
-                }}
-                maxLength={28}
-                placeholder="Apna naam likhein..."
-                autoFocus
-                className="w-full max-w-[170px] text-xs font-extrabold text-[#103B2E] bg-amber-50 border border-[#D6AD55] rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              />
-              <button
-                type="button"
-                onClick={() => void handleSaveGuestName()}
-                disabled={savingName}
-                className="inline-flex items-center gap-1 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold px-2.5 py-1 rounded-lg shrink-0"
-                title="Save Name"
-              >
-                <Check className="w-3.5 h-3.5" /> Save
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setDraftName(guestName);
-                  setEditingGuestName(false);
-                }}
-                className="inline-flex items-center justify-center bg-slate-200 hover:bg-slate-300 text-slate-700 p-1 rounded-lg shrink-0"
-                title="Cancel"
-                aria-label="Cancel"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          ) : (
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {!user ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDraftName(guestName);
-                    setEditingGuestName(true);
-                  }}
-                  className="inline-flex items-center gap-1 text-xs font-extrabold text-[#145A42] hover:text-emerald-700 underline decoration-dotted underline-offset-2 text-left"
-                  title="Apna Guest Name Edit Karein"
-                >
-                  <span>
-                    {myRank ? `#${myRank} • ` : ''}
-                    {guestName}
-                  </span>
-                  <Pencil className="w-3 h-3 shrink-0" />
-                </button>
-              ) : (
-                <div className="text-xs font-extrabold text-[#145A42]">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {!user ? (
+              <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#145A42] underline decoration-dotted underline-offset-2">
+                <span>
                   {myRank ? `#${myRank} • ` : ''}
-                  {user.fullName}
-                </div>
-              )}
-            </div>
-          )}
+                  {guestName}
+                </span>
+                <Pencil className="w-3 h-3 shrink-0" />
+              </span>
+            ) : (
+              <div className="text-xs font-extrabold text-[#145A42]">
+                {myRank ? `#${myRank} • ` : ''}
+                {user.fullName}
+              </div>
+            )}
+          </div>
           <div className="text-[11px] text-slate-600 mt-0.5">
             Level {String(highestLevel).padStart(2, '0')} • {progress.stars} ⭐ • {progress.totalPoints} pts
+            {!user && (
+              <span className="ml-1.5 text-[10px] font-bold text-emerald-700">
+                (Naam badalne ke liye tap karein)
+              </span>
+            )}
           </div>
         </div>
         <span className="inline-flex items-center gap-1 bg-amber-100 text-amber-900 font-extrabold text-xs px-3 py-1 rounded-full shrink-0">
@@ -752,6 +737,64 @@ export const RankPreview3DView: React.FC<{
           ▶ Aur Stars Jeetein
         </button>
       </div>
+
+      {/* Guest Name Edit Modal Popup */}
+      {!user && editingGuestName && (
+        <div
+          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setEditingGuestName(false)}
+        >
+          <div
+            className="max-w-xs w-full card-3d-bevel bg-gradient-to-b from-[#FFFDF7] to-[#F4ECD8] text-[#103B2E] border-2 border-[#D6AD55] rounded-3xl p-4 space-y-3 shadow-2xl animate-pop text-left"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-extrabold">Apna Naam Likhein ✏️</h3>
+              <button
+                type="button"
+                onClick={() => setEditingGuestName(false)}
+                className="w-7 h-7 rounded-full bg-slate-200 hover:bg-slate-300 flex items-center justify-center"
+                aria-label="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <input
+              type="text"
+              value={draftName}
+              onChange={(e) => setDraftName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') void handleSaveGuestName();
+                if (e.key === 'Escape') setEditingGuestName(false);
+              }}
+              maxLength={28}
+              placeholder="Apna naam likhein..."
+              autoFocus
+              className="w-full text-sm font-extrabold text-[#103B2E] bg-white border-2 border-[#D6AD55] rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            />
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setDraftName(guestName);
+                  setEditingGuestName(false);
+                }}
+                className="flex-1 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-extrabold"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleSaveGuestName()}
+                disabled={savingName}
+                className="flex-1 btn-3d py-2 rounded-xl bg-gradient-to-b from-emerald-500 to-green-600 border border-emerald-200 border-b-green-900 text-white text-xs font-extrabold inline-flex items-center justify-center gap-1"
+              >
+                <Check className="w-3.5 h-3.5" /> {savingName ? 'Saving...' : 'Save'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

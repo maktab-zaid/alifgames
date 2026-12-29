@@ -156,57 +156,57 @@ export const GameWorldShell: React.FC<GameWorldShellProps> = ({
       </div>
 
       {/* Sticky 3D Top HUD */}
-      <header className="relative z-20 max-w-4xl w-full mx-auto px-2.5 sm:px-4 pt-2 flex items-center justify-between gap-1.5 shrink-0">
+      <header className="relative z-20 max-w-4xl w-full mx-auto px-2 sm:px-4 pt-2 flex items-center justify-between gap-1 shrink-0">
         <button
           type="button"
           onClick={onOpenLevels || onOpenSidebar}
           title="Levels & Progress Map"
-          className="btn-3d flex items-center gap-2 bg-gradient-to-b from-[#17465a]/95 to-[#0d2a38]/95 border border-[#D6AD55] border-b-[#071821] rounded-full py-1 pl-1 pr-2.5"
+          className="btn-3d flex items-center gap-1.5 bg-gradient-to-b from-[#17465a]/95 to-[#0d2a38]/95 border border-[#D6AD55] border-b-[#071821] rounded-full py-0.5 pl-0.5 pr-2 min-w-0 shrink"
         >
-          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gradient-to-br from-[#FDE68A] to-[#D6AD55] text-[#103B2E] flex items-center justify-center font-extrabold text-sm shadow-inner">
+          <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-gradient-to-br from-[#FDE68A] to-[#D6AD55] text-[#103B2E] flex items-center justify-center font-extrabold text-xs sm:text-sm shadow-inner shrink-0">
             🌙
           </div>
-          <div className="text-left leading-tight">
-            <div className="text-[11px] font-extrabold text-white truncate max-w-[85px] sm:max-w-[115px] font-cartoon">
+          <div className="text-left leading-tight min-w-0">
+            <div className="text-[10px] sm:text-[11px] font-extrabold text-white truncate max-w-[64px] sm:max-w-[115px] font-cartoon">
               {user ? user.fullName : guestName}
             </div>
             <div className="flex items-center gap-1">
-              <span className="text-[9px] font-bold text-amber-200">
-                🗺️ {t.level} {highestLevel}
+              <span className="text-[8px] sm:text-[9px] font-bold text-amber-200 whitespace-nowrap">
+                🗺️ Lvl {highestLevel}
               </span>
-              <div className="w-9 h-1.5 bg-black/45 rounded-full overflow-hidden">
+              <div className="hidden sm:block w-9 h-1.5 bg-black/45 rounded-full overflow-hidden">
                 <div className="h-full bg-emerald-400" style={{ width: `${lvlPct}%` }} />
               </div>
             </div>
           </div>
         </button>
 
-        <div className="relative flex items-center gap-1 sm:gap-1.5">
+        <div className="relative flex items-center gap-1 shrink-0">
           {/* Prominent Learning Mode Switcher Button */}
           {onSwitchMode && (
             <button
               type="button"
               onClick={() => setShowModeModal(true)}
-              className={`btn-3d inline-flex items-center gap-1 bg-gradient-to-b ${currentModeInfo.grad} border border-b-black/40 rounded-full px-2.5 py-1 text-[10px] sm:text-[11px] font-extrabold text-white shadow`}
+              className={`btn-3d inline-flex items-center gap-0.5 bg-gradient-to-b ${currentModeInfo.grad} border border-b-black/40 rounded-full px-2 py-1 text-[9px] sm:text-[11px] font-extrabold text-white shadow`}
               title="Switch Learning Mode (Kids / Standard / Advanced)"
             >
               <span>{currentModeInfo.badge}</span>
-              <span className="text-[9px] opacity-90">▾</span>
+              <span className="text-[8px] opacity-90">▾</span>
             </button>
           )}
 
-          {/* Stars & Points Pills */}
-          <span className="inline-flex items-center gap-1 bg-black/45 border border-[#D6AD55]/60 rounded-full px-2 py-1 text-[11px] font-extrabold text-amber-200 shadow">
+          {/* Stars & Points Pills (Always visible side-by-side) */}
+          <span className="inline-flex items-center gap-0.5 bg-black/45 border border-[#D6AD55]/60 rounded-full px-1.5 sm:px-2 py-1 text-[10px] sm:text-[11px] font-extrabold text-amber-200 shadow">
             <Star className="w-3 h-3 fill-current text-[#D6AD55]" /> {progress.stars}
           </span>
-          <span className="hidden xs:inline-flex sm:inline-flex items-center gap-1 bg-black/45 border border-[#D6AD55]/60 rounded-full px-2 py-1 text-[11px] font-extrabold text-amber-100 shadow">
+          <span className="inline-flex items-center gap-0.5 bg-black/45 border border-[#D6AD55]/60 rounded-full px-1.5 sm:px-2 py-1 text-[10px] sm:text-[11px] font-extrabold text-amber-100 shadow">
             🪙 {progress.totalPoints}
           </span>
 
           <button
             type="button"
             onClick={onToggleMute}
-            className="btn-3d w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-b from-[#1a4d63] to-[#0e2e3d] border border-[#D6AD55]/80 border-b-[#081b24] flex items-center justify-center"
+            className="btn-3d w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-gradient-to-b from-[#1a4d63] to-[#0e2e3d] border border-[#D6AD55]/80 border-b-[#081b24] flex items-center justify-center shrink-0"
             title={muted ? 'Unmute' : 'Mute'}
             aria-label="Toggle Audio"
           >
@@ -223,7 +223,7 @@ export const GameWorldShell: React.FC<GameWorldShellProps> = ({
               dismissFsGuide();
               onToggleFullscreen();
             }}
-            className={`btn-3d w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-b from-[#1a4d63] to-[#0e2e3d] border border-[#D6AD55]/85 border-b-[#081b24] flex items-center justify-center ${
+            className={`btn-3d w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-gradient-to-b from-[#1a4d63] to-[#0e2e3d] border border-[#D6AD55]/85 border-b-[#081b24] flex items-center justify-center shrink-0 ${
               showFsGuide ? 'ring-4 ring-amber-300 animate-pulse' : ''
             }`}
             title="Full Screen"
@@ -239,11 +239,11 @@ export const GameWorldShell: React.FC<GameWorldShellProps> = ({
           <button
             type="button"
             onClick={onOpenSidebar}
-            className="btn-3d w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-b from-[#FDE68A] to-[#D6AD55] text-[#103B2E] border border-amber-100 border-b-[#926c1d] flex items-center justify-center"
+            className="btn-3d w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-gradient-to-b from-[#FDE68A] to-[#D6AD55] text-[#103B2E] border border-amber-100 border-b-[#926c1d] flex items-center justify-center shrink-0"
             title="Menu"
             aria-label="Open Menu"
           >
-            <MoreVertical className="w-4 h-4 sm:w-5 sm:h-5" />
+            <MoreVertical className="w-3.5 h-3.5 sm:w-5 sm:h-5" />
           </button>
 
           {/* First-Load Fullscreen Arrow Guide Popup */}
@@ -370,10 +370,10 @@ export const GameWorldShell: React.FC<GameWorldShellProps> = ({
                   className={`flex flex-col items-center justify-center py-1 rounded-full transition ${
                     isActive
                       ? 'btn-3d bg-gradient-to-b from-[#FDE68A] to-[#D6AD55] text-[#103B2E] border-b-[#926c1d] font-extrabold shadow-[0_0_12px_rgba(253,230,138,0.6)]'
-                      : isPlayTab
-                        ? 'bg-gradient-to-b from-emerald-500/80 to-green-700/80 text-white font-extrabold border border-emerald-300/60 shadow-sm'
-                        : isLearnTab
-                          ? 'hover:bg-white/10 text-amber-100/75 font-semibold opacity-80'
+                      : isLearnTab
+                        ? 'hover:bg-white/10 text-amber-100 font-bold'
+                        : isPlayTab
+                          ? 'hover:bg-white/10 text-amber-100 font-bold'
                           : 'hover:bg-white/10 text-amber-100 font-bold'
                   }`}
                 >

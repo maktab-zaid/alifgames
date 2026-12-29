@@ -91,7 +91,7 @@ type ScreenState =
   | { name: 'generic_final_test'; levelNumber: number }
   | { name: 'coming_soon'; topic: 'quran' | 'islamic' }
   | { name: 'mini_games' }
-  | { name: 'progress_map' }
+  | { name: 'progress_map'; scope?: 'all' | 'play' | 'learn' }
   | { name: 'rewards_vault' }
   | { name: 'rank_board' }
   | { name: 'challenges_board' }
@@ -727,12 +727,16 @@ export function App() {
         {screen.name === 'welcome' && (() => {
           const highestLvl = getHighestUnlockedLevel(progress);
           const openCurrentLearn = () =>
-            guardedSetScreen(
-              highestLvl === 1
-                ? { name: 'lesson', stage: 1 }
-                : { name: 'generic_lesson', levelNumber: highestLvl }
-            );
+            setScreen({ name: 'progress_map', scope: 'learn' });
           const openCurrentPlay = () => {
+            const isFirstTimePlay =
+              highestLvl === 1 &&
+              Object.keys(progress.gamesCompleted || {}).length === 0 &&
+              !progress.finalTestResult;
+            if (isFirstTimePlay) {
+              setScreen({ name: 'progress_map', scope: 'play' });
+              return;
+            }
             if (highestLvl === 1) {
               const nextG = LEVEL01_GAME_ORDER.find((g) => !progress.gamesCompleted[g.id]);
               guardedSetScreen(nextG ? { name: 'game', gameId: nextG.id } : { name: 'final_test' });
@@ -768,7 +772,7 @@ export function App() {
               onOpenMiniGames={() => setScreen({ name: 'mini_games' })}
               onOpenChallenges={() => setScreen({ name: 'challenges_board' })}
               onOpenRewards={() => setScreen({ name: 'rewards_vault' })}
-              onOpenProgress={() => setScreen({ name: 'progress_map' })}
+              onOpenProgress={() => setScreen({ name: 'progress_map', scope: 'all' })}
               onOpenRank={() => setScreen({ name: 'rank_board' })}
               onOpenHarfRunner={() => {
                 try {
@@ -806,7 +810,9 @@ export function App() {
               ? 'rewards'
               : screen.name === 'rank_board' || screen.name === 'challenges_board'
               ? 'rank'
-              : screen.name === 'lesson' || screen.name === 'generic_lesson'
+              : screen.name === 'lesson' ||
+                screen.name === 'generic_lesson' ||
+                (screen.name === 'progress_map' && screen.scope === 'learn')
               ? 'learn'
               : screen.name === 'mini_games' ||
                 screen.name === 'game' ||
@@ -814,16 +820,21 @@ export function App() {
                 screen.name === 'final_test' ||
                 screen.name === 'generic_final_test' ||
                 screen.name === 'level01' ||
-                screen.name === 'generic_level'
+                screen.name === 'generic_level' ||
+                (screen.name === 'progress_map' && screen.scope === 'play')
               ? 'play'
               : 'home';
           const openCurrentLearn = () =>
-            guardedSetScreen(
-              highestLvl === 1
-                ? { name: 'lesson', stage: 1 }
-                : { name: 'generic_lesson', levelNumber: highestLvl }
-            );
+            setScreen({ name: 'progress_map', scope: 'learn' });
           const openCurrentPlay = () => {
+            const isFirstTimePlay =
+              highestLvl === 1 &&
+              Object.keys(progress.gamesCompleted || {}).length === 0 &&
+              !progress.finalTestResult;
+            if (isFirstTimePlay) {
+              setScreen({ name: 'progress_map', scope: 'play' });
+              return;
+            }
             if (highestLvl === 1) {
               const nextG = LEVEL01_GAME_ORDER.find((g) => !progress.gamesCompleted[g.id]);
               guardedSetScreen(nextG ? { name: 'game', gameId: nextG.id } : { name: 'final_test' });
@@ -869,7 +880,7 @@ export function App() {
               onToggleMute={() => setA11y((prev) => ({ ...prev, muted: !prev.muted }))}
               onToggleFullscreen={toggleAppFullscreen}
               onOpenSidebar={() => setSidebarOpen(true)}
-              onOpenLevels={() => setScreen({ name: 'progress_map' })}
+              onOpenLevels={() => setScreen({ name: 'progress_map', scope: 'all' })}
               onTabHome={() => setScreen({ name: 'welcome' })}
               onTabLearn={openCurrentLearn}
               onTabPlay={openCurrentPlay}
@@ -923,6 +934,7 @@ export function App() {
                   highestLevel={highestLvl}
                   learningMode={activeMode}
                   progress={progress}
+                  scope={screen.name === 'progress_map' ? screen.scope || 'all' : 'all'}
                   onOpenLevel={(lvlNum) =>
                     guardedSetScreen(
                       lvlNum === 1 ? { name: 'level01' } : { name: 'generic_level', levelNumber: lvlNum }
