@@ -26,6 +26,7 @@ const KEYS = {
   A11Y: 'qq_accessibility',
   ACTIVE_MODE: 'qq_active_learning_mode',
   GUEST_DISPLAY_NAME: 'qq_guest_display_name_v1',
+  GUEST_AVATAR_URL: 'qq_guest_avatar_v1',
 };
 
 export function getGuestDisplayName(): string {
@@ -41,6 +42,29 @@ export function setGuestDisplayName(name: string): string {
   const cleaned = name.replace(/\s+/g, ' ').trim().slice(0, 28) || 'Guest Explorer';
   try {
     localStorage.setItem(KEYS.GUEST_DISPLAY_NAME, cleaned);
+    window.dispatchEvent(new CustomEvent('qq_guest_name_changed', { detail: cleaned }));
+  } catch {
+    // ignore
+  }
+  return cleaned;
+}
+
+export function getGuestAvatarUrl(): string {
+  try {
+    return localStorage.getItem(KEYS.GUEST_AVATAR_URL) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function setGuestAvatarUrl(url: string): string {
+  const cleaned = (url || '').trim();
+  try {
+    if (cleaned) {
+      localStorage.setItem(KEYS.GUEST_AVATAR_URL, cleaned);
+    } else {
+      localStorage.removeItem(KEYS.GUEST_AVATAR_URL);
+    }
     window.dispatchEvent(new CustomEvent('qq_guest_name_changed', { detail: cleaned }));
   } catch {
     // ignore

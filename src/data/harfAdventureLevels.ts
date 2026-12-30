@@ -1,5 +1,17 @@
 import { LearningMode } from '../types/qaidah';
 
+export type AdventureTheme = 'jungle' | 'train' | 'desert' | 'road';
+
+export const ADVENTURE_THEME_META: Record<
+  AdventureTheme,
+  { badge: string; label: string; obstacleLabel: string }
+> = {
+  jungle: { badge: '🌿 Jungle', label: 'Jungle', obstacleLabel: 'Jhaad (Bushes)' },
+  train: { badge: '🚂 Train', label: 'Train Track', obstacleLabel: 'Train Barrier' },
+  desert: { badge: '🏜️ Desert', label: 'Registan', obstacleLabel: 'Kaante (Thorns)' },
+  road: { badge: '🛣️ Road', label: 'Road', obstacleLabel: 'Gaddhe (Potholes)' },
+};
+
 export interface AdventureCollectibleItem {
   id: string;
   arabic: string;
@@ -11,7 +23,7 @@ export interface AdventureLevelConfig {
   level: number;
   title: string;
   topic: string;
-  theme: 'book' | 'garden' | 'oasis';
+  theme: AdventureTheme;
   items: AdventureCollectibleItem[];
   distractors: AdventureCollectibleItem[];
 }
@@ -26,7 +38,7 @@ export const HARF_ADVENTURE_LEVELS: AdventureLevelConfig[] = [
     level: 1,
     title: 'Level 01: Alif – Saa',
     topic: 'ا ب ت ث',
-    theme: 'book',
+    theme: 'jungle',
     items: [
       { id: 'l01_alif', arabic: 'ا', label: 'Alif', audioKey: 'l01_alif' },
       { id: 'l01_baa', arabic: 'ب', label: 'Baa', audioKey: 'l01_baa' },
@@ -42,7 +54,7 @@ export const HARF_ADVENTURE_LEVELS: AdventureLevelConfig[] = [
     level: 2,
     title: 'Level 02: Jeem – Daal',
     topic: 'ج ح خ د',
-    theme: 'book',
+    theme: 'train',
     items: [
       { id: 'l01_jeem', arabic: 'ج', label: 'Jeem', audioKey: 'l01_jeem' },
       { id: 'l01_haa', arabic: 'ح', label: 'Haa', audioKey: 'l01_haa' },
@@ -58,7 +70,7 @@ export const HARF_ADVENTURE_LEVELS: AdventureLevelConfig[] = [
     level: 3,
     title: 'Level 03: Zaal – Seen',
     topic: 'ذ ر ز س',
-    theme: 'garden',
+    theme: 'desert',
     items: [
       { id: 'l01_zaal', arabic: 'ذ', label: 'Zaal', audioKey: 'l01_zaal' },
       { id: 'l01_raa', arabic: 'ر', label: 'Raa', audioKey: 'l01_raa' },
@@ -74,7 +86,7 @@ export const HARF_ADVENTURE_LEVELS: AdventureLevelConfig[] = [
     level: 4,
     title: 'Level 04: Sheen – Tua',
     topic: 'ش ص ض ط',
-    theme: 'garden',
+    theme: 'road',
     items: [
       { id: 'l01_sheen', arabic: 'ش', label: 'Sheen', audioKey: 'l01_sheen' },
       { id: 'l01_saad', arabic: 'ص', label: 'Saad', audioKey: 'l01_saad' },
@@ -90,7 +102,7 @@ export const HARF_ADVENTURE_LEVELS: AdventureLevelConfig[] = [
     level: 5,
     title: 'Level 05: Zua – Faa',
     topic: 'ظ ع غ ف',
-    theme: 'garden',
+    theme: 'jungle',
     items: [
       { id: 'l01_zua', arabic: 'ظ', label: 'Zua', audioKey: 'l01_zua' },
       { id: 'l01_ain', arabic: 'ع', label: 'Ain', audioKey: 'l01_ain' },
@@ -106,7 +118,7 @@ export const HARF_ADVENTURE_LEVELS: AdventureLevelConfig[] = [
     level: 6,
     title: 'Level 06: Qaaf – Noon',
     topic: 'ق ك ل م ن',
-    theme: 'oasis',
+    theme: 'train',
     items: [
       { id: 'l01_qaaf', arabic: 'ق', label: 'Qaaf', audioKey: 'l01_qaaf' },
       { id: 'l01_kaaf', arabic: 'ك', label: 'Kaaf', audioKey: 'l01_kaaf' },
@@ -123,7 +135,7 @@ export const HARF_ADVENTURE_LEVELS: AdventureLevelConfig[] = [
     level: 7,
     title: 'Level 07: Waaw – Yaa',
     topic: 'و ه ي',
-    theme: 'oasis',
+    theme: 'desert',
     items: [
       { id: 'l01_waaw', arabic: 'و', label: 'Waaw', audioKey: 'l01_waaw' },
       { id: 'l01_haa_end', arabic: 'ه', label: 'Haa', audioKey: 'l01_haa_end' },
@@ -138,7 +150,7 @@ export const HARF_ADVENTURE_LEVELS: AdventureLevelConfig[] = [
     level: 8,
     title: 'Level 08: Zabar (Fatha)',
     topic: 'بَ تَ ثَ جَ',
-    theme: 'book',
+    theme: 'road',
     items: [
       { id: 'har_zabar_ba', arabic: 'بَ', label: 'Ba Zabar' },
       { id: 'har_zabar_ta', arabic: 'تَ', label: 'Ta Zabar' },
@@ -154,7 +166,7 @@ export const HARF_ADVENTURE_LEVELS: AdventureLevelConfig[] = [
     level: 9,
     title: 'Level 09: Zer (Kasra)',
     topic: 'بِ تِ ثِ جِ',
-    theme: 'garden',
+    theme: 'jungle',
     items: [
       { id: 'har_zer_bi', arabic: 'بِ', label: 'Ba Zer' },
       { id: 'har_zer_ti', arabic: 'تِ', label: 'Ta Zer' },
@@ -170,7 +182,7 @@ export const HARF_ADVENTURE_LEVELS: AdventureLevelConfig[] = [
     level: 10,
     title: 'Level 10: Pesh (Damma)',
     topic: 'بُ تُ ثُ جُ',
-    theme: 'oasis',
+    theme: 'train',
     items: [
       { id: 'har_pesh_bu', arabic: 'بُ', label: 'Ba Pesh' },
       { id: 'har_pesh_tu', arabic: 'تُ', label: 'Ta Pesh' },
@@ -186,7 +198,7 @@ export const HARF_ADVENTURE_LEVELS: AdventureLevelConfig[] = [
     level: 11,
     title: 'Level 11: Tanween',
     topic: 'بً بٍ بٌ',
-    theme: 'book',
+    theme: 'desert',
     items: [
       { id: 'tan_an', arabic: 'بً', label: 'Do Zabar' },
       { id: 'tan_in', arabic: 'بٍ', label: 'Do Zer' },
@@ -201,7 +213,7 @@ export const HARF_ADVENTURE_LEVELS: AdventureLevelConfig[] = [
     level: 12,
     title: 'Level 12: Khadi Harkaat',
     topic: 'بٰ بٖ بٗ',
-    theme: 'garden',
+    theme: 'road',
     items: [
       { id: 'khadi_zabar', arabic: 'بٰ', label: 'Khada Zabar' },
       { id: 'khadi_zer', arabic: 'بٖ', label: 'Khadi Zer' },
@@ -216,7 +228,7 @@ export const HARF_ADVENTURE_LEVELS: AdventureLevelConfig[] = [
     level: 13,
     title: 'Level 13: Jazm & Tashdeed',
     topic: 'اَبْ اَبّ',
-    theme: 'oasis',
+    theme: 'jungle',
     items: [
       { id: 'jazm_ab', arabic: 'اَبْ', label: 'Jazm (Sukun)' },
       { id: 'tash_abb', arabic: 'اَبّ', label: 'Tashdeed' },
@@ -230,7 +242,7 @@ export const HARF_ADVENTURE_LEVELS: AdventureLevelConfig[] = [
     level: 14,
     title: 'Level 14: Maddah & Ayah Signs',
     topic: 'بَا بِي بُو ۝',
-    theme: 'book',
+    theme: 'train',
     items: [
       { id: 'mad_alif', arabic: 'بَا', label: 'Alif Maddah' },
       { id: 'mad_yaa', arabic: 'بِي', label: 'Yaa Maddah' },

@@ -14,7 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { AppLanguage, UI_STRINGS } from '../data/i18n';
-import { getGuestDisplayName } from '../services/storageService';
+import { getGuestAvatarUrl, getGuestDisplayName } from '../services/storageService';
 import { LearningMode, StudentProgress, UserProfile } from '../types/qaidah';
 
 export type DockTab = 'home' | 'learn' | 'play' | 'rank' | 'rewards';
@@ -74,9 +74,13 @@ export const GameWorldShell: React.FC<GameWorldShellProps> = ({
 
   const [showModeModal, setShowModeModal] = useState(false);
   const [guestName, setGuestName] = useState<string>(() => getGuestDisplayName());
+  const [guestAvatar, setGuestAvatar] = useState<string>(() => getGuestAvatarUrl());
 
   useEffect(() => {
-    const onNameChanged = () => setGuestName(getGuestDisplayName());
+    const onNameChanged = () => {
+      setGuestName(getGuestDisplayName());
+      setGuestAvatar(getGuestAvatarUrl());
+    };
     window.addEventListener('qq_guest_name_changed', onNameChanged);
     return () => window.removeEventListener('qq_guest_name_changed', onNameChanged);
   }, []);
@@ -163,8 +167,16 @@ export const GameWorldShell: React.FC<GameWorldShellProps> = ({
           title="Levels & Progress Map"
           className="btn-3d flex items-center gap-1.5 bg-gradient-to-b from-[#17465a]/95 to-[#0d2a38]/95 border border-[#D6AD55] border-b-[#071821] rounded-full py-0.5 pl-0.5 pr-2 min-w-0 shrink"
         >
-          <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-gradient-to-br from-[#FDE68A] to-[#D6AD55] text-[#103B2E] flex items-center justify-center font-extrabold text-xs sm:text-sm shadow-inner shrink-0">
-            🌙
+          <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-gradient-to-br from-[#FDE68A] to-[#D6AD55] text-[#103B2E] flex items-center justify-center font-extrabold text-xs sm:text-sm shadow-inner shrink-0 overflow-hidden">
+            {!user && guestAvatar ? (
+              <img
+                src={guestAvatar}
+                alt=""
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              '🌙'
+            )}
           </div>
           <div className="text-left leading-tight min-w-0">
             <div className="text-[10px] sm:text-[11px] font-extrabold text-white truncate max-w-[64px] sm:max-w-[115px] font-cartoon">

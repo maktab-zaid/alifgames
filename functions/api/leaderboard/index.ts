@@ -26,6 +26,16 @@ function sanitizeGuestKey(raw: string): string | null {
   return trimmed.startsWith('guest_') ? trimmed : `guest_${trimmed}`;
 }
 
+function sanitizeAvatarUrl(raw: string): string {
+  const trimmed = (raw || '').trim();
+  if (!trimmed) return '';
+  if (/^https:\/\/[^\s]{5,300}$/i.test(trimmed)) return trimmed.slice(0, 300);
+  if (/^data:image\/(jpeg|jpg|png|webp);base64,[a-zA-Z0-9+/=]{16,25000}$/i.test(trimmed)) {
+    return trimmed;
+  }
+  return '';
+}
+
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   if (!env.DB) {
     return Response.json({
@@ -160,6 +170,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       totalPoints?: number;
       levelsCompleted?: number;
       displayName?: string;
+      avatarUrl?: string;
       guestId?: string;
       hasActivity?: boolean;
     };
@@ -178,7 +189,9 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     const displayName = session?.email
       ? sanitizeDisplayName(body.displayName || session.name, session.email)
       : sanitizeDisplayName(body.displayName || 'Guest Explorer', 'Guest Explorer');
-    const avatarUrl = session?.email ? (session.picture || '').slice(0, 300) : '';
+    const avatarUrl = session?.email
+      ? (session.picture || '').slice(0, 300)
+      : sanitizeAvatarUrl(body.avatarUrl || '');
     const highestLevel = Math.max(1, Math.min(50, Math.floor(Number(body.highestLevel || 1))));
     const stars = starsNum;
     const totalPoints = pointsNum;
@@ -201,12 +214,20 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       .bind(userKey, mode, displayName, avatarUrl, highestLevel, stars, totalPoints, levelsCompleted, now)
       .run();
 
-    if (!session?.email && body.displayName && displayName !== 'Guest Explorer') {
-      await env.DB.prepare(
-        `UPDATE student_mode_leaderboard SET display_name = ?, updated_at = ? WHERE user_key = ?`
-      )
-        .bind(displayName, now, userKey)
-        .run();
+    if (!session?.email && (body.displayName || body.avatarUrl !== undefined)) {
+      if (avatarUrl) {
+        await env.DB.prepare(
+          `UPDATE student_mode_leaderboard SET display_name = ?, avatar_url = ?, updated_at = ? WHERE user_key = ?`
+        )
+          .bind(displayName, avatarUrl, now, userKey)
+          .run();
+      } else if (body.displayName && displayName !== 'Guest Explorer') {
+        await env.DB.prepare(
+          `UPDATE student_mode_leaderboard SET display_name = ?, updated_at = ? WHERE user_key = ?`
+        )
+          .bind(displayName, now, userKey)
+          .run();
+      }
     }
 
     return Response.json({ ok: true, mode, displayName });

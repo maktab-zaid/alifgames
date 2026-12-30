@@ -1,15 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { AdventureCollectibleItem, AdventureLevelConfig } from '../../data/harfAdventureLevels';
-import { playFootstepSfx, playJumpSfx, playLandSfx } from '../../services/sfxService';
+import {
+  AdventureCollectibleItem,
+  AdventureLevelConfig,
+  AdventureTheme,
+} from '../../data/harfAdventureLevels';
 
 export type PowerUpType = 'heart' | 'knowledge_stone' | 'qalam' | 'shield';
 
 export interface WorldEntity {
   uid: number;
-  kind: 'item' | 'powerup';
+  kind: 'item' | 'powerup' | 'obstacle';
   item?: AdventureCollectibleItem;
   powerUp?: PowerUpType;
+  obstacleTheme?: AdventureTheme;
   lane: 0 | 1 | 2;
   worldZ: number; // negative Z forward in Three.js world space
   collected: boolean;
@@ -30,6 +34,7 @@ interface HarfAdventure3DCanvasProps {
   maxLives: number;
   onCollectItem: (item: AdventureCollectibleItem) => void;
   onCollectPowerUp: (powerUp: PowerUpType) => void;
+  onHitObstacle: (theme: AdventureTheme) => void;
 }
 
 const LANE_X = [-2.2, 0, 2.2] as const;
@@ -106,6 +111,7 @@ export const HarfAdventure3DCanvas: React.FC<HarfAdventure3DCanvasProps> = ({
   maxLives,
   onCollectItem,
   onCollectPowerUp,
+  onHitObstacle,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [webglFailed, setWebglFailed] = useState(false);
@@ -125,6 +131,7 @@ export const HarfAdventure3DCanvas: React.FC<HarfAdventure3DCanvasProps> = ({
   const maxLivesRef = useRef(maxLives);
   const onCollectItemRef = useRef(onCollectItem);
   const onCollectPowerUpRef = useRef(onCollectPowerUp);
+  const onHitObstacleRef = useRef(onHitObstacle);
 
   useEffect(() => {
     targetRef.current = currentTarget;
@@ -153,6 +160,9 @@ export const HarfAdventure3DCanvas: React.FC<HarfAdventure3DCanvasProps> = ({
   useEffect(() => {
     onCollectPowerUpRef.current = onCollectPowerUp;
   }, [onCollectPowerUp]);
+  useEffect(() => {
+    onHitObstacleRef.current = onHitObstacle;
+  }, [onHitObstacle]);
 
   const moveLeft = () => {
     laneRef.current = laneRef.current > 0 ? ((laneRef.current - 1) as 0 | 1 | 2) : 0;
@@ -163,7 +173,6 @@ export const HarfAdventure3DCanvas: React.FC<HarfAdventure3DCanvasProps> = ({
   const triggerJump = (big = false) => {
     if (jumpYRef.current <= 0.05 && !pausedRef.current) {
       jumpVelRef.current = big ? 11.2 : 8.8;
-      playJumpSfx(sfxEnabledRef.current, sfxVolumeRef.current);
     }
   };
 
@@ -207,10 +216,11 @@ export const HarfAdventure3DCanvas: React.FC<HarfAdventure3DCanvasProps> = ({
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const skyColors: Record<'book' | 'garden' | 'oasis', number> = {
-      book: 0xdbeafe,
-      garden: 0xd1fae5,
-      oasis: 0xfef3c7,
+    const skyColors: Record<AdventureTheme, number> = {
+      jungle: 0xdcfce7,
+      train: 0xe0f2fe,
+      desert: 0xfef3c7,
+      road: 0xdbeafe,
     };
     const skyHex = skyColors[levelConfig.theme];
     scene.background = new THREE.Color(skyHex);
@@ -239,32 +249,68 @@ export const HarfAdventure3DCanvas: React.FC<HarfAdventure3DCanvasProps> = ({
     dirLight.position.set(6, 12, 8);
     scene.add(dirLight);
 
-    // Magical Learning Path & Green Fields
+    // 4-Theme Ground & Path (Jungle / Train / Desert / Road)
     const worldFloorGroup = new THREE.Group();
-    const grassMat = new THREE.MeshLambertMaterial({ color: 0x86efac });
+    const themeGroundColors: Record<AdventureTheme, number> = {
+      jungle: 0x22c55e,
+      train: 0x64748b,
+      desert: 0xfcd34d,
+      road: 0x86efac,
+    };
+    const themePathColors: Record<AdventureTheme, number> = {
+      jungle: 0xe7d3a7,
+      train: 0x94a3b8,
+      desert: 0xfde68a,
+      road: 0x334155,
+    };
+    const grassMat = new THREE.MeshLambertMaterial({ color: themeGroundColors[levelConfig.theme] });
     const grassPlane = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), grassMat);
     grassPlane.rotation.x = -Math.PI / 2;
     grassPlane.position.y = -0.02;
     worldFloorGroup.add(grassPlane);
 
-    const pathMat = new THREE.MeshLambertMaterial({ color: 0xfef9e7 });
+    const pathMat = new THREE.MeshLambertMaterial({ color: themePathColors[levelConfig.theme] });
     const pathMesh = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.08, 140), pathMat);
     pathMesh.position.y = 0;
     worldFloorGroup.add(pathMesh);
 
-    const borderMat = new THREE.MeshLambertMaterial({ color: 0xd6ad55 });
+    const borderMat = new THREE.MeshLambertMaterial({
+      color: levelConfig.theme === 'road' ? 0xf8fafc : levelConfig.theme === 'train' ? 0x475569 : 0xd6ad55,
+    });
     const leftBorder = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 140), borderMat);
     leftBorder.position.set(-3.85, 0.04, 0);
     const rightBorder = leftBorder.clone();
     rightBorder.position.x = 3.85;
     worldFloorGroup.add(leftBorder, rightBorder);
 
-    const laneLineMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.45 });
-    const laneLineL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.1, 140), laneLineMat);
-    laneLineL.position.set(-1.1, 0.02, 0);
-    const laneLineR = laneLineL.clone();
-    laneLineR.position.x = 1.1;
-    worldFloorGroup.add(laneLineL, laneLineR);
+    if (levelConfig.theme === 'train') {
+      // Steel rails along the 3 lanes + wooden sleepers
+      const railMat = new THREE.MeshLambertMaterial({ color: 0xe2e8f0 });
+      const sleeperMat = new THREE.MeshLambertMaterial({ color: 0x78350f });
+      for (const lx of LANE_X) {
+        const railL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 140), railMat);
+        railL.position.set(lx - 0.55, 0.06, 0);
+        const railR = railL.clone();
+        railR.position.x = lx + 0.55;
+        worldFloorGroup.add(railL, railR);
+      }
+      for (let z = -65; z <= 65; z += 2.2) {
+        const sleeper = new THREE.Mesh(new THREE.BoxGeometry(7.0, 0.06, 0.28), sleeperMat);
+        sleeper.position.set(0, 0.03, z);
+        worldFloorGroup.add(sleeper);
+      }
+    } else {
+      const laneLineMat = new THREE.MeshBasicMaterial({
+        color: levelConfig.theme === 'road' ? 0xfef08a : 0xf59e0b,
+        transparent: true,
+        opacity: levelConfig.theme === 'road' ? 0.85 : 0.45,
+      });
+      const laneLineL = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.1, 140), laneLineMat);
+      laneLineL.position.set(-1.1, 0.02, 0);
+      const laneLineR = laneLineL.clone();
+      laneLineR.position.x = 1.1;
+      worldFloorGroup.add(laneLineL, laneLineR);
+    }
     scene.add(worldFloorGroup);
 
     // Starting Giant Open Book Archway (at z = -10)
@@ -284,31 +330,42 @@ export const HarfAdventure3DCanvas: React.FC<HarfAdventure3DCanvasProps> = ({
     bookGroup.add(leftPage, rightPage, archTop, spine);
     scene.add(bookGroup);
 
-    // Distant Peaceful Islamic Scenery & Floating Glowing Pages
+    // Theme-Specific Side Scenery (Jungle Trees / Train Poles / Desert Dunes / Road Lamps)
     const sceneryGroup = new THREE.Group();
-    const hillMat = new THREE.MeshLambertMaterial({ color: 0x6ee7b7 });
-    const domeMat = new THREE.MeshLambertMaterial({ color: 0x0f766e });
-    const glowPageMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, side: THREE.DoubleSide });
+    const trunkMat = new THREE.MeshLambertMaterial({ color: 0x78350f });
+    const leafMat = new THREE.MeshLambertMaterial({ color: 0x15803d });
+    const duneMat = new THREE.MeshLambertMaterial({ color: 0xf59e0b });
+    const poleMat = new THREE.MeshLambertMaterial({ color: 0x475569 });
+    const lampMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
     for (let i = 0; i < 16; i++) {
       const zPos = -i * 12 - 8;
       const side = i % 2 === 0 ? -1 : 1;
-      const hill = new THREE.Mesh(new THREE.SphereGeometry(3.5, 10, 8), hillMat);
-      hill.scale.set(1.5, 0.6, 1.2);
-      hill.position.set(side * (11 + (i % 3) * 3), 0.2, zPos);
-      sceneryGroup.add(hill);
-
-      if (i % 3 === 0) {
-        const minaret = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 5.5, 8), domeMat);
-        minaret.position.set(-side * 12, 2.7, zPos - 4);
-        const dome = new THREE.Mesh(new THREE.SphereGeometry(0.7, 10, 8), borderMat);
-        dome.position.set(-side * 12, 5.7, zPos - 4);
-        sceneryGroup.add(minaret, dome);
+      if (levelConfig.theme === 'jungle') {
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 2.2, 8), trunkMat);
+        trunk.position.set(side * (6.2 + (i % 3) * 1.4), 1.1, zPos);
+        const crown = new THREE.Mesh(new THREE.ConeGeometry(1.5, 2.8, 8), leafMat);
+        crown.position.set(trunk.position.x, 3.1, zPos);
+        sceneryGroup.add(trunk, crown);
+      } else if (levelConfig.theme === 'train') {
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 4.4, 8), poleMat);
+        pole.position.set(side * 5.2, 2.2, zPos);
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.14, 0.14), poleMat);
+        arm.position.set(side * 4.6, 4.2, zPos);
+        const signal = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), lampMat);
+        signal.position.set(side * 4.1, 4.0, zPos);
+        sceneryGroup.add(pole, arm, signal);
+      } else if (levelConfig.theme === 'desert') {
+        const dune = new THREE.Mesh(new THREE.SphereGeometry(4.2, 10, 8), duneMat);
+        dune.scale.set(1.6, 0.55, 1.3);
+        dune.position.set(side * (10 + (i % 3) * 2.5), 0.1, zPos);
+        sceneryGroup.add(dune);
+      } else {
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 4.0, 8), poleMat);
+        pole.position.set(side * 5.0, 2.0, zPos);
+        const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 8), lampMat);
+        lamp.position.set(side * 4.7, 4.0, zPos);
+        sceneryGroup.add(pole, lamp);
       }
-
-      const floatingPage = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.95), glowPageMat);
-      floatingPage.position.set(side * (5.2 + (i % 2)), 2.8 + (i % 3) * 0.5, zPos);
-      floatingPage.rotation.set(0.3, side * 0.5, 0.2);
-      sceneryGroup.add(floatingPage);
     }
     scene.add(sceneryGroup);
 
@@ -504,6 +561,67 @@ export const HarfAdventure3DCanvas: React.FC<HarfAdventure3DCanvasProps> = ({
       return grp;
     };
 
+    const buildObstacleGroup = (theme: AdventureTheme): THREE.Group => {
+      const grp = new THREE.Group();
+      const ring = new THREE.Mesh(groundRingGeom, redRingMat);
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.07;
+      grp.add(ring);
+
+      if (theme === 'jungle') {
+        // Dense thorny bush / shrub (Jhaad)
+        const bushMat = new THREE.MeshLambertMaterial({ color: 0x166534 });
+        const thornMat = new THREE.MeshLambertMaterial({ color: 0xef4444 });
+        const b1 = new THREE.Mesh(new THREE.SphereGeometry(0.58, 10, 8), bushMat);
+        b1.position.set(0, 0.58, 0);
+        const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.44, 10, 8), bushMat);
+        b2.position.set(-0.38, 0.45, 0.1);
+        const b3 = b2.clone();
+        b3.position.set(0.38, 0.45, -0.08);
+        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.45, 6), thornMat);
+        spike.position.set(0, 1.15, 0);
+        grp.add(b1, b2, b3, spike);
+      } else if (theme === 'train') {
+        // Red-yellow railway barrier / bogie obstacle
+        const barMat = new THREE.MeshLambertMaterial({ color: 0xdc2626 });
+        const stripeMat = new THREE.MeshLambertMaterial({ color: 0xfacc15 });
+        const postL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.0, 0.16), stripeMat);
+        postL.position.set(-0.65, 0.5, 0);
+        const postR = postL.clone();
+        postR.position.x = 0.65;
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.34, 0.24), barMat);
+        beam.position.set(0, 0.78, 0);
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.36, 0.26), stripeMat);
+        stripe.position.set(0, 0.78, 0);
+        grp.add(postL, postR, beam, stripe);
+      } else if (theme === 'desert') {
+        // Thorny desert cactus / spikes (Kaante)
+        const cactusMat = new THREE.MeshLambertMaterial({ color: 0x15803d });
+        const spineMat = new THREE.MeshLambertMaterial({ color: 0xfef08a });
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 1.25, 10), cactusMat);
+        stem.position.y = 0.62;
+        const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.55, 8), cactusMat);
+        armL.position.set(-0.34, 0.72, 0);
+        armL.rotation.z = 0.6;
+        const armR = armL.clone();
+        armR.position.set(0.34, 0.85, 0);
+        armR.rotation.z = -0.6;
+        const topSpike = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.36, 6), spineMat);
+        topSpike.position.y = 1.38;
+        grp.add(stem, armL, armR, topSpike);
+      } else {
+        // Road pothole / pit (Gaddhe)
+        const pitMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+        const rimMat = new THREE.MeshLambertMaterial({ color: 0xf97316 });
+        const pit = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.65, 0.12, 14), pitMat);
+        pit.position.y = 0.06;
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.6, 10), rimMat);
+        cone.position.set(0.58, 0.32, 0.2);
+        grp.add(pit, cone);
+      }
+      return grp;
+    };
+
     const spawnStationaryRow = (worldZ: number) => {
       const tgt = targetRef.current;
       const targetLane = Math.floor(Math.random() * 3) as 0 | 1 | 2;
@@ -536,6 +654,24 @@ export const HarfAdventure3DCanvas: React.FC<HarfAdventure3DCanvasProps> = ({
           scene.add(grp);
           entityGroups.set(uid, grp);
           entities.push({ uid, kind: 'powerup', powerUp: pType, lane, worldZ, collected: false });
+          return;
+        }
+
+        // Spawn theme obstacle (Jhaad / Train Barrier / Kaante / Gaddhe) to dodge or jump
+        if (Math.random() < 0.42) {
+          const uid = uidCounter++;
+          const grp = buildObstacleGroup(levelConfig.theme);
+          grp.position.set(LANE_X[lane], 0, worldZ);
+          scene.add(grp);
+          entityGroups.set(uid, grp);
+          entities.push({
+            uid,
+            kind: 'obstacle',
+            obstacleTheme: levelConfig.theme,
+            lane,
+            worldZ,
+            collected: false,
+          });
           return;
         }
 
@@ -611,7 +747,6 @@ export const HarfAdventure3DCanvas: React.FC<HarfAdventure3DCanvasProps> = ({
           jumpVelRef.current = 0;
           if (wasInAirRef.current) {
             wasInAirRef.current = false;
-            playLandSfx(sfxEnabledRef.current, sfxVolumeRef.current);
           }
         }
       }
@@ -627,7 +762,6 @@ export const HarfAdventure3DCanvas: React.FC<HarfAdventure3DCanvasProps> = ({
         stepAccum += dt;
         if (stepAccum >= 0.34) {
           stepAccum = 0;
-          playFootstepSfx(sfxEnabledRef.current, sfxVolumeRef.current);
         }
       } else {
         leftLeg.rotation.x = -0.35;
@@ -660,7 +794,7 @@ export const HarfAdventure3DCanvas: React.FC<HarfAdventure3DCanvasProps> = ({
         if (ent.kind === 'powerup' && grp.children[0]) {
           grp.children[0].rotation.y += dt * 2.4;
           grp.children[0].position.y = 1.22 + Math.sin(now * 0.004 + ent.uid) * 0.12;
-        } else if (grp.children[0]) {
+        } else if (ent.kind === 'item' && grp.children[0]) {
           grp.children[0].position.y = 1.15 + Math.sin(now * 0.003 + ent.uid) * 0.07;
         }
 
@@ -677,6 +811,8 @@ export const HarfAdventure3DCanvas: React.FC<HarfAdventure3DCanvasProps> = ({
             onCollectItemRef.current(ent.item);
           } else if (ent.kind === 'powerup' && ent.powerUp) {
             onCollectPowerUpRef.current(ent.powerUp);
+          } else if (ent.kind === 'obstacle' && ent.obstacleTheme) {
+            onHitObstacleRef.current(ent.obstacleTheme);
           }
           continue;
         }

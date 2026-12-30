@@ -17,19 +17,15 @@ import { GameResultPayload, LearningMode, QaidahLetter } from '../../types/qaida
 import { CelebrationOverlay } from '../CelebrationOverlay';
 import { ArabicWritingPractice } from '../ArabicWritingPractice';
 import {
+  ADVENTURE_THEME_META,
   AdventureCollectibleItem,
+  AdventureTheme,
   getAdventureModeParams,
   HARF_ADVENTURE_LEVELS,
 } from '../../data/harfAdventureLevels';
 import { HarfAdventure3DCanvas, PowerUpType } from './HarfAdventure3DCanvas';
 import { preloadAudioKeys, unlockMobileAudio } from '../../services/audioService';
-import { playTeachingAudioByKey, stopSpeech } from '../../services/voiceService';
-import {
-  playCollectCorrectSfx,
-  playLevelCompleteSfx,
-  playPowerUpSfx,
-  playWrongSfx,
-} from '../../services/sfxService';
+import { stopSpeech } from '../../services/voiceService';
 
 interface HarfRunnerGameProps {
   letters: QaidahLetter[];
@@ -98,7 +94,7 @@ export const HarfRunnerGame: React.FC<HarfRunnerGameProps> = ({
   );
   const [runNonce, setRunNonce] = useState(1);
 
-  const [sfxEnabled, setSfxEnabled] = useState(true);
+  const sfxEnabled = false;
   const [isPaused, setIsPaused] = useState(false);
   const [showHelpGuide, setShowHelpGuide] = useState(false);
   const [qalamChallengeLetter, setQalamChallengeLetter] = useState<QaidahLetter | null>(null);
@@ -274,10 +270,6 @@ export const HarfRunnerGame: React.FC<HarfRunnerGameProps> = ({
       const stars = !passed ? 0 : acc >= 90 ? 3 : acc >= 70 ? 2 : 1;
       const completionPct = Math.min(100, Math.round((c / Math.max(1, targetSequence.length)) * 100));
 
-      if (passed) {
-        playLevelCompleteSfx(sfxEnabled, volume);
-      }
-
       setSummaryData({
         passed,
         collected: c,
@@ -362,12 +354,6 @@ export const HarfRunnerGame: React.FC<HarfRunnerGameProps> = ({
           popupTimerRef.current = null;
         }, 680);
 
-        playCollectCorrectSfx(sfxEnabled, volume);
-        if (item.audioKey) {
-          stopSpeech();
-          void playTeachingAudioByKey(item.audioKey, { volume, muted });
-        }
-
         if (correctRef.current >= targetSequence.length) {
           window.setTimeout(() => finishLevel(true), 320);
         } else {
@@ -380,7 +366,6 @@ export const HarfRunnerGame: React.FC<HarfRunnerGameProps> = ({
         if (shieldRef.current) {
           shieldRef.current = false;
           setHasShield(false);
-          playPowerUpSfx(sfxEnabled, volume);
           setToast({
             ok: true,
             text: `🛡️ Shield ne bacha liya! Green Harf pakdein.`,
@@ -392,7 +377,6 @@ export const HarfRunnerGame: React.FC<HarfRunnerGameProps> = ({
         livesRef.current = Math.max(0, livesRef.current - 1);
         setWrongCount(wrongRef.current);
         setLives(livesRef.current);
-        playWrongSfx(sfxEnabled, volume);
         setToast({
           ok: false,
           text: `🟥 Galat Harf (${item.label})! -1 ❤️`,
@@ -403,13 +387,41 @@ export const HarfRunnerGame: React.FC<HarfRunnerGameProps> = ({
         }
       }
     },
-    [finishLevel, levelConfig.items, muted, sfxEnabled, targetSequence, volume]
+    [finishLevel, levelConfig.items, targetSequence]
+  );
+
+  const handleHitObstacle = useCallback(
+    (theme: AdventureTheme) => {
+      if (hasSubmittedRef.current) return;
+      if (shieldRef.current) {
+        shieldRef.current = false;
+        setHasShield(false);
+        setToast({ ok: true, text: '🛡️ Shield ne obstacle se bacha liya!' });
+        return;
+      }
+
+      wrongRef.current += 1;
+      livesRef.current = Math.max(0, livesRef.current - 1);
+      setWrongCount(wrongRef.current);
+      setLives(livesRef.current);
+      const msgMap: Record<AdventureTheme, string> = {
+        jungle: '🌿 Jhaad se takra gaye! -1 ❤️',
+        train: '🚂 Train barrier se takkar! -1 ❤️',
+        desert: '🏜️ Kaante lag gaye! -1 ❤️',
+        road: '🛣️ Gaddhe mein gir gaye! -1 ❤️',
+      };
+      setToast({ ok: false, text: msgMap[theme] });
+
+      if (livesRef.current <= 0) {
+        window.setTimeout(() => finishLevel(false), 320);
+      }
+    },
+    [finishLevel]
   );
 
   const handleCollectPowerUp = useCallback(
     (powerUp: PowerUpType) => {
       if (hasSubmittedRef.current) return;
-      playPowerUpSfx(sfxEnabled, volume);
 
       if (powerUp === 'heart') {
         if (livesRef.current < MAX_LIVES) {
@@ -428,7 +440,7 @@ export const HarfRunnerGame: React.FC<HarfRunnerGameProps> = ({
       } else if (powerUp === 'shield') {
         shieldRef.current = true;
         setHasShield(true);
-        setToast({ ok: true, text: '🛡️ Shield Active! 1 Galat Harf se Bachav' });
+        setToast({ ok: true, text: '🛡️ Shield Active! 1 Takkar se Bachav' });
       } else if (powerUp === 'qalam') {
         const curTarget = targetSequence[seqIdxRef.current] || levelConfig.items[0];
         const matchingLetter =
@@ -444,7 +456,7 @@ export const HarfRunnerGame: React.FC<HarfRunnerGameProps> = ({
         }
       }
     },
-    [levelConfig.items, letters, sfxEnabled, targetSequence, volume]
+    [levelConfig.items, letters, targetSequence]
   );
 
   const isGamePaused =
@@ -547,6 +559,9 @@ export const HarfRunnerGame: React.FC<HarfRunnerGameProps> = ({
                         {lv.topic}
                       </div>
                       <div className="text-[10px] font-bold truncate opacity-85">{lv.title}</div>
+                      <div className="text-[9px] font-extrabold text-emerald-700 truncate">
+                        {ADVENTURE_THEME_META[lv.theme].badge}
+                      </div>
                       {unlocked && (
                         <div className="flex items-center justify-between text-[9px] font-extrabold text-sky-700 pt-0.5 border-t border-slate-200/70">
                           <span>Best: {best}</span>
@@ -585,6 +600,7 @@ export const HarfRunnerGame: React.FC<HarfRunnerGameProps> = ({
                 maxLives={MAX_LIVES}
                 onCollectItem={handleCollectItem}
                 onCollectPowerUp={handleCollectPowerUp}
+                onHitObstacle={handleHitObstacle}
               />
             </div>
 
@@ -692,14 +708,6 @@ export const HarfRunnerGame: React.FC<HarfRunnerGameProps> = ({
                     <Play className="w-4 h-4 fill-current" /> Resume
                   </button>
                   <div className="flex items-center justify-between gap-2 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => setSfxEnabled((v) => !v)}
-                      className="flex-1 py-2 px-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold inline-flex items-center justify-center gap-1"
-                    >
-                      {sfxEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
-                      {sfxEnabled ? 'Sound On' : 'Muted'}
-                    </button>
                     <button
                       type="button"
                       onClick={handleBackAction}

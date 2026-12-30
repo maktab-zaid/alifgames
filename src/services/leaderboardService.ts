@@ -80,6 +80,7 @@ export async function syncMyLeaderboardProgress(payload: {
   totalPoints: number;
   levelsCompleted?: number;
   displayName?: string;
+  avatarUrl?: string;
   hasActivity?: boolean;
 }): Promise<boolean> {
   try {

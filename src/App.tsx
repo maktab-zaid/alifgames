@@ -42,7 +42,7 @@ import {
 import { playTeachingAudioByKey } from './services/voiceService';
 import { getLevel02To20ByNumber } from './data/levelsRegistry';
 import { AppLanguage, getSavedLanguage, saveAppLanguage, UI_STRINGS } from './data/i18n';
-import { getGuestDisplayName, getHighestUnlockedLevel } from './services/storageService';
+import { getGuestAvatarUrl, getGuestDisplayName, getHighestUnlockedLevel } from './services/storageService';
 import { GameHomeScreen } from './components/GameHomeScreen';
 import { GameSidebar } from './components/GameSidebar';
 import { GameWorldShell, DockTab } from './components/GameWorldShell';
@@ -446,6 +446,7 @@ export function App() {
       totalPoints: progress.totalPoints,
       levelsCompleted: Math.max(0, highestLvl - 1),
       displayName: user ? user.fullName : getGuestDisplayName(),
+      avatarUrl: user ? undefined : getGuestAvatarUrl(),
       hasActivity: progress.stars > 0 || progress.totalPoints > 0,
     });
   }, [user, activeMode, progress.stars, progress.totalPoints]);

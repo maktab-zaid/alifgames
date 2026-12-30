@@ -26,8 +26,10 @@ import {
   syncMyLeaderboardProgress,
 } from '../services/leaderboardService';
 import {
+  getGuestAvatarUrl,
   getGuestDisplayName,
   isLevelUnlocked,
+  setGuestAvatarUrl,
   setGuestDisplayName,
 } from '../services/storageService';
 import { GameType, LearningMode, StudentProgress, UserProfile } from '../types/qaidah';
@@ -468,14 +470,51 @@ export const RankPreview3DView: React.FC<{
   const [board, setBoard] = useState<LeaderboardResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [guestName, setGuestName] = useState<string>(() => getGuestDisplayName());
+  const [guestAvatar, setGuestAvatar] = useState<string>(() => getGuestAvatarUrl());
   const [editingGuestName, setEditingGuestName] = useState(false);
   const [draftName, setDraftName] = useState<string>(() => getGuestDisplayName());
+  const [draftAvatar, setDraftAvatar] = useState<string>(() => getGuestAvatarUrl());
   const [savingName, setSavingName] = useState(false);
 
-  const loadBoard = useCallback(async (overrideName?: string) => {
+  const openGuestEditor = () => {
+    setDraftName(guestName);
+    setDraftAvatar(guestAvatar);
+    setEditingGuestName(true);
+  };
+
+  const handlePhotoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const size = 112;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        const compressed = canvas.toDataURL('image/jpeg', 0.72);
+        setDraftAvatar(compressed);
+      };
+      if (typeof reader.result === 'string') {
+        img.src = reader.result;
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const loadBoard = useCallback(async (overrideName?: string, overrideAvatar?: string) => {
     setLoading(true);
     const activeGuestName = overrideName ?? getGuestDisplayName();
+    const activeGuestAvatar = overrideAvatar ?? getGuestAvatarUrl();
     setGuestName(activeGuestName);
+    setGuestAvatar(activeGuestAvatar);
     if (user || progress.stars > 0 || progress.totalPoints > 0 || Boolean(overrideName)) {
       await syncMyLeaderboardProgress({
         mode: learningMode,
@@ -484,6 +523,7 @@ export const RankPreview3DView: React.FC<{
         totalPoints: progress.totalPoints,
         levelsCompleted: Math.max(0, highestLevel - 1),
         displayName: user ? user.fullName : activeGuestName,
+        avatarUrl: user ? undefined : activeGuestAvatar,
         hasActivity: progress.stars > 0 || progress.totalPoints > 0 || Boolean(overrideName),
       });
     }
@@ -496,10 +536,13 @@ export const RankPreview3DView: React.FC<{
     if (user || savingName) return;
     setSavingName(true);
     const saved = setGuestDisplayName(draftName);
+    const savedAvatar = setGuestAvatarUrl(draftAvatar);
     setGuestName(saved);
+    setGuestAvatar(savedAvatar);
     setDraftName(saved);
+    setDraftAvatar(savedAvatar);
     setEditingGuestName(false);
-    await loadBoard(saved);
+    await loadBoard(saved, savedAvatar);
     setSavingName(false);
   };
 
@@ -531,16 +574,13 @@ export const RankPreview3DView: React.FC<{
             {!user ? (
               <button
                 type="button"
-                onClick={() => {
-                  setDraftName(guestName);
-                  setEditingGuestName(true);
-                }}
+                onClick={openGuestEditor}
                 className="mt-0.5 inline-flex items-center gap-1.5 text-[11px] font-extrabold text-[#145A42] bg-emerald-100 hover:bg-emerald-200 border border-emerald-400 px-2.5 py-0.5 rounded-full transition"
-                title="Apna Naam Badlein"
+                title="Apna Naam & Photo Badlein"
               >
                 <span>{myRank ? `Aapka Live Rank: #${myRank}` : 'Global Students Ranking'}</span>
                 <span className="inline-flex items-center gap-0.5 text-emerald-900 underline">
-                  <Pencil className="w-3 h-3" /> Naam Badlein
+                  <Pencil className="w-3 h-3" /> Naam / Photo
                 </span>
               </button>
             ) : (
@@ -562,42 +602,50 @@ export const RankPreview3DView: React.FC<{
         </button>
       </div>
 
-      {/* My Status Card (Clickable for Guest Name Edit Popup) */}
+      {/* My Status Card (Clickable for Guest Name & Photo Edit Popup) */}
       <div
         onClick={() => {
-          if (!user) {
-            setDraftName(guestName);
-            setEditingGuestName(true);
-          }
+          if (!user) openGuestEditor();
         }}
         className={`bg-white rounded-2xl border border-[#D6AD55]/60 p-3 flex items-center justify-between gap-2 shrink-0 ${
           !user ? 'cursor-pointer hover:bg-amber-50/70 transition' : ''
         }`}
       >
-        <div className="text-left flex-1 min-w-0">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            {!user ? (
-              <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#145A42] underline decoration-dotted underline-offset-2">
-                <span>
-                  {myRank ? `#${myRank} • ` : ''}
-                  {guestName}
+        <div className="flex items-center gap-2.5 text-left flex-1 min-w-0">
+          {!user && (
+            <div className="w-9 h-9 rounded-full bg-[#145A42] text-amber-200 border border-[#D6AD55] flex items-center justify-center text-xs font-extrabold overflow-hidden shrink-0">
+              {guestAvatar ? (
+                <img src={guestAvatar} alt="" className="w-full h-full object-cover" />
+              ) : (
+                guestName.charAt(0).toUpperCase()
+              )}
+            </div>
+          )}
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {!user ? (
+                <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#145A42] underline decoration-dotted underline-offset-2">
+                  <span>
+                    {myRank ? `#${myRank} • ` : ''}
+                    {guestName}
+                  </span>
+                  <Pencil className="w-3 h-3 shrink-0" />
                 </span>
-                <Pencil className="w-3 h-3 shrink-0" />
-              </span>
-            ) : (
-              <div className="text-xs font-extrabold text-[#145A42]">
-                {myRank ? `#${myRank} • ` : ''}
-                {user.fullName}
-              </div>
-            )}
-          </div>
-          <div className="text-[11px] text-slate-600 mt-0.5">
-            Level {String(highestLevel).padStart(2, '0')} • {progress.stars} ⭐ • {progress.totalPoints} pts
-            {!user && (
-              <span className="ml-1.5 text-[10px] font-bold text-emerald-700">
-                (Naam badalne ke liye tap karein)
-              </span>
-            )}
+              ) : (
+                <div className="text-xs font-extrabold text-[#145A42]">
+                  {myRank ? `#${myRank} • ` : ''}
+                  {user.fullName}
+                </div>
+              )}
+            </div>
+            <div className="text-[11px] text-slate-600 mt-0.5">
+              Level {String(highestLevel).padStart(2, '0')} • {progress.stars} ⭐ • {progress.totalPoints} pts
+              {!user && (
+                <span className="ml-1.5 text-[10px] font-bold text-emerald-700">
+                  (Naam / Photo ke liye tap karein)
+                </span>
+              )}
+            </div>
           </div>
         </div>
         <span className="inline-flex items-center gap-1 bg-amber-100 text-amber-900 font-extrabold text-xs px-3 py-1 rounded-full shrink-0">
@@ -755,7 +803,7 @@ export const RankPreview3DView: React.FC<{
         </button>
       </div>
 
-      {/* Guest Name Edit Modal Popup */}
+      {/* Guest Name & Photo Edit Modal Popup */}
       {!user && editingGuestName && (
         <div
           className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4"
@@ -766,7 +814,7 @@ export const RankPreview3DView: React.FC<{
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-extrabold">Apna Naam Likhein ✏️</h3>
+              <h3 className="text-sm font-extrabold">Apna Naam &amp; Photo ✏️</h3>
               <button
                 type="button"
                 onClick={() => setEditingGuestName(false)}
@@ -776,6 +824,37 @@ export const RankPreview3DView: React.FC<{
                 <X className="w-4 h-4" />
               </button>
             </div>
+
+            <div className="flex items-center gap-3">
+              <div className="w-14 h-14 rounded-full bg-[#145A42] text-amber-200 border-2 border-[#D6AD55] flex items-center justify-center text-lg font-extrabold overflow-hidden shrink-0">
+                {draftAvatar ? (
+                  <img src={draftAvatar} alt="" className="w-full h-full object-cover" />
+                ) : (
+                  (draftName || 'G').charAt(0).toUpperCase()
+                )}
+              </div>
+              <div className="flex-1 space-y-1">
+                <label className="inline-flex items-center justify-center gap-1 bg-white hover:bg-amber-50 border border-[#D6AD55] text-[#103B2E] text-[11px] font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">
+                  <span>📷 Photo Chunein</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handlePhotoFileChange}
+                    className="hidden"
+                  />
+                </label>
+                {draftAvatar && (
+                  <button
+                    type="button"
+                    onClick={() => setDraftAvatar('')}
+                    className="block text-[10px] font-bold text-rose-600 underline"
+                  >
+                    Photo Hatayein
+                  </button>
+                )}
+              </div>
+            </div>
+
             <input
               type="text"
               value={draftName}
@@ -794,6 +873,7 @@ export const RankPreview3DView: React.FC<{
                 type="button"
                 onClick={() => {
                   setDraftName(guestName);
+                  setDraftAvatar(guestAvatar);
                   setEditingGuestName(false);
                 }}
                 className="flex-1 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-extrabold"
